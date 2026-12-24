@@ -17,7 +17,9 @@ A collection of custom agent skills (the `SKILL.md` format used by Claude, Curso
 | 研究與驗證 Research | [niche-market-research](skills/niche-market-research/SKILL.md) | 有來源的利基市場／競品研究，產出做或不做的簡報。<br>Sourced niche and competitor research with a go/no-go brief. |
 | 研究與驗證 Research | [idea-validation](skills/idea-validation/SKILL.md) | 新點子的 go／no-go 診斷、現況健檢與 ICE 排名。<br>Go/no-go diagnosis and ICE ranking for new ideas. |
 | 工具 Tools | [gemini-toolkit](skills/gemini-toolkit/SKILL.md) | Google／Gemini 系列工具（Vids、Flow、AI Studio、Gemini API CLI）的省錢使用方式。<br>Cost-aware use of the Google/Gemini family and the Gemini API CLI. |
-| 成衣工廠 Garment factory | [garment-shopfloor-ops](skills/garment-shopfloor-ops/SKILL.md) | 產線平衡、小時產量與效率、AQL 抽檢判定、布捲盤點與 QR 標籤。<br>Line balancing, hourly output, AQL sampling, fabric inventory and QR labels. |
+| 成衣工廠 Garment factory | [garment-line-balancing](skills/garment-line-balancing/SKILL.md) | 車縫產線平衡（節拍、瓶頸、平衡率、Pitch 圖、SAM）與小時產量、效率看板（中英對照）。<br>Sewing line balancing (takt, bottleneck, balancing rate, Pitch diagram, SAM) and hourly output / efficiency (bilingual). |
+| 成衣工廠 Garment factory | [garment-aql-inspection](skills/garment-aql-inspection/SKILL.md) | ANSI/ASQ Z1.4 正常一次抽樣 AQL 成品抽檢：樣本數、Ac/Re 與 PASS/FAIL 判定（中英對照）。<br>ANSI/ASQ Z1.4 normal single-sampling AQL inspection: sample size, Ac/Re and PASS/FAIL (bilingual). |
+| 成衣工廠 Garment factory | [garment-fabric-inventory](skills/garment-fabric-inventory/SKILL.md) | 布捲／輔料盤點、碼↔公尺換算與 QR 標籤（中英對照）。<br>Fabric-roll / trims inventory, yards ↔ meters conversion and QR labels (bilingual). |
 | 成衣工廠 Garment factory | [zh-id-factory-translate](skills/zh-id-factory-translate/SKILL.md) | 成衣工廠現場的中文 ↔ 印尼文訊息翻譯。<br>Chinese ↔ Bahasa Indonesia translation for the factory floor. |
 
 ## 使用方式 / Usage
