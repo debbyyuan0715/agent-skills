@@ -1,2 +1,35 @@
 # agent-skills
-Reusable AI agent skills (SKILL.md collection)
+
+一組給 AI 助理（Claude、Cursor、Codex 等支援 `SKILL.md` 格式的工具）使用的自訂技能，涵蓋內容創作、市場研究、成衣工廠現場作業與 Gemini 工具使用。
+A collection of custom agent skills (the `SKILL.md` format used by Claude, Cursor, Codex and similar tools) for content creation, market research, garment-factory floor operations, and Gemini tooling.
+
+## 技能清單 / Skills
+
+| 分類 / Category | 技能 / Skill | 用途 / Purpose |
+|---|---|---|
+| 內容創作 Content | [comment-mining](skills/comment-mining/SKILL.md) | 從貼文／影片留言挖出購買意圖、痛點與爆款選題。<br>Mine comments for buyer intent, pain points and viral topic ideas. |
+| 內容創作 Content | [content-repurpose](skills/content-repurpose/SKILL.md) | 把一份素材改寫成 Threads、Shorts、方格子、電子報等平台草稿。<br>Turn one source into platform-native drafts. |
+| 內容創作 Content | [voice-article-writing](skills/voice-article-writing/SKILL.md) | 依作者本人語氣，從真實筆記寫長文，不編造事實。<br>Draft long-form articles in the author's own voice. |
+| 內容創作 Content | [editorial-infographic-cards](skills/editorial-infographic-cards/SKILL.md) | 用本機 HTML/CSS 與無頭 Chrome 零成本產出 4:5 報紙雜誌風雙欄圖解卡。<br>Make 4:5 editorial infographic cards locally at no cost. |
+| 內容創作 Content | [seo-content-audit](skills/seo-content-audit/SKILL.md) | 內容／聯盟網站的 SEO 審查與每週 GSC/GA4 改善建議。<br>SEO audit and weekly GSC/GA4 page fixes for content sites. |
+| 內容創作 Content | [social-publisher](skills/social-publisher/SKILL.md) | 透過 SocialClaw 排程或發布多平台貼文，並查詢發送狀態。<br>Schedule or publish posts via SocialClaw and check delivery. |
+| 影像創作 Video | [pseudo-r2v-face-lock](skills/pseudo-r2v-face-lock/SKILL.md) | 用多角度角色設定表，讓 AI 角色影片跨鏡頭保持臉部一致。<br>Keep an AI character's face consistent across video shots. |
+| 研究與驗證 Research | [niche-market-research](skills/niche-market-research/SKILL.md) | 有來源的利基市場／競品研究，產出做或不做的簡報。<br>Sourced niche and competitor research with a go/no-go brief. |
+| 研究與驗證 Research | [idea-validation](skills/idea-validation/SKILL.md) | 新點子的 go／no-go 診斷、現況健檢與 ICE 排名。<br>Go/no-go diagnosis and ICE ranking for new ideas. |
+| 工具 Tools | [gemini-toolkit](skills/gemini-toolkit/SKILL.md) | Google／Gemini 系列工具（Vids、Flow、AI Studio、Gemini API CLI）的省錢使用方式。<br>Cost-aware use of the Google/Gemini family and the Gemini API CLI. |
+| 成衣工廠 Garment factory | [garment-shopfloor-ops](skills/garment-shopfloor-ops/SKILL.md) | 產線平衡、小時產量與效率、AQL 抽檢判定、布捲盤點與 QR 標籤。<br>Line balancing, hourly output, AQL sampling, fabric inventory and QR labels. |
+| 成衣工廠 Garment factory | [zh-id-factory-translate](skills/zh-id-factory-translate/SKILL.md) | 成衣工廠現場的中文 ↔ 印尼文訊息翻譯。<br>Chinese ↔ Bahasa Indonesia translation for the factory floor. |
+
+## 使用方式 / Usage
+
+1. 複製需要的技能資料夾（例如 `skills/comment-mining/`）到你的工具讀取技能的目錄，例如 Claude Code 的 `~/.claude/skills/` 或專案內的 `.claude/skills/`。
+   Copy the skill folder you need into your tool's skills directory, e.g. `~/.claude/skills/` for Claude Code or `.claude/skills/` inside a project.
+2. 每個技能資料夾只含 `SKILL.md`。部分技能提到的輔助腳本或離線工具（以 `<scripts-dir>`、`<tool-dir>` 表示）**不包含在本倉庫**，請依自己的環境準備或改用等效工具。
+   Each skill folder contains only `SKILL.md`. Helper scripts or offline tools referenced by some skills (shown as `<scripts-dir>` / `<tool-dir>`) are **not included**; supply your own or use an equivalent.
+3. 需要 API 金鑰的技能（如 Gemini API、SocialClaw）只從環境變數讀取，請勿把金鑰寫進檔案。
+   Skills that need API keys read them from environment variables only; never write keys into files.
+
+## 授權 / License
+
+[MIT](LICENSE)。其中 6 個技能改寫自 [affaan-m/everything-claude-code](https://github.com/affaan-m/everything-claude-code)（MIT），詳見 [NOTICE.md](NOTICE.md)。
+[MIT](LICENSE). Six skills are adapted from [affaan-m/everything-claude-code](https://github.com/affaan-m/everything-claude-code) (MIT); see [NOTICE.md](NOTICE.md).
