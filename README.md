@@ -22,6 +22,12 @@ A collection of custom agent skills (the `SKILL.md` format used by Claude, Curso
 | 成衣工廠 Garment factory | [garment-fabric-inventory](skills/garment-fabric-inventory/SKILL.md)<br>布捲／輔料盤點與 QR 標籤<br>Fabric Roll & Trims Inventory and QR Labels | 布捲／輔料盤點、碼↔公尺換算與 QR 標籤（中英對照）。<br>Fabric-roll / trims inventory, yards ↔ meters conversion and QR labels (bilingual). |
 | 成衣工廠 Garment factory | [zh-id-factory-translate](skills/zh-id-factory-translate/SKILL.md)<br>中文 ↔ 印尼文 工廠訊息翻譯<br>Chinese ↔ Bahasa Indonesia Factory Message Translation | 成衣工廠現場的中文 ↔ 印尼文訊息翻譯。<br>Chinese ↔ Bahasa Indonesia translation for the factory floor. |
 
+## 付費 Excel 版 / Paid Excel version
+
+- 與 [garment-aql-inspection](skills/garment-aql-inspection/SKILL.md) 同一套抽樣邏輯的三語 AQL 抽檢報表 Excel（中文／English／Bahasa Indonesia）：輸入批量、檢驗水準與 AQL，自動查出樣本數 n、Ac／Re，並判定 PASS/FAIL。US$9。
+  A trilingual AQL inspection report in Excel that follows the same sampling logic as `garment-aql-inspection`: enter lot size, inspection level and AQL to get sample size n and Ac/Re, with an automatic PASS/FAIL verdict. US$9.
+  [Gumroad](https://debbydreams6.gumroad.com/l/ziqdhf) · 免費線上工具 / Free online tool: https://debbyyuan0715.github.io/garment-floor-tools/offline/
+
 ## 使用方式 / Usage
 
 1. 複製需要的技能資料夾（例如 `skills/comment-mining/`）到你的工具讀取技能的目錄，例如 Claude Code 的 `~/.claude/skills/` 或專案內的 `.claude/skills/`。
