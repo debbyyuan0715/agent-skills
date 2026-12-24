@@ -1,26 +1,26 @@
 # agent-skills
 
-一組給 AI 助理（Claude、Cursor、Codex 等支援 `SKILL.md` 格式的工具）使用的自訂技能，涵蓋內容創作、市場研究、成衣工廠現場作業與 Gemini 工具使用。
-A collection of custom agent skills (the `SKILL.md` format used by Claude, Cursor, Codex and similar tools) for content creation, market research, garment-factory floor operations, and Gemini tooling.
+一組給 AI 助理（Claude、Cursor、Codex 等支援 `SKILL.md` 格式的工具）使用的自訂技能，共 14 個，涵蓋內容創作、市場研究、成衣工廠現場作業與 Gemini 工具使用。每個技能都以繁體中文搭配英文撰寫。
+A collection of custom agent skills (the `SKILL.md` format used by Claude, Cursor, Codex and similar tools), 14 in total, for content creation, market research, garment-factory floor operations, and Gemini tooling. Every skill is written in both Traditional Chinese and English.
 
-## 技能清單 / Skills
+## 技能清單 / Skills（14）
 
 | 分類 / Category | 技能 / Skill | 用途 / Purpose |
 |---|---|---|
-| 內容創作 Content | [comment-mining](skills/comment-mining/SKILL.md) | 從貼文／影片留言挖出購買意圖、痛點與爆款選題。<br>Mine comments for buyer intent, pain points and viral topic ideas. |
-| 內容創作 Content | [content-repurpose](skills/content-repurpose/SKILL.md) | 把一份素材改寫成 Threads、Shorts、方格子、電子報等平台草稿。<br>Turn one source into platform-native drafts. |
-| 內容創作 Content | [voice-article-writing](skills/voice-article-writing/SKILL.md) | 依作者本人語氣，從真實筆記寫長文，不編造事實。<br>Draft long-form articles in the author's own voice. |
-| 內容創作 Content | [editorial-infographic-cards](skills/editorial-infographic-cards/SKILL.md) | 用本機 HTML/CSS 與無頭 Chrome 零成本產出 4:5 報紙雜誌風雙欄圖解卡。<br>Make 4:5 editorial infographic cards locally at no cost. |
-| 內容創作 Content | [seo-content-audit](skills/seo-content-audit/SKILL.md) | 內容／聯盟網站的 SEO 審查與每週 GSC/GA4 改善建議。<br>SEO audit and weekly GSC/GA4 page fixes for content sites. |
-| 內容創作 Content | [social-publisher](skills/social-publisher/SKILL.md) | 透過 SocialClaw 排程或發布多平台貼文，並查詢發送狀態。<br>Schedule or publish posts via SocialClaw and check delivery. |
-| 影像創作 Video | [pseudo-r2v-face-lock](skills/pseudo-r2v-face-lock/SKILL.md) | 用多角度角色設定表，讓 AI 角色影片跨鏡頭保持臉部一致。<br>Keep an AI character's face consistent across video shots. |
-| 研究與驗證 Research | [niche-market-research](skills/niche-market-research/SKILL.md) | 有來源的利基市場／競品研究，產出做或不做的簡報。<br>Sourced niche and competitor research with a go/no-go brief. |
-| 研究與驗證 Research | [idea-validation](skills/idea-validation/SKILL.md) | 新點子的 go／no-go 診斷、現況健檢與 ICE 排名。<br>Go/no-go diagnosis and ICE ranking for new ideas. |
-| 工具 Tools | [gemini-toolkit](skills/gemini-toolkit/SKILL.md) | Google／Gemini 系列工具（Vids、Flow、AI Studio、Gemini API CLI）的省錢使用方式。<br>Cost-aware use of the Google/Gemini family and the Gemini API CLI. |
-| 成衣工廠 Garment factory | [garment-line-balancing](skills/garment-line-balancing/SKILL.md) | 車縫產線平衡（節拍、瓶頸、平衡率、Pitch 圖、SAM）與小時產量、效率看板（中英對照）。<br>Sewing line balancing (takt, bottleneck, balancing rate, Pitch diagram, SAM) and hourly output / efficiency (bilingual). |
-| 成衣工廠 Garment factory | [garment-aql-inspection](skills/garment-aql-inspection/SKILL.md) | ANSI/ASQ Z1.4 正常一次抽樣 AQL 成品抽檢：樣本數、Ac/Re 與 PASS/FAIL 判定（中英對照）。<br>ANSI/ASQ Z1.4 normal single-sampling AQL inspection: sample size, Ac/Re and PASS/FAIL (bilingual). |
-| 成衣工廠 Garment factory | [garment-fabric-inventory](skills/garment-fabric-inventory/SKILL.md) | 布捲／輔料盤點、碼↔公尺換算與 QR 標籤（中英對照）。<br>Fabric-roll / trims inventory, yards ↔ meters conversion and QR labels (bilingual). |
-| 成衣工廠 Garment factory | [zh-id-factory-translate](skills/zh-id-factory-translate/SKILL.md) | 成衣工廠現場的中文 ↔ 印尼文訊息翻譯。<br>Chinese ↔ Bahasa Indonesia translation for the factory floor. |
+| 內容創作 Content | [comment-mining](skills/comment-mining/SKILL.md)<br>留言挖礦與爆款選題蒸餾<br>Comment Mining and Viral Topic Distillation | 從貼文／影片留言挖出購買意圖、痛點與爆款選題。<br>Mine comments for buyer intent, pain points and viral topic ideas. |
+| 內容創作 Content | [content-repurpose](skills/content-repurpose/SKILL.md)<br>一份素材 → 多平台草稿<br>One Source → Multi-Platform Drafts | 把一份素材改寫成 Threads、Shorts、方格子、電子報等平台草稿。<br>Turn one source into platform-native drafts. |
+| 內容創作 Content | [voice-article-writing](skills/voice-article-writing/SKILL.md)<br>用作者本人的語氣寫長文<br>Writing Long-Form Articles in the Author's Own Voice | 依作者本人語氣，從真實筆記寫長文，不編造事實。<br>Draft long-form articles in the author's own voice. |
+| 內容創作 Content | [editorial-infographic-cards](skills/editorial-infographic-cards/SKILL.md)<br>報紙雜誌風雙欄圖解卡<br>Editorial Infographic Cards | 用本機 HTML/CSS 與無頭 Chrome 零成本產出 4:5 報紙雜誌風雙欄圖解卡。<br>Make 4:5 editorial infographic cards locally at no cost. |
+| 內容創作 Content | [seo-content-audit](skills/seo-content-audit/SKILL.md)<br>SEO 內容站審查（非工程師版）<br>SEO Audit for Content Sites (Non-Engineer Edition) | 內容／聯盟網站的 SEO 審查與每週 GSC/GA4 改善建議。<br>SEO audit and weekly GSC/GA4 page fixes for content sites. |
+| 內容創作 Content | [social-publisher](skills/social-publisher/SKILL.md)<br>多平台排程發文（SocialClaw）<br>Multi-Platform Scheduled Posting (SocialClaw) | 透過 SocialClaw 排程或發布多平台貼文，並查詢發送狀態。<br>Schedule or publish posts via SocialClaw and check delivery. |
+| 影像創作 Video | [pseudo-r2v-face-lock](skills/pseudo-r2v-face-lock/SKILL.md)<br>擬 R2V 角色鎖臉生片工作流<br>Pseudo-R2V Face-Lock Character Video Workflow | 用多角度角色設定表，讓 AI 角色影片跨鏡頭保持臉部一致。<br>Keep an AI character's face consistent across video shots. |
+| 研究與驗證 Research | [niche-market-research](skills/niche-market-research/SKILL.md)<br>利基市場／競品研究<br>Niche Market / Competitor Research | 有來源的利基市場／競品研究，產出做或不做的簡報。<br>Sourced niche and competitor research with a go/no-go brief. |
+| 研究與驗證 Research | [idea-validation](skills/idea-validation/SKILL.md)<br>點子驗證：先想清楚再動手<br>Idea Validation: Think It Through Before Building | 新點子的 go／no-go 診斷、現況健檢與 ICE 排名。<br>Go/no-go diagnosis and ICE ranking for new ideas. |
+| 工具 Tools | [gemini-toolkit](skills/gemini-toolkit/SKILL.md)<br>Gemini 工具組<br>Gemini Toolkit | Google／Gemini 系列工具（Vids、Flow、AI Studio、Gemini API CLI）的省錢使用方式。<br>Cost-aware use of the Google/Gemini family and the Gemini API CLI. |
+| 成衣工廠 Garment factory | [garment-line-balancing](skills/garment-line-balancing/SKILL.md)<br>車縫產線平衡與小時產量效率<br>Sewing Line Balancing and Hourly Output & Efficiency | 車縫產線平衡（節拍、瓶頸、平衡率、Pitch 圖、SAM）與小時產量、效率看板（中英對照）。<br>Sewing line balancing (takt, bottleneck, balancing rate, Pitch diagram, SAM) and hourly output / efficiency (bilingual). |
+| 成衣工廠 Garment factory | [garment-aql-inspection](skills/garment-aql-inspection/SKILL.md)<br>AQL 成品抽檢<br>AQL Finished-Goods Inspection | ANSI/ASQ Z1.4 正常一次抽樣 AQL 成品抽檢：樣本數、Ac/Re 與 PASS/FAIL 判定（中英對照）。<br>ANSI/ASQ Z1.4 normal single-sampling AQL inspection: sample size, Ac/Re and PASS/FAIL (bilingual). |
+| 成衣工廠 Garment factory | [garment-fabric-inventory](skills/garment-fabric-inventory/SKILL.md)<br>布捲／輔料盤點與 QR 標籤<br>Fabric Roll & Trims Inventory and QR Labels | 布捲／輔料盤點、碼↔公尺換算與 QR 標籤（中英對照）。<br>Fabric-roll / trims inventory, yards ↔ meters conversion and QR labels (bilingual). |
+| 成衣工廠 Garment factory | [zh-id-factory-translate](skills/zh-id-factory-translate/SKILL.md)<br>中文 ↔ 印尼文 工廠訊息翻譯<br>Chinese ↔ Bahasa Indonesia Factory Message Translation | 成衣工廠現場的中文 ↔ 印尼文訊息翻譯。<br>Chinese ↔ Bahasa Indonesia translation for the factory floor. |
 
 ## 使用方式 / Usage
 
