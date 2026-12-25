@@ -17,4 +17,4 @@ The following six skills are adapted from **[affaan-m/everything-claude-code](ht
 
 The original MIT License of everything-claude-code applies to the adapted portions. See <https://github.com/affaan-m/everything-claude-code/blob/main/LICENSE>.
 
-The other eight skills (`comment-mining`, `editorial-infographic-cards`, `garment-aql-inspection`, `garment-fabric-inventory`, `garment-line-balancing`, `gemini-toolkit`, `pseudo-r2v-face-lock`, `zh-id-factory-translate`) are original work released under this repository's [MIT License](LICENSE).
+The other thirteen skills (`aeo-site-audit`, `comment-mining`, `deep-fact-research`, `editorial-infographic-cards`, `garment-aql-inspection`, `garment-fabric-inventory`, `garment-line-balancing`, `gemini-toolkit`, `product-launch-critic`, `pseudo-r2v-face-lock`, `self-verify`, `video-director-kit`, `zh-id-factory-translate`) are original work released under this repository's [MIT License](LICENSE).
