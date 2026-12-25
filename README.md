@@ -27,6 +27,9 @@ A collection of custom agent skills (the `SKILL.md` format used by Claude, Curso
 | 成衣工廠 Garment factory | [garment-fabric-inventory](skills/garment-fabric-inventory/SKILL.md)<br>布捲／輔料盤點與 QR 標籤<br>Fabric Roll & Trims Inventory and QR Labels | 布捲／輔料盤點、碼↔公尺換算與 QR 標籤（中英對照）。<br>Fabric-roll / trims inventory, yards ↔ meters conversion and QR labels (bilingual). |
 | 成衣工廠 Garment factory | [zh-id-factory-translate](skills/zh-id-factory-translate/SKILL.md)<br>中文 ↔ 印尼文 工廠訊息翻譯<br>Chinese ↔ Bahasa Indonesia Factory Message Translation | 成衣工廠現場的中文 ↔ 印尼文訊息翻譯。<br>Chinese ↔ Bahasa Indonesia translation for the factory floor. |
 
+想直接使用現成的 Excel 抽檢報表，可用 [三語 AQL 抽檢報表 Excel（US$9）](https://debbydreams6.gumroad.com/l/ziqdhf)；免費線上計算工具見 [成衣現場工具](https://debbyyuan0715.github.io/garment-floor-tools/)。
+Want a ready-to-use Excel spreadsheet? See the [trilingual AQL inspection Excel (US$9)](https://debbydreams6.gumroad.com/l/ziqdhf), or the [free online calculator](https://debbyyuan0715.github.io/garment-floor-tools/).
+
 ## 付費 Excel 版 / Paid Excel version
 
 - 與 [garment-aql-inspection](skills/garment-aql-inspection/SKILL.md) 同一套抽樣邏輯的三語 AQL 抽檢報表 Excel（中文／English／Bahasa Indonesia）：輸入批量、檢驗水準與 AQL，自動查出樣本數 n、Ac／Re，並判定 PASS/FAIL。US$9。
