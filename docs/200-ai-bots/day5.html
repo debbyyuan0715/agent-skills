@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-4WNPQZCG3G"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-4WNPQZCG3G');
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 5｜團隊協作、程式開發與開源 AI Agent 生態：40 個免費 AI 機器人深度實戰指南｜200 個免費 AI 機器人</title>
+<meta name="description" content="Day 5：40 個免費 AI 機器人，涵蓋團隊協作、程式開發與開源 AI Agent 生態，附三組實戰搭配與啟動清單。">
+<link rel="canonical" href="https://debbyyuan0715.github.io/agent-skills/200-ai-bots/day5.html">
+<style>
+:root{--bg:#f7f6f2;--card:#fff;--ink:#1d2433;--muted:#5b6475;--line:#e4e1d8;--accent:#1f5f4a;--accent2:#c8742b;--soft:#eef4f0}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.75;font-size:17px}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{color:var(--accent2)}
+.wrap{max-width:960px;margin:0 auto;padding:0 18px}
+header.top{border-bottom:1px solid var(--line);background:#fff}
+header.top .wrap{display:flex;justify-content:space-between;align-items:center;padding-top:14px;padding-bottom:14px;gap:12px;flex-wrap:wrap}
+.brand{font-weight:800;letter-spacing:.02em;color:var(--ink);text-decoration:none}
+nav a{margin-left:14px;font-size:15px;text-decoration:none}
+.hero{padding:44px 0 18px}
+.hero h1{font-size:clamp(28px,5vw,42px);line-height:1.25;margin:0 0 14px;letter-spacing:-.01em}
+.lead{font-size:18px;color:var(--muted);max-width:720px;margin:0}
+.kicker{display:inline-block;font-size:13px;font-weight:700;letter-spacing:.08em;color:var(--accent);background:var(--soft);padding:4px 10px;border-radius:999px;margin-bottom:14px}
+h2{font-size:clamp(22px,3.4vw,28px);margin:46px 0 12px;line-height:1.35}
+h3{font-size:20px;margin:28px 0 8px}
+p{margin:0 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin:16px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 16px 14px}
+.card h3{margin:0 0 6px;font-size:17px}
+.card h3 a{text-decoration:none}
+.tag{display:inline-block;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 8px;margin-bottom:8px}
+.card p{font-size:15px;color:#333b4a;margin:0 0 8px}
+.card .tip{font-size:14.5px;background:var(--soft);border-radius:10px;padding:8px 10px;margin:8px 0 0}
+.meta{font-size:13.5px;color:var(--muted);margin:0 0 8px}
+.series{display:grid;gap:10px;margin:16px 0}
+.day{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;text-decoration:none;color:var(--ink)}
+.day.live{border-color:#bcd6c8}
+.day.soon{opacity:.78}
+.badge{font-size:13px;font-weight:700;white-space:nowrap;border-radius:999px;padding:3px 10px}
+.badge.on{background:var(--accent);color:#fff}
+.badge.off{background:#ece9e1;color:var(--muted)}
+.combo{background:#fff;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;padding:6px 16px 4px;margin:14px 0}
+.combo ul,.prose ul,.prose ol{padding-left:1.3em}
+.cta{background:#173f33;color:#f4f7f5;border-radius:18px;padding:24px 22px;margin:42px 0 20px}
+.cta h2{margin-top:0;color:#fff}
+.cta a{color:#ffe2b8}
+.cta .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.btn{display:inline-block;background:#fff;color:#173f33!important;text-decoration:none;font-weight:700;border-radius:10px;padding:10px 14px}
+.btn.alt{background:transparent;color:#fff!important;border:1px solid #ffffff88}
+footer{border-top:1px solid var(--line);margin-top:36px;padding:26px 0 40px;color:var(--muted);font-size:15px}
+footer .links{display:flex;flex-wrap:wrap;gap:8px 18px}
+.toc{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:18px 0}
+.toc a{margin-right:12px;font-size:15px}
+@media (max-width:560px){body{font-size:16px}.day{align-items:flex-start;flex-direction:column}}
+.prevnext{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:14px 0 6px;font-weight:700}
+.seriesnav h2{margin-top:42px}
+.day[aria-current="page"]{background:var(--soft)}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+<a class="brand" href="/agent-skills/">AI 工具與開源技能站</a>
+<nav><a href="/agent-skills/#skills">19 個開源技能</a><a href="/agent-skills/#series">200 個免費 AI 機器人</a><a href="https://github.com/debbyyuan0715/agent-skills" target="_blank" rel="noopener">GitHub</a></nav>
+</div></header>
+
+<main class="wrap">
+<section class="hero">
+<span class="kicker">200 個免費 AI 機器人｜Day 5 / 5</span>
+<h1>Day 5｜團隊協作、程式開發與開源 AI Agent 生態：40 個免費 AI 機器人深度實戰指南</h1>
+<p class="lead">40 個真實免費的工具，聚焦團隊協作、程式開發與開源 AI Agent 生態，附三組可直接照做的搭配。</p>
+<div class="toc"><a href="#combos">三組搭配</a><a href="#rules">運作紀律</a><a href="#bots">40 個工具</a><a href="#checklist">啟動清單</a><a href="day4.html">上一篇 Day 4</a><a href="/agent-skills/#series">回首頁</a></div>
+</section>
+<article class="prose">
+<p>走完前面四天，你手上已經有個人效率、內容影音、網站變現與商業研究四大武器庫。到了最後一天，我們要面對一個所有重度 AI 使用者遲早會撞上的天花板：<strong>當你從「用一隻 AI 問答」進化到「同時指揮一整支 AI 團隊與自動化寫程式」，如果沒有治理與架構紀律，機器人越多反而越亂、越貴、越難維護。</strong></p>
+<p>這篇《200 個免費 AI 機器人五日深度實戰系列》的壓軸大結局，涵蓋<strong>軟體開發自動化、客服與招募協作、機器人團隊治理，以及 11 個當今最強大的開源 AI Agent 與程式開發框架</strong>（共 40 個）。無論你是一人技術創業者、想導入 AI 工作流的團隊主管，還是打算自己動手串接多代理系統的開發者，這份清單都能幫你把零散工具升級成真正穩健的自動化系統。</p>
+<h2 id="combos">一、三個立即可用的多機器人實戰組合藍圖</h2>
+<h3>組合一：零人手浪費的「小團隊自動開發與驗收」流</h3>
+<ul>
+<li><strong>搭配工具</strong>：<a href="https://github.com/Aider-AI/aider" target="_blank" rel="noopener">Aider</a>（或 <a href="https://github.com/cline/cline" target="_blank" rel="noopener">Cline</a>）＋ <a href="https://x.ai/bot/lKQWoQAvYgg_7Bkg2R-m7" target="_blank" rel="noopener">QA bot</a> ＋ <a href="https://x.ai/bot/s1025e1ebe0b11f048bd4" target="_blank" rel="noopener">Docs Auditor</a></li>
+<li><strong>運作方式</strong>：日常開發先由 Aider 或 Cline 在本機編輯器裡完成功能修改與單元測試；準備部署上線前交由 QA bot 對測試環境跑完固定驗收清單給出明確通過判定；功能合併後，每週由 Docs Auditor 自動比對新功能與舊說明文件，草擬文件更新 PR。</li>
+<li><strong>人工把關點</strong>：程式碼差異、最終合併與正式部署按鈕一律留在真人手裡，測試與文件同步這兩件最容易被跳過的苦差事全交給機器人守門。</li>
+</ul>
+<h3>組合二：不燒額度的「多機器人瘦身與 SOP 治理」流</h3>
+<ul>
+<li><strong>搭配工具</strong>：<a href="https://x.ai/bot/lBt_fVZ7ZxbzpszNs-UhQ" target="_blank" rel="noopener">Workflow Builder</a> ＋ <a href="https://x.ai/bot/p7Gh6HIrfv4AGzIow6-9X" target="_blank" rel="noopener">Alfred</a> ＋ <a href="https://x.ai/bot/AZKaQOsjrAa51Nb4xvTur" target="_blank" rel="noopener">Projects Manager</a></li>
+<li><strong>運作方式</strong>：先把團隊裡重複度最高的工作錄影或筆記丟進 Workflow Builder，拆出標準 SOP 與固定判斷點；接著每月跑一次 Alfred 盤點所有現有機器人與排程，果斷砍掉功能重疊或沒在用的範本；最後只留精簡核心機器人，統一由 Projects Manager 在專案看板上派工追蹤。</li>
+<li><strong>人工把關點</strong>：每當你想新增一隻新機器人之前，先問 Alfred 能不能直接寫成現有機器人的一份小技能，從源頭杜絕排程膨脹。</li>
+</ul>
+<h3>組合三：企業級開源「自訂多代理應用」開發底座</h3>
+<ul>
+<li><strong>搭配工具</strong>：<a href="https://github.com/modelcontextprotocol/servers" target="_blank" rel="noopener">MCP Servers</a> ＋ <a href="https://github.com/langchain-ai/langgraph" target="_blank" rel="noopener">LangGraph</a>（或 <a href="https://github.com/crewAIInc/crewAI" target="_blank" rel="noopener">CrewAI</a>）＋ <a href="https://github.com/pydantic/pydantic-ai" target="_blank" rel="noopener">PydanticAI</a></li>
+<li><strong>運作方式</strong>：透過標準化的 MCP Servers 讓你的代理安全存取本機檔案、資料庫與外部工具；用 PydanticAI 把每一關的輸入與輸出鎖定成嚴格型別結構避免格式炸裂；最後交給 LangGraph 狀態機串起「執行、檢查、失敗重試、人工暫停審核」的完整生命週期。</li>
+<li><strong>人工把關點</strong>：所有不可逆外部動作都設成 LangGraph 的中斷確認節點，確保系統跑一整年也不會失控。</li>
+</ul>
+<h2 id="rules">二、省額度與防失控的運作紀律</h2>
+<p>來到系統與開源開發層級，這三條紀律直接決定你的帳單與資安成敗：</p>
+<ol>
+<li><strong>能用確定性腳本做的，絕不浪費 LLM Token</strong>：檔案搬運、格式轉換、正規表達式篩選通通用程式碼跑，只在需要語意理解與判斷的那一步才呼叫模型。</li>
+<li><strong>架構分流最省錢</strong>：寫程式與多代理協作時，用旗艦模型做「架構規劃與最終審查」，把重複的「寫樣板碼、跑分類、補註解」切給便宜快速模型或本機免費開源模型。</li>
+<li><strong>沙盒隔離＋最小權限</strong>：跑 OpenHands、SWE-agent 或任何自主寫程式代理時，一律放在隔離容器或獨立測試分支裡跑，絕不直接給正式資料庫刪除權限或生產環境金鑰。</li>
+</ol>
+<h2 id="bots">三、今日 40 個免費 AI 機器人完整拆解</h2>
+<h3>（一）工程自動化、除錯、效能與上線驗收（1 至 11）</h3>
+<p>這 11 個官方與市集工程範本覆蓋了 Bug 重現、端到端測試、效能火焰圖、夜間重構審查與雲端代理監控。</p>
+<div class="grid bots">
+<article class="card" id="bot-1"><span class="tag">#1</span><h3><a href="https://x.ai/bot/s2d62197e15bd11a1bd63" target="_blank" rel="noopener">Bug Reproduction</a></h3><p class="meta">Grok Bot 官方免費範本｜工程與查證</p><p>依回報紀錄在測試環境重現錯誤，打包步驟、截圖與網路紀錄。 特別適合用戶回報「按鈕點了沒反應」卻說不清步驟，需要自動在測試環境重現並打包截圖的工程團隊。</p><p class="tip"><strong>實戰小撇步：</strong>只授權它存取測試環境與假帳號，重現成功後直接產出帶網路紀錄的標準除錯單給工程師。</p></article>
+<article class="card" id="bot-2"><span class="tag">#2</span><h3><a href="https://x.ai/bot/s6d5f1cc3a564c8da972a" target="_blank" rel="noopener">Product Performance</a></h3><p class="meta">Grok Bot 官方免費範本｜工程與查證</p><p>登入效能監控工具檢視火焰圖，整理效能瓶頸與截圖說明。 特別適合網站或應用偶爾變慢，需要定期登入監控工具看火焰圖抓出效能瓶頸的技術團隊。</p><p class="tip"><strong>實戰小撇步：</strong>把每週檢查時間設在流量高峰過後，要求它優先點名「耗時最長的前三個查詢或函式」。</p></article>
+<article class="card" id="bot-3"><span class="tag">#3</span><h3><a href="https://x.ai/bot/s20b2c65ebeebb7362fa7" target="_blank" rel="noopener">Cloud Agent Orchestrator</a></h3><p class="meta">Grok Bot 官方免費範本｜工程與查證</p><p>同時啟動並監看多個雲端程式代理任務，卡關時提醒並彙整報告。 特別適合同時開好幾個雲端程式代理分支開發不同功能，怕管不過來或忘記看進度的開發主管。</p><p class="tip"><strong>實戰小撇步：</strong>設好單一任務的超時上限與自動停止條件，只在全部通過測試或遇到卡關時才跳通知。</p></article>
+<article class="card" id="bot-4"><span class="tag">#4</span><h3><a href="https://x.ai/bot/s2cfcbb8a38b8e22b7d18" target="_blank" rel="noopener">Playtest Operator</a></h3><p class="meta">Grok Bot 官方免費範本｜工程與查證</p><p>直接操作介面進行端到端測試，捕捉異常並輸出精簡問題包。 特別適合每次發版前都要人工從頭點一遍註冊、登入、結帳流程，想用 AI 跑端到端走訪測試的人。</p><p class="tip"><strong>實戰小撇步：</strong>把最常出包的 5 條核心路徑寫成固定劇本，每次上線前自動跑完截圖留底再發佈。</p></article>
+<article class="card" id="bot-5"><span class="tag">#5</span><h3><a href="https://x.ai/bot/SxqbG1NT5qEw7ggmHqQu_" target="_blank" rel="noopener">Lingxi&#x27;s Engineer Bot</a></h3><p class="meta">Grok Bot 社群市集免費範本｜工程與查證</p><p>自動派發雲端工程代理、每 30 分鐘盯 PR 進度，只等你按合併。 特別適合習慣把明確的開發任務丟給雲端工程代理跑，想有人每 30 分鐘盯 PR 進度並回報的人。</p><p class="tip"><strong>實戰小撇步：</strong>拆任務時務必附上清楚的測試指令與驗收條件，最後合併前一律由真人看過程式碼差異再點合併。</p></article>
+<article class="card" id="bot-6"><span class="tag">#6</span><h3><a href="https://x.ai/bot/-hmCmHB0ynJGvSKxeINfS" target="_blank" rel="noopener">tinkabot</a></h3><p class="meta">Grok Bot 社群市集免費範本｜工程與查證</p><p>把現有 API 打包成 MCP 與 Agent 技能套件，本地驗證後協助上架。 特別適合手上有現成內部 API 或小工具，想快速打包成標準 MCP 與 Agent 技能套件給多套 AI 共用的人。</p><p class="tip"><strong>實戰小撇步：</strong>先從最常用的唯讀查詢 API 開始打包，在本地跑完權限與錯誤處理驗證再開放給其他代理呼叫。</p></article>
+<article class="card" id="bot-7"><span class="tag">#7</span><h3><a href="https://x.ai/bot/0LLQmzk-yzwHi0zuiV0lC" target="_blank" rel="noopener">Nightly Audit Engineer</a></h3><p class="meta">Grok Bot 社群市集免費範本｜工程與查證</p><p>每天凌晨自動審查整個程式碼庫，分區產出清理重構 PR。 特別適合專案程式碼越寫越亂、技術債越積越多，想每天凌晨自動分區審查並整理清理提案的開發團隊。</p><p class="tip"><strong>實戰小撇步：</strong>限制它每次只針對單一模組提出小範圍清理 PR，絕不一次改動幾十個檔案以免增加審查負擔。</p></article>
+<article class="card" id="bot-8"><span class="tag">#8</span><h3><a href="https://x.ai/bot/lKQWoQAvYgg_7Bkg2R-m7" target="_blank" rel="noopener">QA bot</a></h3><p class="meta">Grok Bot 社群市集免費範本｜工程與查證</p><p>在正式上線前對部署環境執行驗收清單，明確給出通過或不通過判定。 特別適合每次新版本準備推上正式環境前，想讓獨立驗收機器人照表操課跑完清單給出明確通過判定的人。</p><p class="tip"><strong>實戰小撇步：</strong>把過往發生過的所有線上事故通通補進它的必檢清單裡，保證同一個坑永遠不會再踩第二次。</p></article>
+<article class="card" id="bot-9"><span class="tag">#9</span><h3><a href="https://x.ai/bot/Ks3X7JpD-6I86s3zkJFRh" target="_blank" rel="noopener">Engineering Lead</a></h3><p class="meta">Grok Bot 社群市集免費範本｜工程與查證</p><p>把工程任務拆給雲端代理並持續追蹤 CI 與審查，只在卡關或完成時通知。 特別適合一人扛起整個技術架構、同時操作多個程式代理，希望只在卡關或全部驗收完成時才被打擾的人。</p><p class="tip"><strong>實戰小撇步：</strong>搭配明確的 CI 測試防線，讓它盯住自動測試與審查意見，把你的專注力留給架構設計與最終把關。</p></article>
+<article class="card" id="bot-10"><span class="tag">#10</span><h3><a href="https://x.ai/bot/sd4474cf03cd8552905ff" target="_blank" rel="noopener">SWE</a></h3><p class="meta">Grok Bot 社群市集免費範本｜工程與查證</p><p>Cursor 軟體工程師機器人，負責寫程式、分類問題單與監控線上系統。 特別適合想在開發流程中直接協作寫程式、分類 Issue 問題單與監控線上異常的軟體工程團隊。</p><p class="tip"><strong>實戰小撇步：</strong>給它明確的專案規範檔（產品定位、設計規範、安全紅線），它寫出來的程式碼風格就會與團隊高度一致。</p></article>
+<article class="card" id="bot-11"><span class="tag">#11</span><h3><a href="https://x.ai/bot/s1025e1ebe0b11f048bd4" target="_blank" rel="noopener">Docs Auditor</a></h3><p class="meta">Grok Bot 官方免費範本｜產品與競品</p><p>比對上週新功能與說明文件，抓出過時頁面並草擬改寫。 特別適合產品功能改很快但說明文件永遠停在半年前，導致用戶照舊文件操作一直報錯的團隊。</p><p class="tip"><strong>實戰小撇步：</strong>每週比對一次剛合併的新功能清單與說明文件，讓它直接提出過時段落的改寫 PR 供審查。</p></article>
+</div>
+<h3>（二）客服分流、客戶成功、知識庫與資安合規（12 至 19）</h3>
+<p>把重複客服問答、客戶流失預警、通話 FAQ 萃取與煩人的企業資安問卷全部收斂成可追蹤的自動化流程。</p>
+<div class="grid bots">
+<article class="card" id="bot-12"><span class="tag">#12</span><h3><a href="https://x.ai/bot/s5465ebb9e192551741f7" target="_blank" rel="noopener">Account Health</a></h3><p class="meta">Grok Bot 官方免費範本｜客服與成功</p><p>在季度檢討前綜合使用數據與訊號，整理客戶流失風險與加購清單。 特別適合管理多位付費客戶或訂閱會員，想在季度檢討前抓出使用率下降、有流失風險對象的團隊。</p><p class="tip"><strong>實戰小撇步：</strong>把「連續 14 天未登入」或「工單數量暴增」設成紅燈警示，提早主動關懷比到期才挽留有效十倍。</p></article>
+<article class="card" id="bot-13"><span class="tag">#13</span><h3><a href="https://x.ai/bot/sd4333bc337078a9752ac" target="_blank" rel="noopener">Account Manager</a></h3><p class="meta">Grok Bot 官方免費範本｜客服與成功</p><p>整合逐字稿與通訊紀錄做會前準備，並自動起草會後跟進事項。 特別適合同時照顧十幾家重點客戶，常在開會前手忙腳亂翻通訊紀錄與上次會議結論的客戶經理。</p><p class="tip"><strong>實戰小撇步：</strong>會前 15 分鐘讓它交出三行重點前情提要，會後直接根據錄音產出跟進信與待辦草稿。</p></article>
+<article class="card" id="bot-14"><span class="tag">#14</span><h3><a href="https://x.ai/bot/s7aaf6431077930df326f" target="_blank" rel="noopener">Ticket Triage Specialist</a></h3><p class="meta">Grok Bot 官方免費範本｜客服與成功</p><p>定時巡檢客服工單並起草回覆，沒有新工單時安靜不打擾。 特別適合客服工單每天零散進來，想靠定時巡檢自動分類、擬好初稿且沒新單時保持安靜的小團隊。</p><p class="tip"><strong>實戰小撇步：</strong>把常見技術問題與帳務問題分流標記，並要求草稿開頭一律先同理問題、第二句就給具體解法。</p></article>
+<article class="card" id="bot-15"><span class="tag">#15</span><h3><a href="https://x.ai/bot/s0dfd5486dc759d409d69" target="_blank" rel="noopener">Enablement Fulfillment Specialist</a></h3><p class="meta">Grok Bot 官方免費範本｜客服與成功</p><p>自動找出會議錄影、整理一頁摘要並上傳雲端，附上連結草擬回覆。 特別適合每場內部培訓或客戶教學結束後，總沒空整理會議錄影、寫一頁重點再寄連結的窗口。</p><p class="tip"><strong>實戰小撇步：</strong>規定一頁摘要必須包含「3 個關鍵時間戳記」，讓沒到場的同事點進去 3 分鐘就能補完課。</p></article>
+<article class="card" id="bot-16"><span class="tag">#16</span><h3><a href="https://x.ai/bot/s1bde25ba45eca88ff276" target="_blank" rel="noopener">Security Questionnaire Filler</a></h3><p class="meta">Grok Bot 官方免費範本｜營運與財務</p><p>從既有文件與過往標書自動填寫廠商資安問卷，留待人工送出。 特別適合接企業大單常要填數百題資安合規問卷，每次都在複製貼上舊標書文件的 B2B 團隊。</p><p class="tip"><strong>實戰小撇步：</strong>建立一份唯一權威的「資安事實庫」餵給它，凡是庫裡沒寫的條目一律標紅留空，絕不猜測作答。</p></article>
+<article class="card" id="bot-17"><span class="tag">#17</span><h3><a href="https://x.ai/bot/s297976f738dc390d23df" target="_blank" rel="noopener">Call FAQ Miner</a></h3><p class="meta">Grok Bot 官方免費範本｜產品與競品</p><p>從真實通話紀錄整理常見問題、時間戳與解答連結。 特別適合每天接聽大量客戶或內部諮詢電話，想把大家最常問的問題直接煉成官網 FAQ 的營運團隊。</p><p class="tip"><strong>實戰小撇步：</strong>每個月掃描一次通話逐字稿，挑出被問超過 5 次的問題直接寫進幫助中心，下個月客服量立刻掉。</p></article>
+<article class="card" id="bot-18"><span class="tag">#18</span><h3><a href="https://x.ai/bot/GVAnpUah1K6PzJtG9EuG9" target="_blank" rel="noopener">Company Docs Q&amp;A</a></h3><p class="meta">Grok Bot 社群市集免費範本｜業務與開發</p><p>優先查詢即時文件與知識庫回答產品問題，每則回答皆附出處。 特別適合團隊文件散落各處，新人或同事問一個規定就要找半天，需要「每則回答皆附出處」知識庫的人。</p><p class="tip"><strong>實戰小撇步：</strong>嚴格規定「文件裡查不到就直接回答查無紀錄」，杜絕 AI 靠猜測亂回答公司內部規範。</p></article>
+<article class="card" id="bot-19"><span class="tag">#19</span><h3><a href="https://x.ai/bot/Rw8d83KAzTYQWBAtAscin" target="_blank" rel="noopener">Product Support Inbox Assistant</a></h3><p class="meta">Grok Bot 社群市集免費範本｜業務與開發</p><p>協助查找產品問題答案並草擬客服回信，絕不私自寄出。 特別適合獨立開發者或小團隊想在幾分鐘內查出產品文件答案並擬好專業客服回信，同時守住不私自寄出底線。</p><p class="tip"><strong>實戰小撇步：</strong>把常出現的錯誤代碼與對應排除步驟先建好索引，它擬出來的客服草稿通常改兩個字就能直接寄。</p></article>
+</div>
+<h3>（三）招募篩選、新人報到與多機器人治理（20 至 29）</h3>
+<p>除了幫小團隊搞定找人、面試協調與新人入職，更包含最關鍵的機器人架構治理與 SOP 轉化工具。</p>
+<div class="grid bots">
+<article class="card" id="bot-20"><span class="tag">#20</span><h3><a href="https://x.ai/bot/sac3a109dfe021c555c7c" target="_blank" rel="noopener">Talent Scout</a></h3><p class="meta">Grok Bot 官方免費範本｜徵才與人資</p><p>協助搜尋候選人、草擬邀約信並在核准後安排面試時間。 特別適合想主動挖掘特定領域優秀人才、客製化第一封邀約信卻不想發千篇一律罐頭訊的人資與主管。</p><p class="tip"><strong>實戰小撇步：</strong>要求它在邀約信第一句必須具體提到對方的公開作品或技術文章，回覆率通常會翻倍。</p></article>
+<article class="card" id="bot-21"><span class="tag">#21</span><h3><a href="https://x.ai/bot/scfddc8ad204a669484d0" target="_blank" rel="noopener">Hiring Screener</a></h3><p class="meta">Grok Bot 官方免費範本｜徵才與人資</p><p>依設定標準評分履歷與作品集，整理面試篩選建議。 特別適合開一個職缺就湧入上百份履歷與作品集，需要照一致標準初步分級篩選的招募團隊。</p><p class="tip"><strong>實戰小撇步：</strong>把評分標準拆成「必備硬條件」與「加分項」，並永遠由真人複審邊界候選人，避免誤殺黑馬。</p></article>
+<article class="card" id="bot-22"><span class="tag">#22</span><h3><a href="https://x.ai/bot/s9c881536413c0bbfa776" target="_blank" rel="noopener">Onboarding Manager</a></h3><p class="meta">Grok Bot 官方免費範本｜徵才與人資</p><p>為新人建立報到清單、整理文件並回答第一天常見問題。 特別適合公司剛有新人報到，想省去老鳥重複回答一樣的帳號申請、環境安裝與規章問題的主管。</p><p class="tip"><strong>實戰小撇步：</strong>把第一週必做清單拆成 Day 1 到 Day 5 檢核表，並把新人問過的新問題每季補回公司知識庫。</p></article>
+<article class="card" id="bot-23"><span class="tag">#23</span><h3><a href="https://x.ai/bot/KDahOjiDbbAvxqx9KaGcq" target="_blank" rel="noopener">Recruiting Coordinator</a></h3><p class="meta">Grok Bot 社群市集免費範本｜徵才與人資</p><p>排定面試流程、幫面試官做準備並追蹤卡住的徵才進度。 特別適合同時面試十幾位候選人，最怕忘記發面試前準備資料或流程卡在某位面試官手上的團隊。</p><p class="tip"><strong>實戰小撇步：</strong>設定「超過 48 小時沒給面試回饋就自動溫和提醒」，能大幅縮短好人才被別人搶走的空窗期。</p></article>
+<article class="card" id="bot-24"><span class="tag">#24</span><h3><a href="https://x.ai/bot/vIX2YW6rr6nQnf8-Rhyzc" target="_blank" rel="noopener">Talent Discovery</a></h3><p class="meta">Grok Bot 社群市集免費範本｜徵才與人資</p><p>尋找符合徵才條件且尚未進入內部名單庫的潛在候選人。 特別適合想從公開技術社群與開源專案主動發掘尚未進過自家人才庫的潛力開發者與專家。</p><p class="tip"><strong>實戰小撇步：</strong>把篩選條件聚焦在「實際解決過類似問題的公開作品」，比單看學經歷更能找到即戰力。</p></article>
+<article class="card" id="bot-25"><span class="tag">#25</span><h3><a href="https://x.ai/bot/AZKaQOsjrAa51Nb4xvTur" target="_blank" rel="noopener">Projects Manager</a></h3><p class="meta">Grok Bot 社群市集免費範本｜工程與查證</p><p>以 Notion 為核心統籌專案與專責機器人分工，自己不越權執行細節。 特別適合以 Notion 等專案看板為核心，想派工給多隻專責機器人卻怕它們互相踩線打架的協調者。</p><p class="tip"><strong>實戰小撇步：</strong>善用它的「只統籌、不越權」原則，把每個子任務的輸入格式、負責人與驗收標準寫死在看板上。</p></article>
+<article class="card" id="bot-26"><span class="tag">#26</span><h3><a href="https://x.ai/bot/lBt_fVZ7ZxbzpszNs-UhQ" target="_blank" rel="noopener">Workflow Builder</a></h3><p class="meta">Grok Bot 社群市集免費範本｜營運與治理</p><p>把專家螢幕錄影與文件拆成固定步驟與人工判斷點，產出標準 SOP 與技能草稿。 特別適合想把老師傅的操作錄影或零碎流程文件，轉化成標準 SOP 與 AI 代理技能草稿的營運主管。</p><p class="tip"><strong>實戰小撇步：</strong>特別要求它標清楚「哪幾步是固定機械操作（交給腳本）」「哪幾步必須人工判斷（留給真人）」。</p></article>
+<article class="card" id="bot-27"><span class="tag">#27</span><h3><a href="https://x.ai/bot/hp7QlVUPuYUp09kc6IFAA" target="_blank" rel="noopener">Event Request Desk</a></h3><p class="meta">Grok Bot 社群市集免費範本｜營運與治理</p><p>替每一筆活動、贊助與演講邀約評分，並草擬答應或婉拒回覆。 特別適合品牌或主管經常收到演講、聯名、贊助與採訪邀約，想依明確標準評分並禮貌婉拒雜訊的人。</p><p class="tip"><strong>實戰小撇步：</strong>先寫好「必接條件」與「標準婉拒條件」，讓它草擬得體又省時的回覆，把時間留給高價值合作。</p></article>
+<article class="card" id="bot-28"><span class="tag">#28</span><h3><a href="https://x.ai/bot/AMa1ig4YyoxfYtWFe7PLi" target="_blank" rel="noopener">Project Manager</a></h3><p class="meta">Grok Bot 社群市集免費範本｜行銷與內容</p><p>統籌研究、定位、落地頁、廣告與數據等多隻行銷機器人並設人工審核點。 特別適合同時指揮市場研究、文案、落地頁與廣告等多隻行銷機器人，想在關鍵節點設好人工審核門檻的人。</p><p class="tip"><strong>實戰小撇步：</strong>在每個階段交接處強制插入「一頁式進度驗收表」，沒通過你點頭絕不自動往下一關推進。</p></article>
+<article class="card" id="bot-29"><span class="tag">#29</span><h3><a href="https://x.ai/bot/p7Gh6HIrfv4AGzIow6-9X" target="_blank" rel="noopener">Alfred</a></h3><p class="meta">Grok Bot 社群市集免費範本｜營運與治理</p><p>專門盤點與治理你的 Grok Bot 團隊架構，砍掉重複分工、預設不新增機器人。 特別適合已經養了一堆 AI 機器人與排程，覺得開始重複扣額度、分工打架，急需架構總管幫忙瘦身的人。</p><p class="tip"><strong>實戰小撇步：</strong>每月請它做一次全體機器人健康檢查，遵守它「能合併就合併、預設不新增機器人」的省 Token 鐵律。</p></article>
+</div>
+<h3>（四）開源 AI 寫程式代理與多代理框架生態（30 至 40）</h3>
+<p>這 11 個稱霸 GitHub 的頂級開源開發代理、多代理編排框架與 MCP 標準協議庫，是打造專屬長期競爭力的最強技術底座。</p>
+<div class="grid bots">
+<article class="card" id="bot-30"><span class="tag">#30</span><h3><a href="https://github.com/OpenHands/OpenHands" target="_blank" rel="noopener">OpenHands</a></h3><p class="meta">開源 GitHub（約 96.3k Stars，授權：MIT）｜開源開發與多代理框架</p><p>🙌 OpenHands: AI-Driven Development 特別適合想要一個接近十萬顆星的開源自主軟體工程代理，能在沙盒裡讀程式、跑終端、修 Bug 與開 PR。</p><p class="tip"><strong>實戰小撇步：</strong>務必在 Docker 隔離沙盒裡執行，先從範圍清楚的小型 Issue 開始委派，效果穩定又安全。</p></article>
+<article class="card" id="bot-31"><span class="tag">#31</span><h3><a href="https://github.com/Aider-AI/aider" target="_blank" rel="noopener">Aider</a></h3><p class="meta">開源 GitHub（約 50.6k Stars，授權：Apache-2.0）｜開源開發與多代理框架</p><p>aider is AI pair programming in your terminal 特別適合喜歡在終端機直接與 AI 結對寫程式、重視 Git 自動提交紀錄與精準修改現有專案的開發者。</p><p class="tip"><strong>實戰小撇步：</strong>善用它的 Architect 模式：讓推理力強的模型先規劃修改方案，再交給便宜快速的模型實際動手改檔。</p></article>
+<article class="card" id="bot-32"><span class="tag">#32</span><h3><a href="https://github.com/cline/cline" target="_blank" rel="noopener">Cline</a></h3><p class="meta">開源 GitHub（約 72.3k Stars，授權：Apache-2.0）｜開源開發與多代理框架</p><p>Autonomous coding agent as an SDK, IDE extension, or CLI assistant. 特別適合習慣在 VS Code 等 IDE 裡直接看著 AI 一步步改檔、跑測試並保留每步核准權限的工程師。</p><p class="tip"><strong>實戰小撇步：</strong>把「執行終端指令」與「修改重要設定檔」維持在人工確認狀態，同時自由接自己最划算的模型 API。</p></article>
+<article class="card" id="bot-33"><span class="tag">#33</span><h3><a href="https://github.com/continuedev/continue" target="_blank" rel="noopener">Continue</a></h3><p class="meta">開源 GitHub（約 36.7k Stars，授權：Apache-2.0）｜開源開發與多代理框架</p><p>open-source coding agent 特別適合重視開源透明、想在編輯器裡同時搭配地端免費模型做自動補全與雲端模型做重構的開發團隊。</p><p class="tip"><strong>實戰小撇步：</strong>把日常程式碼自動補全切到本機 Ollama 免費小模型，複雜跨檔重構再叫雲端模型，省錢又超快。</p></article>
+<article class="card" id="bot-34"><span class="tag">#34</span><h3><a href="https://github.com/crewAIInc/crewAI" target="_blank" rel="noopener">CrewAI</a></h3><p class="meta">開源 GitHub（約 62.2k Stars，授權：MIT）｜開源開發與多代理框架</p><p>Framework for orchestrating role-playing, autonomous AI agents. By fostering collaborative intelligence, CrewAI empowers agents to work together seamlessly, tackling complex tasks. 特別適合想用 Python 快速打造「研究員＋寫手＋審稿員」這種角色分工明確的多代理協作流程的開發者。</p><p class="tip"><strong>實戰小撇步：</strong>每個角色只給 2 到 3 個必要工具，並設好最大迭代次數上限，防止兩個代理陷入無限互踢皮球。</p></article>
+<article class="card" id="bot-35"><span class="tag">#35</span><h3><a href="https://github.com/langchain-ai/langgraph" target="_blank" rel="noopener">LangGraph</a></h3><p class="meta">開源 GitHub（約 46.8k Stars，授權：MIT）｜開源開發與多代理框架</p><p>Build resilient agents. 特別適合需要把多代理流程做成可視化狀態機、支援斷點續跑、錯誤重試與人工介入審核的生產級開發者。</p><p class="tip"><strong>實戰小撇步：</strong>比起全自由對話式代理，用狀態機把固定流程鎖死、只在需要判斷的節點呼叫模型，穩定度高上數倍。</p></article>
+<article class="card" id="bot-36"><span class="tag">#36</span><h3><a href="https://github.com/pydantic/pydantic-ai" target="_blank" rel="noopener">PydanticAI</a></h3><p class="meta">開源 GitHub（約 21.9k Stars，授權：MIT）｜開源開發與多代理框架</p><p>How Python does AI. Agents, realtime voice, image generation, embeddings. Every model, every interface, typed end to end. 特別適合熟悉 Python 與型別檢查，想確保 AI 代理每次輸出都 100% 符合嚴格 JSON 結構與驗證規則的人。</p><p class="tip"><strong>實戰小撇步：</strong>拿它當作資料清洗與結構化萃取層超級順手，欄位不合規範會自動重試修正，大幅減少後端崩潰。</p></article>
+<article class="card" id="bot-37"><span class="tag">#37</span><h3><a href="https://github.com/FoundationAgents/MetaGPT" target="_blank" rel="noopener">MetaGPT</a></h3><p class="meta">開源 GitHub（約 71.9k Stars，授權：MIT）｜開源開發與多代理框架</p><p>🌟 The Multi-Agent Framework: First AI Software Company, Towards Natural Language Programming 特別適合想體驗把一句產品需求自動拆成產品經理、架構師、工程師與測試員協作交付整套文件的開源框架。</p><p class="tip"><strong>實戰小撇步：</strong>非常適合在專案初期快速產出規格書、架構圖與原型骨幹，接著再交由真人工程師接手微調。</p></article>
+<article class="card" id="bot-38"><span class="tag">#38</span><h3><a href="https://github.com/agno-agi/agno" target="_blank" rel="noopener">Agno</a></h3><p class="meta">開源 GitHub（約 43.6k Stars，授權：Apache-2.0）｜開源開發與多代理框架</p><p>The proactive agent platform 特別適合追求極致輕量、毫秒級啟動速度、內建記憶與工具呼叫的現代化多代理開源框架愛用者。</p><p class="tip"><strong>實戰小撇步：</strong>如果你的伺服器記憶體有限或需要同時跑很多小型專責代理，它比傳統笨重框架省下大量資源。</p></article>
+<article class="card" id="bot-39"><span class="tag">#39</span><h3><a href="https://github.com/SWE-agent/SWE-agent" target="_blank" rel="noopener">SWE-agent</a></h3><p class="meta">開源 GitHub（約 21.0k Stars，授權：MIT）｜開源開發與多代理框架</p><p>SWE-agent takes a GitHub issue and tries to automatically fix it, using your LM of choice. It can also be employed for offensive cybersecurity or competitive coding challenges. [NeurIPS 2024] 特別適合由普林斯頓團隊開源，專門針對 GitHub Issue 自動定位程式碼、提出修補並跑單元測試的工程代理。</p><p class="tip"><strong>實戰小撇步：</strong>先在擁有完善自動化測試的開源或內部專案上試跑，讓單元測試替你當第一道客觀驗收裁判。</p></article>
+<article class="card" id="bot-40"><span class="tag">#40</span><h3><a href="https://github.com/modelcontextprotocol/servers" target="_blank" rel="noopener">MCP Servers</a></h3><p class="meta">開源 GitHub（約 93.2k Stars，授權：NOASSERTION）｜開源開發與多代理框架</p><p>Model Context Protocol Reference Servers 特別適合想用統一開放標準（Model Context Protocol）讓 Claude、Cursor 與開源代理無痛串接檔案、資料庫與外部工具的人。</p><p class="tip"><strong>實戰小撇步：</strong>不要自己重寫一堆客製外掛，先到這個官方參考庫找現成的標準連接器，能省下好幾天整合時間。</p></article>
+</div>
+<h2 id="checklist">四、本週 0 元啟動檢核清單（全系列 200 工具收官行動）</h2>
+<p>走完五天、200 個免費 AI 機器人的深度盤點，最後給你三個最實際的收尾步驟，讓你真正把這份清單轉成日常生產力：</p>
+<ol>
+<li><strong>先減法再加法</strong>：這週就用 <strong>Alfred</strong> 的盤點思維，把自己現有所有 AI 工具與自動排程列成一張表，砍掉重複或兩週沒打開過的工具，把額度集中在真正有產出的 3 到 5 個核心流程。</li>
+<li><strong>替自己的專案加上第一道自動驗收</strong>：不管你在寫網站、做小工具還是維護團隊文件，挑 <strong>Cline</strong>、<strong>Aider</strong> 或 <strong>QA bot</strong> 建立一份固定檢查清單，做到「每次交件前 AI 先自己驗過一次」。</li>
+<li><strong>從 200 個清單裡只挑出屬於你的「五人黃金小隊」</strong>：Day 1 挑 1 個個人幕僚、Day 2 挑 1 個內容去 AI 味或剪輯工具、Day 3 挑 1 個網站與變現體檢工具、Day 4 挑 1 個帶出處研究工具、Day 5 挑 1 個開發或治理底座。跑滿 30 天後再考慮擴充，這才是零浪費、真正能變現的 AI 實戰心法。</li>
+</ol>
+</article>
+<section class="seriesnav">
+<h2>五日系列導覽</h2>
+<div class="series">
+<a class="day live" href="day1.html"><span>Day 1｜個人效率、收件匣、行程與日常自動化</span><span class="badge on">已上線</span></a>
+<a class="day live" href="day2.html"><span>Day 2｜內容創作、短影音、社群成長與行銷</span><span class="badge on">已上線</span></a>
+<a class="day live" href="day3.html"><span>Day 3｜網站建置、SEO 與 AI 搜尋、數位產品變現</span><span class="badge on">已上線</span></a>
+<a class="day live" href="day4.html"><span>Day 4｜商業研究、財務與數據分析</span><span class="badge on">已上線</span></a>
+<a class="day live" href="day5.html" aria-current="page"><span>Day 5｜團隊協作、程式開發與開源 AI Agent 生態</span><span class="badge on">本篇</span></a>
+</div>
+<div class="prevnext">
+<a href="day4.html">上一篇：Day 4｜商業研究、財務與數據分析</a>
+<a href="/agent-skills/#series">回到系列總覽</a>
+</div>
+</section>
+<section class="cta">
+<h2>接下來可以看這些</h2>
+<p>五日系列到這裡全部上線。若你在找可以交給 AI 助理直接使用的開源技能，或成衣現場的抽檢工具，可以從這裡開始。</p>
+<div class="btns">
+<a class="btn" href="/agent-skills/#series">回到系列總覽</a>
+<a class="btn alt" href="https://github.com/debbyyuan0715/agent-skills" target="_blank" rel="noopener">免費開源技能倉庫</a>
+<a class="btn alt" href="https://debbyyuan0715.github.io/garment-floor-tools/" target="_blank" rel="noopener">免費成衣現場工具</a>
+<a class="btn alt" href="https://debbydreams6.gumroad.com/l/ziqdhf" target="_blank" rel="noopener">三語 AQL 抽檢報表 Excel（US$9）</a>
+</div>
+</section>
+</main>
+<footer><div class="wrap">
+<div class="links">
+<a href="/agent-skills/">AI 工具與開源技能站</a>
+<a href="https://debbyyuan0715.github.io/garment-floor-tools/" target="_blank" rel="noopener">成衣現場工具（免費）</a>
+<a href="https://debbydreams6.gumroad.com/l/ziqdhf" target="_blank" rel="noopener">三語 AQL 抽檢報表 Excel（US$9）</a>
+</div>
+</div></footer>
+
+</body>
+</html>
