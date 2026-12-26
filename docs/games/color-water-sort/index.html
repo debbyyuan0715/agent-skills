@@ -1,0 +1,2557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Color Water Sort</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{
+  margin:0;padding:0;width:100%;height:100%;overflow:hidden;
+  background:#11162b;color:#f8fafc;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  touch-action:none;user-select:none;-webkit-user-select:none;
+}
+#app{position:fixed;inset:0;width:100%;height:100%;overflow:hidden}
+#gameCanvas{display:block;width:100%;height:100%;touch-action:none}
+
+/* HUD */
+#hud{
+  position:fixed;top:0;left:0;right:0;z-index:10;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 6px max(12px,env(safe-area-inset-left));
+  pointer-events:none;
+}
+#hud.hidden{display:none}
+.hud-group{display:flex;align-items:center;gap:8px;pointer-events:auto}
+.pill{
+  display:inline-flex;align-items:center;gap:6px;
+  height:40px;padding:0 13px;border-radius:999px;
+  background:rgba(255,255,255,0.10);
+  border:1px solid rgba(255,255,255,0.18);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  font-size:17px;font-weight:800;letter-spacing:0.3px;color:#f8fafc;
+  box-shadow:0 4px 14px rgba(0,0,0,0.22);
+  font-variant-numeric:tabular-nums;
+}
+.pill svg{width:18px;height:18px;flex-shrink:0;opacity:0.92}
+
+.icon-btn{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;
+  width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,0.22);
+  background:rgba(255,255,255,0.11);color:#f8fafc;cursor:pointer;padding:0;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  box-shadow:0 4px 14px rgba(0,0,0,0.25);
+  transition:transform 0.12s ease,background 0.15s ease,opacity 0.15s ease,box-shadow 0.2s ease;
+}
+.icon-btn:active{transform:scale(0.90)}
+.icon-btn:hover{background:rgba(255,255,255,0.19)}
+.icon-btn.disabled{opacity:0.38;pointer-events:none}
+.icon-btn.hidden{display:none}
+.icon-btn svg{width:21px;height:21px;display:block}
+
+.icon-btn.stuck-pulse{
+  border-color:#fbbf24;
+  background:rgba(251,191,36,0.25);
+  box-shadow:0 0 0 0 rgba(251,191,36,0.7),0 4px 16px rgba(251,191,36,0.4);
+  animation:stuckShake 1.3s ease-in-out infinite;
+}
+@keyframes stuckShake{
+  0%,100%{transform:scale(1) rotate(0deg);box-shadow:0 0 0 0 rgba(251,191,36,0.65)}
+  15%{transform:scale(1.1) rotate(-10deg)}
+  30%{transform:scale(1.1) rotate(10deg)}
+  45%{transform:scale(1.08) rotate(-7deg)}
+  60%{transform:scale(1.04) rotate(4deg);box-shadow:0 0 0 10px rgba(251,191,36,0)}
+  75%{transform:scale(1) rotate(0deg)}
+}
+
+/* Overlays */
+.overlay{
+  position:fixed;inset:0;z-index:20;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:rgba(10,14,30,0.72);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  padding:20px;gap:24px;
+  transition:opacity 0.22s ease;
+}
+.overlay.hidden{display:none}
+#startOverlay{background:radial-gradient(ellipse at 50% 35%,rgba(34,44,92,0.88),rgba(12,16,34,0.96))}
+
+.brand-wrap{display:flex;flex-direction:column;align-items:center;gap:14px}
+.logo-tubes{display:flex;align-items:flex-end;gap:12px;height:78px}
+.logo-tube{
+  width:24px;height:70px;border-radius:4px 4px 12px 12px;
+  border:2.5px solid rgba(255,255,255,0.65);position:relative;overflow:hidden;
+  background:rgba(255,255,255,0.06);
+  box-shadow:0 8px 20px rgba(0,0,0,0.35),inset 3px 0 6px rgba(255,255,255,0.22);
+}
+.logo-tube::before{
+  content:"";position:absolute;top:0;left:3px;width:4px;height:85%;
+  background:linear-gradient(180deg,rgba(255,255,255,0.45),rgba(255,255,255,0));
+  border-radius:2px;z-index:2;
+}
+.logo-tube .liq{position:absolute;left:0;right:0;height:25%}
+.logo-tube.t1{transform:rotate(-8deg) translateY(2px)}
+.logo-tube.t2{height:78px;transform:translateY(-4px)}
+.logo-tube.t3{transform:rotate(8deg) translateY(2px)}
+
+.brand-title{
+  margin:0;font-size:clamp(26px,6.5vw,44px);font-weight:900;letter-spacing:2.5px;
+  text-align:center;line-height:1.08;
+  background:linear-gradient(180deg,#ffffff 15%,#cbd5e1 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 4px 16px rgba(0,0,0,0.45));
+}
+
+.big-btn{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:92px;height:92px;border-radius:50%;border:3px solid rgba(255,255,255,0.45);
+  background:linear-gradient(145deg,#38bdf8,#2563eb);
+  color:#fff;cursor:pointer;padding:0;
+  box-shadow:0 12px 32px rgba(37,99,235,0.52),inset 0 2px 6px rgba(255,255,255,0.4);
+  animation:pulseBig 1.8s ease-in-out infinite;
+  transition:transform 0.12s ease;
+}
+.big-btn:active{transform:scale(0.92)}
+.big-btn svg{width:44px;height:44px;display:block}
+.big-btn.win-btn{
+  background:linear-gradient(145deg,#34d399,#059669);
+  box-shadow:0 12px 32px rgba(5,150,105,0.52),inset 0 2px 6px rgba(255,255,255,0.4);
+}
+@keyframes pulseBig{
+  0%,100%{transform:scale(1);box-shadow:0 12px 32px rgba(37,99,235,0.52),0 0 0 0 rgba(56,189,248,0.55)}
+  50%{transform:scale(1.06);box-shadow:0 16px 38px rgba(37,99,235,0.62),0 0 0 16px rgba(56,189,248,0)}
+}
+
+.card{
+  display:flex;flex-direction:column;align-items:center;gap:22px;
+  padding:28px 34px;border-radius:28px;
+  background:rgba(24,31,58,0.88);
+  border:1.5px solid rgba(255,255,255,0.18);
+  box-shadow:0 20px 50px rgba(0,0,0,0.55);
+  min-width:210px;
+}
+.win-badge{
+  display:flex;align-items:center;gap:12px;
+  font-size:38px;font-weight:900;color:#fef08a;
+  font-variant-numeric:tabular-nums;
+  filter:drop-shadow(0 4px 12px rgba(250,204,21,0.35));
+}
+.win-badge svg{width:38px;height:38px}
+.row-btns{display:flex;align-items:center;gap:20px}
+.med-btn{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:68px;height:68px;border-radius:50%;border:2px solid rgba(255,255,255,0.3);
+  background:rgba(255,255,255,0.13);color:#fff;cursor:pointer;padding:0;
+  box-shadow:0 8px 22px rgba(0,0,0,0.35);
+  transition:transform 0.12s ease,background 0.15s ease;
+}
+.med-btn:active{transform:scale(0.9)}
+.med-btn:hover{background:rgba(255,255,255,0.22)}
+.med-btn.primary{
+  width:78px;height:78px;
+  background:linear-gradient(145deg,#38bdf8,#2563eb);
+  border-color:rgba(255,255,255,0.45);
+  box-shadow:0 10px 26px rgba(37,99,235,0.5);
+}
+.med-btn svg{width:32px;height:32px;display:block}
+.med-btn.primary svg{width:38px;height:38px}
+
+@media (max-height:460px){
+  #hud{padding-top:max(6px,env(safe-area-inset-top));padding-bottom:4px}
+  .pill{height:34px;padding:0 10px;font-size:15px}
+  .pill svg{width:15px;height:15px}
+  .icon-btn{width:36px;height:36px}
+  .icon-btn svg{width:18px;height:18px}
+  .logo-tubes{height:58px}
+  .logo-tube{width:18px;height:52px}
+  .logo-tube.t2{height:58px}
+  .big-btn{width:76px;height:76px}
+  .big-btn svg{width:36px;height:36px}
+  .card{padding:18px 26px;gap:14px}
+  .win-badge{font-size:30px}
+  .win-badge svg{width:30px;height:30px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-group">
+      <div class="pill" aria-label="Level">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 21V4"/>
+          <path d="M5 4h11l-2.5 4.5L16 13H5" fill="currentColor" fill-opacity="0.25"/>
+        </svg>
+        <span id="hudLevel">1</span>
+      </div>
+      <div class="pill" aria-label="Moves">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M7 7h10l-3-3"/>
+          <path d="M17 17H7l3 3"/>
+          <path d="M17 7l-3 3"/>
+          <path d="M7 17l3-3"/>
+        </svg>
+        <span id="hudMoves">0</span>
+      </div>
+    </div>
+
+    <div class="hud-group">
+      <button id="btnUndo" class="icon-btn" type="button" aria-label="Undo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 14L4 9l5-5"/>
+          <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>
+        </svg>
+      </button>
+      <button id="btnRestart" class="icon-btn" type="button" aria-label="Restart level">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+          <path d="M3 3v5h5"/>
+        </svg>
+      </button>
+      <button id="btnAudio" class="icon-btn" type="button" aria-label="Toggle audio">
+        <svg id="iconAudioOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fill-opacity="0.25"/>
+          <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+          <path d="M19 5a9.5 9.5 0 0 1 0 14"/>
+        </svg>
+        <svg id="iconAudioOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fill-opacity="0.2"/>
+          <line x1="22" y1="9" x2="16" y2="15"/>
+          <line x1="16" y1="9" x2="22" y2="15"/>
+        </svg>
+      </button>
+      <button id="btnPause" class="icon-btn" type="button" aria-label="Pause">
+        <svg viewBox="0 0 24 24" fill="currentColor">
+          <rect x="6" y="4.5" width="4.2" height="15" rx="1.6"/>
+          <rect x="13.8" y="4.5" width="4.2" height="15" rx="1.6"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Start Overlay -->
+  <div id="startOverlay" class="overlay">
+    <div class="brand-wrap">
+      <div class="logo-tubes" aria-hidden="true">
+        <div class="logo-tube t1">
+          <div class="liq" style="bottom:0;background:#ef4444"></div>
+          <div class="liq" style="bottom:25%;background:#facc15"></div>
+          <div class="liq" style="bottom:50%;background:#2563eb"></div>
+        </div>
+        <div class="logo-tube t2">
+          <div class="liq" style="bottom:0;background:#16a34a"></div>
+          <div class="liq" style="bottom:25%;background:#9333ea"></div>
+          <div class="liq" style="bottom:50%;background:#06b6d4"></div>
+          <div class="liq" style="bottom:75%;background:#ec4899"></div>
+        </div>
+        <div class="logo-tube t3">
+          <div class="liq" style="bottom:0;background:#f97316"></div>
+          <div class="liq" style="bottom:25%;background:#2563eb"></div>
+          <div class="liq" style="bottom:50%;background:#ef4444"></div>
+        </div>
+      </div>
+      <h1 class="brand-title">COLOR WATER SORT</h1>
+    </div>
+    <button id="btnStart" class="big-btn" type="button" aria-label="Play">
+      <svg viewBox="0 0 24 24" fill="currentColor">
+        <path d="M7.5 4.8c0-1.1 1.2-1.8 2.2-1.2l10.6 7.2c.8.5.8 1.9 0 2.4L9.7 20.4c-1 .6-2.2-.1-2.2-1.2V4.8z"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Pause Overlay -->
+  <div id="pauseOverlay" class="overlay hidden">
+    <div class="card">
+      <div class="row-btns">
+        <button id="btnResume" class="med-btn primary" type="button" aria-label="Resume">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M7.5 4.8c0-1.1 1.2-1.8 2.2-1.2l10.6 7.2c.8.5.8 1.9 0 2.4L9.7 20.4c-1 .6-2.2-.1-2.2-1.2V4.8z"/>
+          </svg>
+        </button>
+        <button id="btnPauseRestart" class="med-btn" type="button" aria-label="Restart level">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Win Overlay -->
+  <div id="winOverlay" class="overlay hidden">
+    <div class="card">
+      <div class="win-badge" aria-label="Level complete">
+        <svg viewBox="0 0 24 24" fill="#facc15" stroke="#fef08a" stroke-width="1.2" stroke-linejoin="round">
+          <path d="M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9L12 2.5z"/>
+        </svg>
+        <span id="winLevelNum">1</span>
+      </div>
+      <button id="btnNext" class="big-btn win-btn" type="button" aria-label="Next level">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="5" y1="12" x2="18" y2="12"/>
+          <polyline points="12 5 19 12 12 19"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ==================== CONSTANTS & PALETTE ==================== */
+const CAPACITY = 4;
+const EMPTY_TUBES = 2;
+const SAVE_KEY = 'cws_save_v1';
+
+// 10 vivid colorblind-friendly colors (1-indexed; index 0 unused)
+// Strong hue + luminance separation + fixed white geometric symbol per color
+const PALETTE = [
+  null,
+  { name:'red',    main:'#EF3B44', light:'#FF7A82', dark:'#B31B26', sym:'circle'   },
+  { name:'blue',   main:'#2575FC', light:'#6DA6FF', dark:'#1249AD', sym:'triangle' },
+  { name:'yellow', main:'#FACC15', light:'#FEF08A', dark:'#B88904', sym:'square'   },
+  { name:'green',  main:'#16B853', light:'#66E896', dark:'#0B7D35', sym:'star'     },
+  { name:'purple', main:'#9D34EA', light:'#CF85FF', dark:'#6615A6', sym:'diamond'  },
+  { name:'orange', main:'#FF7A14', light:'#FFB066', dark:'#C24D00', sym:'cross'    },
+  { name:'cyan',   main:'#06B6D4', light:'#67E8F9', dark:'#087990', sym:'wave'     },
+  { name:'pink',   main:'#EC4899', light:'#F9A8D4', dark:'#A61E63', sym:'heart'    },
+  { name:'brown',  main:'#9C5A2B', light:'#D18E5C', dark:'#633514', sym:'hexagon'  },
+  { name:'silver', main:'#DCE6F2', light:'#FFFFFF', dark:'#9AA8BA', sym:'plus'     }
+];
+
+/* ==================== PLAYABLES ADAPTER ==================== */
+const PlayablesAdapter = (function(){
+  const yt = (typeof window !== 'undefined' && window.ytgame) ? window.ytgame : null;
+  const inPlayablesEnv = Boolean(yt && yt.IN_PLAYABLES_ENV !== false);
+  let firstFrameSent = false;
+  let gameReadySent = false;
+  let memSave = null;
+  const pauseCbs = [];
+  const resumeCbs = [];
+  const audioCbs = [];
+
+  function safe(fn, fallback){
+    try { return fn(); } catch (_) { return fallback; }
+  }
+
+  function firstFrameReady(){
+    if (firstFrameSent) return;
+    firstFrameSent = true;
+    if (yt && yt.game && typeof yt.game.firstFrameReady === 'function') {
+      safe(() => yt.game.firstFrameReady());
+    }
+  }
+
+  function gameReady(){
+    if (gameReadySent) return;
+    gameReadySent = true;
+    if (yt && yt.game && typeof yt.game.gameReady === 'function') {
+      safe(() => yt.game.gameReady());
+    }
+  }
+
+  function isAudioEnabled(){
+    if (yt && yt.system && typeof yt.system.isAudioEnabled === 'function') {
+      const v = safe(() => yt.system.isAudioEnabled(), true);
+      return v !== false;
+    }
+    return true;
+  }
+
+  function onPause(cb){ pauseCbs.push(cb); }
+  function onResume(cb){ resumeCbs.push(cb); }
+  function onAudioChange(cb){ audioCbs.push(cb); }
+
+  if (yt && yt.system) {
+    if (typeof yt.system.onPause === 'function') {
+      safe(() => yt.system.onPause(() => pauseCbs.forEach(f => safe(f))));
+    }
+    if (typeof yt.system.onResume === 'function') {
+      safe(() => yt.system.onResume(() => resumeCbs.forEach(f => safe(f))));
+    }
+    if (typeof yt.system.onAudioEnabledChange === 'function') {
+      safe(() => yt.system.onAudioEnabledChange((enabled) => {
+        audioCbs.forEach(f => safe(() => f(enabled !== false)));
+      }));
+    }
+  }
+
+  function parseSave(raw){
+    if (!raw || typeof raw !== 'string') return null;
+    try {
+      const d = JSON.parse(raw);
+      return (d && typeof d === 'object') ? d : null;
+    } catch (_) { return null; }
+  }
+
+  function loadData(cb){
+    let handled = false;
+    if (yt && yt.game && typeof yt.game.loadData === 'function') {
+      try {
+        const res = yt.game.loadData();
+        if (res && typeof res.then === 'function') {
+          handled = true;
+          res.then(
+            (str) => {
+              const parsed = parseSave(str) || loadLocal();
+              cb(parsed);
+            },
+            () => cb(loadLocal())
+          );
+        } else if (typeof res === 'string') {
+          handled = true;
+          cb(parseSave(res) || loadLocal());
+        }
+      } catch (_) {}
+    }
+    if (!handled) {
+      cb(loadLocal());
+    }
+  }
+
+  function loadLocal(){
+    const s = safe(() => window.localStorage.getItem(SAVE_KEY), null);
+    return parseSave(s) || parseSave(memSave) || null;
+  }
+
+  function saveData(obj){
+    const str = safe(() => JSON.stringify(obj), '');
+    if (!str) return;
+    memSave = str;
+    safe(() => window.localStorage.setItem(SAVE_KEY, str));
+    if (yt && yt.game && typeof yt.game.saveData === 'function') {
+      safe(() => {
+        const r = yt.game.saveData(str);
+        if (r && typeof r.catch === 'function') r.catch(() => {});
+      });
+    }
+  }
+
+  return {
+    inPlayablesEnv,
+    firstFrameReady,
+    gameReady,
+    isAudioEnabled,
+    onPause,
+    onResume,
+    onAudioChange,
+    loadData,
+    saveData
+  };
+})();
+
+/* ==================== PROCEDURAL WEB AUDIO ==================== */
+const Sound = (function(){
+  let ctx = null;
+  let noiseBuf = null;
+  let unlocked = false;
+  let muted = false;
+  let hostAudioEnabled = PlayablesAdapter.isAudioEnabled();
+
+  function isEffectiveMuted(){
+    return muted || !hostAudioEnabled;
+  }
+
+  function setMuted(m){ muted = Boolean(m); }
+  function getMuted(){ return isEffectiveMuted(); }
+  function setHostAudio(enabled){ hostAudioEnabled = Boolean(enabled); }
+
+  function unlock(){
+    if (unlocked && ctx && ctx.state === 'running') return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!ctx) ctx = new AC();
+      if (ctx.state === 'suspended') {
+        const p = ctx.resume();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      }
+      if (!noiseBuf && ctx) {
+        const len = Math.floor(ctx.sampleRate * 0.6);
+        noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const data = noiseBuf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      }
+      unlocked = true;
+    } catch (_) {}
+  }
+
+  function tone(freq0, freq1, dur, type, vol, delay){
+    if (!ctx || isEffectiveMuted()) return;
+    try {
+      const t0 = ctx.currentTime + (delay || 0);
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = type || 'sine';
+      osc.frequency.setValueAtTime(freq0, t0);
+      if (freq1 !== freq0) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, freq1), t0 + dur);
+      }
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(vol, t0 + Math.min(0.014, dur * 0.25));
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.02);
+    } catch (_) {}
+  }
+
+  function playSelect(){
+    tone(520, 740, 0.085, 'sine', 0.14, 0);
+    tone(1040, 1480, 0.05, 'triangle', 0.04, 0.01);
+  }
+
+  function playDeselect(){
+    tone(520, 380, 0.075, 'sine', 0.10, 0);
+  }
+
+  function playClick(){
+    tone(720, 880, 0.045, 'sine', 0.09, 0);
+  }
+
+  function playNope(){
+    tone(195, 135, 0.09, 'triangle', 0.14, 0);
+    tone(155, 110, 0.09, 'triangle', 0.11, 0.075);
+  }
+
+  function playUndo(){
+    tone(640, 420, 0.11, 'sine', 0.12, 0);
+    tone(480, 340, 0.08, 'triangle', 0.06, 0.03);
+  }
+
+  function playPour(units, destStartLevel){
+    if (!ctx || isEffectiveMuted()) return;
+    try {
+      const dur = 0.24 + units * 0.055;
+      const now = ctx.currentTime + 0.09;
+      // Filtered noise stream
+      if (noiseBuf) {
+        const src = ctx.createBufferSource();
+        src.buffer = noiseBuf;
+        const filt = ctx.createBiquadFilter();
+        filt.type = 'bandpass';
+        const baseF = 650 + destStartLevel * 130;
+        filt.frequency.setValueAtTime(baseF, now);
+        filt.frequency.exponentialRampToValueAtTime(baseF + 480, now + dur);
+        filt.Q.value = 3.2;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.085, now + 0.04);
+        g.gain.setValueAtTime(0.075, now + dur - 0.05);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        src.connect(filt);
+        filt.connect(g);
+        g.connect(ctx.destination);
+        src.start(now);
+        src.stop(now + dur + 0.02);
+      }
+      // Bubbling "glug-glug" blips rising in pitch as tube fills
+      const blips = Math.min(7, 3 + units);
+      for (let i = 0; i < blips; i++) {
+        const frac = i / Math.max(1, blips - 1);
+        const fStart = 240 + destStartLevel * 55 + frac * 170 + (i % 2) * 35;
+        const fEnd = fStart * 1.65;
+        const d = 0.09 + i * (dur / blips) * 0.85;
+        tone(fStart, fEnd, 0.058, 'sine', 0.10, d);
+      }
+    } catch (_) {}
+  }
+
+  function playComplete(){
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((f, idx) => {
+      tone(f, f * 1.005, 0.22, 'sine', 0.12, idx * 0.055);
+      tone(f * 2, f * 2, 0.14, 'triangle', 0.035, idx * 0.055 + 0.01);
+    });
+  }
+
+  function playWin(){
+    const seq = [523.25, 659.25, 783.99, 987.77, 1046.5, 1318.5, 1567.98];
+    seq.forEach((f, idx) => {
+      const d = idx * 0.07;
+      tone(f, f, 0.34, 'sine', 0.13, d);
+      tone(f * 1.5, f * 1.5, 0.22, 'triangle', 0.04, d + 0.015);
+    });
+  }
+
+  return {
+    unlock, setMuted, getMuted, setHostAudio, isEffectiveMuted,
+    playSelect, playDeselect, playClick, playNope, playUndo, playPour, playComplete, playWin
+  };
+})();
+
+/* ==================== PUZZLE RULES, GENERATOR & SOLVER ==================== */
+function cloneTubes(tubes){
+  return tubes.map(t => t.slice());
+}
+
+function isTubeComplete(t){
+  return t.length === CAPACITY && t[0] === t[1] && t[1] === t[2] && t[2] === t[3];
+}
+
+function isTubeMono(t){
+  if (t.length === 0) return true;
+  const c = t[0];
+  for (let i = 1; i < t.length; i++) if (t[i] !== c) return false;
+  return true;
+}
+
+function topRunLen(t){
+  const n = t.length;
+  if (n === 0) return 0;
+  const c = t[n - 1];
+  let k = 1;
+  for (let i = n - 2; i >= 0 && t[i] === c; i--) k++;
+  return k;
+}
+
+function isSolved(tubes){
+  for (let i = 0; i < tubes.length; i++) {
+    const t = tubes[i];
+    if (t.length !== 0 && !isTubeComplete(t)) return false;
+  }
+  return true;
+}
+
+function canPour(tubes, from, to){
+  if (from === to) return false;
+  if (from < 0 || from >= tubes.length || to < 0 || to >= tubes.length) return false;
+  const src = tubes[from];
+  const dst = tubes[to];
+  if (src.length === 0) return false;
+  if (isTubeComplete(src)) return false;
+  if (dst.length >= CAPACITY) return false;
+  if (dst.length === 0) return true;
+  return src[src.length - 1] === dst[dst.length - 1];
+}
+
+function getPourAmount(tubes, from, to){
+  if (!canPour(tubes, from, to)) return 0;
+  const src = tubes[from];
+  const dst = tubes[to];
+  return Math.min(topRunLen(src), CAPACITY - dst.length);
+}
+
+function getLegalMoves(tubes){
+  const moves = [];
+  for (let i = 0; i < tubes.length; i++) {
+    if (tubes[i].length === 0 || isTubeComplete(tubes[i])) continue;
+    for (let j = 0; j < tubes.length; j++) {
+      if (i !== j && canPour(tubes, i, j)) {
+        moves.push({ from: i, to: j });
+      }
+    }
+  }
+  return moves;
+}
+
+function isStuckState(tubes){
+  if (isSolved(tubes)) return false;
+  for (let i = 0; i < tubes.length; i++) {
+    const src = tubes[i];
+    if (src.length === 0 || isTubeComplete(src)) continue;
+    const mono = isTubeMono(src);
+    for (let j = 0; j < tubes.length; j++) {
+      if (i === j || !canPour(tubes, i, j)) continue;
+      // Pouring a monochromatic tube into an empty tube is pointless
+      if (tubes[j].length === 0 && mono) continue;
+      return false;
+    }
+  }
+  return true;
+}
+
+// Deterministic Mulberry32 PRNG
+function makeRng(seed){
+  let a = seed >>> 0;
+  return function(){
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function colorsForLevel(lvl){
+  if (lvl <= 1) return 3;
+  if (lvl === 2) return 4;
+  if (lvl <= 4) return 5;
+  if (lvl <= 6) return 6;
+  if (lvl <= 8) return 7;
+  if (lvl <= 10) return 8;
+  if (lvl <= 12) return 9;
+  return 10;
+}
+
+/* --- Fast Canonical Weighted-A* Solver --- */
+function canonicalKey(tubes){
+  const parts = new Array(tubes.length);
+  for (let i = 0; i < tubes.length; i++) {
+    const t = tubes[i];
+    let s = '';
+    for (let k = 0; k < t.length; k++) s += String.fromCharCode(64 + t[k]);
+    parts[i] = s;
+  }
+  parts.sort();
+  return parts.join('|');
+}
+
+function heuristic(tubes){
+  let h = 0;
+  let empty = 0;
+  let completed = 0;
+  const bottomSeen = 0;
+  let bottomMask = 0;
+  for (let i = 0; i < tubes.length; i++) {
+    const t = tubes[i];
+    const len = t.length;
+    if (len === 0) { empty++; continue; }
+    let transitions = 0;
+    for (let k = 1; k < len; k++) {
+      if (t[k] !== t[k - 1]) transitions++;
+    }
+    if (transitions === 0 && len === CAPACITY) {
+      completed++;
+    } else {
+      h += transitions * 4;
+      if (transitions > 0) {
+        h += 2;
+      } else {
+        // Pure partial tube: slight penalty if another tube already has this bottom color
+        const bit = 1 << t[0];
+        if (bottomMask & bit) h += 3;
+        else bottomMask |= bit;
+      }
+    }
+  }
+  h -= completed * 3;
+  h -= empty;
+  return Math.max(0, h);
+}
+
+class MinHeap {
+  constructor(){ this.a = []; }
+  get size(){ return this.a.length; }
+  push(item){
+    const a = this.a;
+    a.push(item);
+    let i = a.length - 1;
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (a[p].f <= a[i].f) break;
+      const tmp = a[p]; a[p] = a[i]; a[i] = tmp;
+      i = p;
+    }
+  }
+  pop(){
+    const a = this.a;
+    const top = a[0];
+    const last = a.pop();
+    if (a.length > 0) {
+      a[0] = last;
+      let i = 0;
+      const n = a.length;
+      while (true) {
+        let s = i;
+        const l = (i << 1) + 1;
+        const r = l + 1;
+        if (l < n && a[l].f < a[s].f) s = l;
+        if (r < n && a[r].f < a[s].f) s = r;
+        if (s === i) break;
+        const tmp = a[i]; a[i] = a[s]; a[s] = tmp;
+        i = s;
+      }
+    }
+    return top;
+  }
+}
+
+function solveState(startTubes, maxNodes){
+  if (isSolved(startTubes)) return [];
+  const budget = maxNodes || 30000;
+  const init = cloneTubes(startTubes);
+  const visited = new Set();
+  visited.add(canonicalKey(init));
+
+  const heap = new MinHeap();
+  // parent index chain for low-memory path reconstruction
+  const nodes = [{ parent: -1, from: -1, to: -1 }];
+  heap.push({ f: heuristic(init) * 2, g: 0, tubes: init, id: 0 });
+
+  let expanded = 0;
+  while (heap.size > 0 && expanded < budget) {
+    const cur = heap.pop();
+    expanded++;
+    const tubes = cur.tubes;
+    const n = tubes.length;
+    let triedEmptyDest = false;
+
+    for (let i = 0; i < n; i++) {
+      const src = tubes[i];
+      if (src.length === 0 || isTubeComplete(src)) continue;
+      const srcMono = isTubeMono(src);
+      const srcColor = src[src.length - 1];
+      const run = topRunLen(src);
+      let usedEmptyForThisSrc = false;
+
+      for (let j = 0; j < n; j++) {
+        if (i === j) continue;
+        const dst = tubes[j];
+        if (dst.length >= CAPACITY) continue;
+
+        if (dst.length === 0) {
+          if (srcMono || usedEmptyForThisSrc) continue;
+          usedEmptyForThisSrc = true;
+        } else {
+          if (dst[dst.length - 1] !== srcColor) continue;
+          // If dst is mono and src is mono and src.length + dst.length <= CAPACITY,
+          // avoid pointless reverse-size symmetry when dst has fewer units than src
+          // (still allow if they merge into a single tube).
+        }
+
+        const amt = Math.min(run, CAPACITY - dst.length);
+        // Apply pour on cloned state
+        const next = cloneTubes(tubes);
+        for (let m = 0; m < amt; m++) next[j].push(next[i].pop());
+
+        if (isSolved(next)) {
+          const path = [{ from: i, to: j }];
+          let pid = cur.id;
+          while (pid > 0) {
+            const nd = nodes[pid];
+            path.push({ from: nd.from, to: nd.to });
+            pid = nd.parent;
+          }
+          path.reverse();
+          return path;
+        }
+
+        const key = canonicalKey(next);
+        if (visited.has(key)) continue;
+        visited.add(key);
+
+        const g = cur.g + 1;
+        const h = heuristic(next);
+        // Bonus priority for completing a tube or emptying a tube
+        let bonus = 0;
+        if (isTubeComplete(next[j])) bonus -= 2;
+        if (next[i].length === 0) bonus -= 1;
+        const id = nodes.length;
+        nodes.push({ parent: cur.id, from: i, to: j });
+        heap.push({ f: g + h * 2.2 + bonus, g, tubes: next, id });
+      }
+      void triedEmptyDest;
+    }
+  }
+  return null;
+}
+
+/* --- Reverse-Move Guaranteed-Solvable Level Generator --- */
+function countCompleted(tubes){
+  let c = 0;
+  for (let i = 0; i < tubes.length; i++) if (isTubeComplete(tubes[i])) c++;
+  return c;
+}
+
+function countTransitions(tubes){
+  let tr = 0;
+  for (let i = 0; i < tubes.length; i++) {
+    const t = tubes[i];
+    for (let k = 1; k < t.length; k++) if (t[k] !== t[k - 1]) tr++;
+  }
+  return tr;
+}
+
+// Performs exact mathematically invertible reverse moves starting from solved state
+// Returns a state with N full tubes + 2 empty tubes that is guaranteed solvable
+function generateReversePuzzle(numColors, rng, rounds){
+  const total = numColors + EMPTY_TUBES;
+  const tubes = [];
+  for (let c = 1; c <= numColors; c++) tubes.push([c, c, c, c]);
+  for (let e = 0; e < EMPTY_TUBES; e++) tubes.push([]);
+
+  const eIdx = numColors; // primary scratch empty tube during cycle
+
+  // Helper: execute an exact reverse move (un-pour k units from src to dst)
+  function canReverse(src, dst, k){
+    if (src === dst) return false;
+    const s = tubes[src], d = tubes[dst];
+    if (s.length < k || k <= 0) return false;
+    if (d.length + k > CAPACITY) return false;
+    const r = topRunLen(s);
+    if (k > r) return false;
+    // Must leave either empty tube OR same color on top of src
+    if (k !== s.length && k === r) return false;
+    // To keep exact forward invertibility when d has same top color, require s was full (4)
+    if (d.length > 0 && d[d.length - 1] === s[s.length - 1] && s.length !== CAPACITY) return false;
+    return true;
+  }
+
+  function doReverse(src, dst, k){
+    for (let i = 0; i < k; i++) tubes[dst].push(tubes[src].pop());
+  }
+
+  for (let round = 0; round < rounds; round++) {
+    // 1. Pick a donor tube among 0..numColors-1 that has topRunLen >= 2
+    const donors = [];
+    for (let i = 0; i < numColors; i++) {
+      const r = topRunLen(tubes[i]);
+      if (r >= 2) {
+        // Weight tubes that are still completed or have larger top runs higher
+        const w = isTubeComplete(tubes[i]) ? 6 : r;
+        for (let p = 0; p < w; p++) donors.push(i);
+      }
+    }
+    if (donors.length === 0) break;
+
+    const firstSrc = donors[Math.floor(rng() * donors.length)];
+    const r0 = topRunLen(tubes[firstSrc]);
+    const maxPull = Math.min(r0 - 1, CAPACITY - 1);
+    // Pull 1..maxPull units into empty scratch tube eIdx
+    // In early rounds, allow deeper pulls (2 or 3) to expose bottom layers!
+    const pullK = (round < numColors && maxPull >= 2)
+      ? (1 + Math.floor(rng() * maxPull))
+      : (1 + Math.floor(rng() * Math.min(2, maxPull)));
+
+    if (!canReverse(firstSrc, eIdx, pullK)) continue;
+    doReverse(firstSrc, eIdx, pullK);
+
+    // 2. Chain reverse transfers between tubes 0..numColors-1 so colors mix deeply
+    let chainLen = 2 + Math.floor(rng() * Math.min(5, numColors));
+    let lastSrc = firstSrc;
+    for (let step = 0; step < chainLen; step++) {
+      // Find tubes with free space (excluding eIdx)
+      const receivers = [];
+      for (let i = 0; i < numColors; i++) {
+        if (tubes[i].length < CAPACITY) receivers.push(i);
+      }
+      if (receivers.length === 0) break;
+      const dst = receivers[Math.floor(rng() * receivers.length)];
+      const free = CAPACITY - tubes[dst].length;
+      const dstTop = tubes[dst].length > 0 ? tubes[dst][tubes[dst].length - 1] : 0;
+
+      // Find valid sources (preferring different top color from dstTop and != lastSrc)
+      const cands = [];
+      for (let i = 0; i < numColors; i++) {
+        if (i === dst) continue;
+        const s = tubes[i];
+        const r = topRunLen(s);
+        if (r < 2) continue;
+        const sTop = s[s.length - 1];
+        if (sTop === dstTop) continue;
+        const maxK = Math.min(free, r - 1);
+        for (let k = 1; k <= maxK; k++) {
+          if (canReverse(i, dst, k)) {
+            const weight = (i === lastSrc ? 1 : 3) + (isTubeComplete(s) ? 3 : 0);
+            cands.push({ src: i, k, w: weight });
+          }
+        }
+      }
+      if (cands.length === 0) break;
+      let totalW = 0;
+      for (let c of cands) totalW += c.w;
+      let pick = rng() * totalW;
+      let chosen = cands[0];
+      for (let c of cands) { pick -= c.w; if (pick <= 0) { chosen = c; break; } }
+      doReverse(chosen.src, dst, chosen.k);
+      lastSrc = dst;
+    }
+
+    // 3. Close the cycle: empty eIdx (which is purely monochromatic!) back into partial tubes
+    // Because eIdx is monochromatic, pouring 1 unit at a time into any tube with free space
+    // is ALWAYS a valid reverse move (until eIdx has 1 unit left, which empties eIdx!).
+    while (tubes[eIdx].length > 0) {
+      const eColor = tubes[eIdx][tubes[eIdx].length - 1];
+      const targets = [];
+      for (let i = 0; i < numColors; i++) {
+        if (tubes[i].length < CAPACITY) {
+          const top = tubes[i].length > 0 ? tubes[i][tubes[i].length - 1] : 0;
+          // Prefer putting onto a DIFFERENT color so it stays mixed
+          const prio = (top !== eColor) ? 5 : 1;
+          targets.push({ idx: i, prio });
+        }
+      }
+      if (targets.length === 0) break;
+      // Pick weighted target
+      let tw = 0;
+      for (let t of targets) tw += t.prio;
+      let r = rng() * tw;
+      let pickIdx = targets[0].idx;
+      for (let t of targets) { r -= t.prio; if (r <= 0) { pickIdx = t.idx; break; } }
+
+      // How many can we pour? If we pour 1 at a time, check canReverse:
+      // If pickIdx has same top color and eIdx.length !== 4, only pour onto different color if available;
+      // otherwise pouring onto same color is still solvable (just merges), so pour 1 unit.
+      tubes[pickIdx].push(tubes[eIdx].pop());
+    }
+  }
+
+  // Shuffle tube order of the filled tubes (visual variety, keeps 2 empty tubes at the end)
+  for (let i = numColors - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = tubes[i]; tubes[i] = tubes[j]; tubes[j] = tmp;
+  }
+
+  return tubes;
+}
+
+// Secondary fallback mixed generator (validated strictly by solver)
+function generateRandomMixed(numColors, rng){
+  const pool = [];
+  for (let c = 1; c <= numColors; c++) {
+    for (let k = 0; k < CAPACITY; k++) pool.push(c);
+  }
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+  }
+  const tubes = [];
+  for (let i = 0; i < numColors; i++) {
+    tubes.push(pool.slice(i * CAPACITY, (i + 1) * CAPACITY));
+  }
+  for (let e = 0; e < EMPTY_TUBES; e++) tubes.push([]);
+  return tubes;
+}
+
+const levelCache = new Map();
+
+function generateLevel(levelNum){
+  const lvl = Math.max(1, Math.floor(levelNum));
+  if (levelCache.has(lvl)) {
+    const cached = levelCache.get(lvl);
+    return {
+      level: lvl,
+      colors: cached.colors,
+      tubes: cloneTubes(cached.tubes),
+      solution: cached.solution.map(m => ({ from: m.from, to: m.to }))
+    };
+  }
+
+  const numColors = colorsForLevel(lvl);
+  const minMoves = (lvl === 1) ? 4 : Math.min(numColors * 2 + 1, 14);
+  const maxMovesLvl1 = 9;
+  const baseRounds = (lvl === 1) ? 4 : (numColors * 2 + Math.min(18, lvl));
+  const minTransitions = (lvl === 1) ? 4 : Math.floor(numColors * 1.6);
+
+  let best = null;
+
+  for (let attempt = 0; attempt < 28; attempt++) {
+    const seed = ((lvl * 2654435761) ^ (attempt * 1597334677) ^ 0x9E3779B9) >>> 0;
+    const rng = makeRng(seed);
+    let tubes;
+    if (attempt < 20) {
+      const rounds = baseRounds + (attempt % 5) * 3;
+      tubes = generateReversePuzzle(numColors, rng, rounds);
+    } else {
+      tubes = generateRandomMixed(numColors, rng);
+    }
+
+    if (isSolved(tubes)) continue;
+    const preCompleted = countCompleted(tubes);
+    if (preCompleted > 0 && attempt < 24) continue;
+    const tr = countTransitions(tubes);
+    if (tr < minTransitions && attempt < 18) continue;
+
+    const sol = solveState(tubes, 26000);
+    if (!sol || sol.length < minMoves) continue;
+    if (lvl === 1 && sol.length > maxMovesLvl1 && attempt < 18) continue;
+
+    best = { colors: numColors, tubes, solution: sol };
+    break;
+  }
+
+  // Ultra-safe deterministic fallback (never fails)
+  if (!best) {
+    for (let attempt = 0; attempt < 40; attempt++) {
+      const rng = makeRng(((lvl * 7919) + attempt * 104729) >>> 0);
+      const tubes = generateReversePuzzle(numColors, rng, numColors + 2);
+      if (isSolved(tubes)) continue;
+      const sol = solveState(tubes, 35000);
+      if (sol && sol.length > 0) {
+        best = { colors: numColors, tubes, solution: sol };
+        break;
+      }
+    }
+  }
+
+  levelCache.set(lvl, {
+    colors: best.colors,
+    tubes: cloneTubes(best.tubes),
+    solution: best.solution.map(m => ({ from: m.from, to: m.to }))
+  });
+
+  return {
+    level: lvl,
+    colors: best.colors,
+    tubes: cloneTubes(best.tubes),
+    solution: best.solution.map(m => ({ from: m.from, to: m.to }))
+  };
+}
+
+/* ==================== GAME STATE ==================== */
+const state = {
+  mode: 'start', // 'start' | 'playing' | 'paused' | 'won'
+  level: 1,
+  highestLevel: 1,
+  colors: 3,
+  moves: 0,
+  tubes: [],
+  initialTubes: [],
+  selected: null,
+  undoStack: [],
+  stuck: false,
+  hintSeen: false,
+  hintMove: null,
+  anim: null, // active pour animation
+  shakes: [], // per-tube shake timers
+  lifts: [],  // per-tube smooth lift [0..1]
+  caps: [],   // per-tube cork cap animation [0..1] (0 = open, >0 = sealing/sealed)
+  particles: [],
+  confetti: [],
+  time: 0,
+  hintClock: 0,
+  audioButtonVisible: !PlayablesAdapter.inPlayablesEnv,
+  muted: false
+};
+
+/* ==================== DOM REFERENCES ==================== */
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const hudEl = document.getElementById('hud');
+const hudLevelEl = document.getElementById('hudLevel');
+const hudMovesEl = document.getElementById('hudMoves');
+const btnUndo = document.getElementById('btnUndo');
+const btnRestart = document.getElementById('btnRestart');
+const btnAudio = document.getElementById('btnAudio');
+const iconAudioOn = document.getElementById('iconAudioOn');
+const iconAudioOff = document.getElementById('iconAudioOff');
+const btnPause = document.getElementById('btnPause');
+const startOverlay = document.getElementById('startOverlay');
+const btnStart = document.getElementById('btnStart');
+const pauseOverlay = document.getElementById('pauseOverlay');
+const btnResume = document.getElementById('btnResume');
+const btnPauseRestart = document.getElementById('btnPauseRestart');
+const winOverlay = document.getElementById('winOverlay');
+const winLevelNum = document.getElementById('winLevelNum');
+const btnNext = document.getElementById('btnNext');
+
+/* ==================== STORAGE PERSISTENCE ==================== */
+function saveProgress(){
+  PlayablesAdapter.saveData({
+    currentLevel: state.level,
+    highestLevel: Math.max(state.highestLevel, state.level),
+    hintSeen: state.hintSeen,
+    muted: state.muted
+  });
+}
+
+function applySavedData(data){
+  if (!data) return;
+  if (typeof data.highestLevel === 'number' && data.highestLevel >= 1) {
+    state.highestLevel = Math.floor(data.highestLevel);
+  }
+  if (typeof data.currentLevel === 'number' && data.currentLevel >= 1) {
+    state.level = Math.floor(data.currentLevel);
+  }
+  if (typeof data.hintSeen === 'boolean') {
+    state.hintSeen = data.hintSeen;
+  }
+  if (typeof data.muted === 'boolean') {
+    state.muted = data.muted;
+    Sound.setMuted(state.muted);
+  }
+}
+
+/* ==================== LAYOUT ENGINE ==================== */
+let viewW = 390;
+let viewH = 844;
+let dpr = 1;
+let tubeRects = []; // [{index, x, y, w, h, left, top}]
+
+function computeLayout(){
+  dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  viewW = Math.max(240, window.innerWidth || 390);
+  viewH = Math.max(240, window.innerHeight || 844);
+  canvas.width = Math.round(viewW * dpr);
+  canvas.height = Math.round(viewH * dpr);
+  canvas.style.width = viewW + 'px';
+  canvas.style.height = viewH + 'px';
+
+  const n = state.tubes.length;
+  tubeRects = [];
+  if (n === 0) return;
+
+  const isShort = viewH <= 460;
+  const hudH = isShort ? 48 : 62;
+  const padX = Math.max(14, Math.min(36, viewW * 0.04));
+  const padBottom = Math.max(14, Math.min(36, viewH * 0.04));
+  const availW = Math.max(120, viewW - padX * 2);
+  const availH = Math.max(120, viewH - hudH - padBottom);
+
+  const aspect = 0.275; // w / h
+  const maxTubeH = Math.min(230, availH * 0.72);
+  const candidateRows = n <= 5 ? [1, 2] : (n <= 8 ? [1, 2] : [1, 2, 3]);
+
+  let bestChoice = null;
+  for (const rows of candidateRows) {
+    const maxCols = Math.ceil(n / rows);
+    const gapXFactor = maxCols >= 7 ? 0.28 : 0.36;
+    const gapYFactor = rows >= 3 ? 0.22 : 0.28;
+    const headFactor = 0.26; // space for lift & pour tilt
+
+    // Width constraint: maxCols * w + (maxCols - 1) * gapXFactor * w <= availW
+    const wUnits = maxCols + (maxCols - 1) * gapXFactor;
+    const hFromW = (availW / wUnits) / aspect;
+
+    // Height constraint: rows * h + (rows - 1) * gapYFactor * h + headFactor * h <= availH
+    const hUnits = rows + (rows - 1) * gapYFactor + headFactor;
+    const hFromH = availH / hUnits;
+
+    const h = Math.min(maxTubeH, hFromW, hFromH);
+    // Slight aesthetic preference: avoid 3 rows unless meaningfully taller; prefer 1 row on wide landscape when comfortable
+    let score = h;
+    if (rows === 3) score *= 0.90;
+    if (rows === 1 && viewW > viewH * 1.25 && h >= 115) score *= 1.08;
+    if (rows === 2 && viewH > viewW && n >= 5) score *= 1.03;
+
+    if (!bestChoice || score > bestChoice.score) {
+      bestChoice = { rows, h, w: h * aspect, gapXFactor, gapYFactor, score };
+    }
+  }
+
+  const { rows, h, w, gapXFactor, gapYFactor } = bestChoice;
+  const gapX = Math.max(8, w * gapXFactor);
+  const gapY = Math.max(18, h * gapYFactor);
+
+  // Distribute tubes across rows (top rows get more if uneven)
+  const rowCounts = [];
+  let rem = n;
+  for (let r = 0; r < rows; r++) {
+    const c = Math.ceil(rem / (rows - r));
+    rowCounts.push(c);
+    rem -= c;
+  }
+
+  const totalH = rows * h + (rows - 1) * gapY;
+  const extraTop = Math.min(h * 0.24, Math.max(12, (availH - totalH) * 0.35));
+  const startY = hudH + (availH - totalH) * 0.5 + extraTop * 0.25;
+
+  let idx = 0;
+  for (let r = 0; r < rows; r++) {
+    const cols = rowCounts[r];
+    const rowW = cols * w + (cols - 1) * gapX;
+    const startX = (viewW - rowW) * 0.5;
+    const top = startY + r * (h + gapY);
+    for (let c = 0; c < cols; c++) {
+      const left = startX + c * (w + gapX);
+      tubeRects.push({
+        index: idx,
+        left,
+        top,
+        w,
+        h,
+        x: left + w * 0.5,
+        y: top + h * 0.5
+      });
+      idx++;
+    }
+  }
+}
+
+/* ==================== UI SYNC ==================== */
+function isHintVisible(){
+  return state.mode === 'playing' && state.level === 1 && state.moves === 0 && !state.hintSeen && Boolean(state.hintMove);
+}
+
+function syncUI(){
+  hudLevelEl.textContent = String(state.level);
+  hudMovesEl.textContent = String(state.moves);
+  winLevelNum.textContent = String(state.level);
+
+  const showHud = state.mode === 'playing' || state.mode === 'paused' || state.mode === 'won';
+  hudEl.classList.toggle('hidden', !showHud);
+
+  startOverlay.classList.toggle('hidden', state.mode !== 'start');
+  pauseOverlay.classList.toggle('hidden', state.mode !== 'paused');
+  winOverlay.classList.toggle('hidden', state.mode !== 'won');
+
+  btnUndo.classList.toggle('disabled', state.undoStack.length === 0 || state.mode !== 'playing');
+  btnUndo.classList.toggle('stuck-pulse', state.stuck && state.undoStack.length > 0 && state.mode === 'playing');
+  btnRestart.classList.toggle('stuck-pulse', state.stuck && state.mode === 'playing');
+
+  btnAudio.classList.toggle('hidden', !state.audioButtonVisible);
+  const effMuted = Sound.isEffectiveMuted();
+  iconAudioOn.style.display = effMuted ? 'none' : 'block';
+  iconAudioOff.style.display = effMuted ? 'block' : 'none';
+}
+
+/* ==================== LEVEL LOADING & GAMEPLAY ==================== */
+function initLevelArrays(){
+  const n = state.tubes.length;
+  state.shakes = new Array(n).fill(0);
+  state.lifts = new Array(n).fill(0);
+  state.caps = state.tubes.map(t => isTubeComplete(t) ? 1 : 0);
+}
+
+function loadLevel(lvlNum, keepMode){
+  const gen = generateLevel(lvlNum);
+  state.level = gen.level;
+  state.colors = gen.colors;
+  state.tubes = cloneTubes(gen.tubes);
+  state.initialTubes = cloneTubes(gen.tubes);
+  state.moves = 0;
+  state.selected = null;
+  state.undoStack = [];
+  state.anim = null;
+  state.particles = [];
+  state.confetti = [];
+  state.stuck = isStuckState(state.tubes);
+  state.hintClock = 0;
+  state.hintMove = (gen.level === 1 && gen.solution && gen.solution.length > 0)
+    ? { from: gen.solution[0].from, to: gen.solution[0].to }
+    : null;
+  initLevelArrays();
+  if (!keepMode) state.mode = 'playing';
+  computeLayout();
+  syncUI();
+}
+
+function dismissHint(){
+  if (!state.hintSeen && state.level === 1) {
+    state.hintSeen = true;
+    saveProgress();
+  }
+}
+
+function triggerShake(idx){
+  if (idx >= 0 && idx < state.shakes.length) {
+    state.shakes[idx] = 1.0;
+  }
+}
+
+function spawnSparkles(x, y, colorHex, count){
+  for (let i = 0; i < count; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const spd = 45 + Math.random() * 115;
+    state.particles.push({
+      x, y,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd - 40,
+      size: 3 + Math.random() * 4.5,
+      color: i % 2 === 0 ? '#fef08a' : colorHex,
+      life: 0.55 + Math.random() * 0.4,
+      maxLife: 0.95,
+      kind: 'star'
+    });
+  }
+}
+
+function spawnSplash(x, y, colorHex, count){
+  for (let i = 0; i < count; i++) {
+    const ang = -Math.PI * (0.15 + Math.random() * 0.7);
+    const spd = 30 + Math.random() * 75;
+    state.particles.push({
+      x: x + (Math.random() - 0.5) * 8,
+      y,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd,
+      size: 2.2 + Math.random() * 2.8,
+      color: colorHex,
+      life: 0.35 + Math.random() * 0.25,
+      maxLife: 0.6,
+      kind: 'drop'
+    });
+  }
+}
+
+function spawnWinConfetti(){
+  const count = 90;
+  for (let i = 0; i < count; i++) {
+    const pal = PALETTE[1 + (i % 9)];
+    state.confetti.push({
+      x: viewW * (0.15 + Math.random() * 0.7),
+      y: -20 - Math.random() * 140,
+      vx: (Math.random() - 0.5) * 160,
+      vy: 110 + Math.random() * 210,
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 9,
+      w: 6 + Math.random() * 6,
+      h: 4 + Math.random() * 5,
+      color: pal.main,
+      life: 2.6 + Math.random() * 1.4
+    });
+  }
+}
+
+function finalizePourAnim(){
+  if (!state.anim) return;
+  const a = state.anim;
+  state.anim = null;
+
+  // Check if destination tube just completed
+  if (isTubeComplete(state.tubes[a.to])) {
+    state.caps[a.to] = 0.001; // start cork pop animation
+    const tr = tubeRects[a.to];
+    if (tr) {
+      spawnSparkles(tr.x, tr.top + 6, PALETTE[a.color].light, 18);
+    }
+    Sound.playComplete();
+  }
+
+  // Update stuck & win states
+  if (isSolved(state.tubes)) {
+    state.stuck = false;
+    state.mode = 'won';
+    state.highestLevel = Math.max(state.highestLevel, state.level + 1);
+    spawnWinConfetti();
+    Sound.playWin();
+    syncUI();
+  } else {
+    state.stuck = isStuckState(state.tubes);
+    syncUI();
+  }
+}
+
+function executePour(from, to){
+  if (!canPour(state.tubes, from, to)) return false;
+  dismissHint();
+
+  const src = state.tubes[from];
+  const dst = state.tubes[to];
+  const color = src[src.length - 1];
+  const amount = getPourAmount(state.tubes, from, to);
+  const fromStartLen = src.length;
+  const toStartLen = dst.length;
+  const dstWasComplete = isTubeComplete(dst);
+
+  // Record undo entry before mutating
+  state.undoStack.push({
+    from, to, color, amount,
+    dstWasComplete
+  });
+  if (state.undoStack.length > 200) state.undoStack.shift();
+
+  // Commit logical state atomically so liquid conservation always holds
+  for (let k = 0; k < amount; k++) dst.push(src.pop());
+  state.moves++;
+  state.selected = null;
+
+  const duration = 0.42 + amount * 0.045; // ~465-600 ms
+  state.anim = {
+    from, to, color, amount,
+    fromStartLen,
+    fromEndLen: src.length,
+    toStartLen,
+    toEndLen: dst.length,
+    elapsed: 0,
+    duration,
+    splashTimer: 0
+  };
+
+  Sound.playPour(amount, toStartLen);
+  syncUI();
+  return true;
+}
+
+function tapTube(i){
+  if (state.mode !== 'playing') return false;
+  if (state.anim) return false; // safely ignore during active pour
+  if (i < 0 || i >= state.tubes.length) return false;
+
+  dismissHint();
+
+  const tube = state.tubes[i];
+  if (state.selected === null) {
+    if (tube.length === 0 || isTubeComplete(tube)) {
+      triggerShake(i);
+      Sound.playNope();
+      syncUI();
+      return false;
+    }
+    state.selected = i;
+    Sound.playSelect();
+    syncUI();
+    return true;
+  }
+
+  if (state.selected === i) {
+    state.selected = null;
+    Sound.playDeselect();
+    syncUI();
+    return true;
+  }
+
+  if (canPour(state.tubes, state.selected, i)) {
+    return executePour(state.selected, i);
+  }
+
+  // Invalid pour: shake + nope sound, and forgivingly select tapped tube if it has pourable liquid
+  triggerShake(i);
+  Sound.playNope();
+  if (tube.length > 0 && !isTubeComplete(tube)) {
+    state.selected = i;
+    syncUI();
+    return true;
+  }
+  syncUI();
+  return false;
+}
+
+function doUndo(){
+  if (state.mode !== 'playing') return false;
+  if (state.anim) finalizePourAnim();
+  if (state.mode !== 'playing') return false;
+  if (state.undoStack.length === 0) return false;
+
+  dismissHint();
+  const last = state.undoStack.pop();
+  const src = state.tubes[last.from];
+  const dst = state.tubes[last.to];
+  for (let k = 0; k < last.amount; k++) {
+    src.push(dst.pop());
+  }
+  state.moves = Math.max(0, state.moves - 1);
+  state.selected = null;
+  if (!isTubeComplete(dst)) state.caps[last.to] = 0;
+  if (!isTubeComplete(src)) state.caps[last.from] = 0;
+  state.stuck = isStuckState(state.tubes);
+  Sound.playUndo();
+  syncUI();
+  return true;
+}
+
+function doRestart(){
+  if (state.mode === 'start') return;
+  dismissHint();
+  state.anim = null;
+  state.tubes = cloneTubes(state.initialTubes);
+  state.moves = 0;
+  state.selected = null;
+  state.undoStack = [];
+  state.particles = [];
+  state.confetti = [];
+  state.stuck = isStuckState(state.tubes);
+  state.mode = 'playing';
+  initLevelArrays();
+  Sound.playClick();
+  syncUI();
+}
+
+function doStart(){
+  Sound.unlock();
+  Sound.playClick();
+  if (state.mode === 'start') {
+    state.mode = 'playing';
+    computeLayout();
+    syncUI();
+  } else if (state.mode === 'paused') {
+    state.mode = 'playing';
+    syncUI();
+  }
+}
+
+function doPause(){
+  if (state.mode === 'playing') {
+    state.mode = 'paused';
+    syncUI();
+  }
+}
+
+function doResume(){
+  Sound.unlock();
+  if (state.mode === 'paused') {
+    Sound.playClick();
+    state.mode = 'playing';
+    syncUI();
+  }
+}
+
+function doNextLevel(){
+  Sound.unlock();
+  Sound.playClick();
+  const nextLvl = state.level + 1;
+  state.highestLevel = Math.max(state.highestLevel, nextLvl);
+  loadLevel(nextLvl, false);
+  saveProgress();
+}
+
+function doToggleAudio(){
+  Sound.unlock();
+  state.muted = !state.muted;
+  Sound.setMuted(state.muted);
+  if (!state.muted) Sound.playClick();
+  saveProgress();
+  syncUI();
+}
+
+/* ==================== RENDERING ==================== */
+function drawSymbol(c, sym, cx, cy, r, isLightLiquid){
+  c.save();
+  c.translate(cx, cy);
+  const strokeCol = isLightLiquid ? 'rgba(15,23,42,0.52)' : 'rgba(0,0,0,0.28)';
+  const fillCol = isLightLiquid ? 'rgba(255,255,255,0.96)' : 'rgba(255,255,255,0.88)';
+  c.fillStyle = fillCol;
+  c.strokeStyle = strokeCol;
+  c.lineWidth = Math.max(1.2, r * 0.24);
+  c.lineJoin = 'round';
+  c.lineCap = 'round';
+
+  c.beginPath();
+  switch (sym) {
+    case 'circle':
+      c.arc(0, 0, r * 0.72, 0, Math.PI * 2);
+      c.stroke();
+      c.fill();
+      break;
+
+    case 'triangle':
+      c.moveTo(0, -r * 0.85);
+      c.lineTo(r * 0.82, r * 0.68);
+      c.lineTo(-r * 0.82, r * 0.68);
+      c.closePath();
+      c.stroke();
+      c.fill();
+      break;
+
+    case 'square': {
+      const s = r * 1.32;
+      const cr = r * 0.22;
+      c.roundRect(-s / 2, -s / 2, s, s, cr);
+      c.stroke();
+      c.fill();
+      break;
+    }
+
+    case 'star': {
+      const spikes = 5;
+      for (let i = 0; i < spikes * 2; i++) {
+        const rad = i % 2 === 0 ? r * 0.92 : r * 0.42;
+        const a = -Math.PI / 2 + (i * Math.PI) / spikes;
+        const px = Math.cos(a) * rad;
+        const py = Math.sin(a) * rad;
+        if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+      }
+      c.closePath();
+      c.stroke();
+      c.fill();
+      break;
+    }
+
+    case 'diamond':
+      c.moveTo(0, -r * 0.92);
+      c.lineTo(r * 0.72, 0);
+      c.lineTo(0, r * 0.92);
+      c.lineTo(-r * 0.72, 0);
+      c.closePath();
+      c.stroke();
+      c.fill();
+      break;
+
+    case 'cross': {
+      const d = r * 0.64;
+      c.moveTo(-d, -d); c.lineTo(d, d);
+      c.moveTo(d, -d);  c.lineTo(-d, d);
+      c.lineWidth = Math.max(2.6, r * 0.56);
+      c.strokeStyle = strokeCol;
+      c.stroke();
+      c.lineWidth = Math.max(1.8, r * 0.34);
+      c.strokeStyle = fillCol;
+      c.stroke();
+      break;
+    }
+
+    case 'wave': {
+      const w = r * 0.92;
+      const amp = r * 0.42;
+      c.moveTo(-w, 0);
+      c.quadraticCurveTo(-w * 0.5, -amp * 2, 0, 0);
+      c.quadraticCurveTo(w * 0.5, amp * 2, w, 0);
+      c.lineWidth = Math.max(2.8, r * 0.54);
+      c.strokeStyle = strokeCol;
+      c.stroke();
+      c.lineWidth = Math.max(1.8, r * 0.34);
+      c.strokeStyle = fillCol;
+      c.stroke();
+      break;
+    }
+
+    case 'heart': {
+      const s = r * 0.88;
+      c.moveTo(0, s * 0.82);
+      c.bezierCurveTo(-s * 1.15, s * 0.12, -s * 0.95, -s * 0.95, 0, -s * 0.25);
+      c.bezierCurveTo(s * 0.95, -s * 0.95, s * 1.15, s * 0.12, 0, s * 0.82);
+      c.closePath();
+      c.stroke();
+      c.fill();
+      break;
+    }
+
+    case 'hexagon': {
+      for (let i = 0; i < 6; i++) {
+        const a = -Math.PI / 6 + (i * Math.PI) / 3;
+        const px = Math.cos(a) * r * 0.85;
+        const py = Math.sin(a) * r * 0.85;
+        if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+      }
+      c.closePath();
+      c.stroke();
+      c.fill();
+      break;
+    }
+
+    case 'plus': {
+      const d = r * 0.72;
+      c.moveTo(-d, 0); c.lineTo(d, 0);
+      c.moveTo(0, -d); c.lineTo(0, d);
+      c.lineWidth = Math.max(3.0, r * 0.58);
+      c.strokeStyle = strokeCol;
+      c.stroke();
+      c.lineWidth = Math.max(1.9, r * 0.36);
+      c.strokeStyle = fillCol;
+      c.stroke();
+      break;
+    }
+  }
+  c.restore();
+}
+
+function traceTubePath(c, x, y, w, h){
+  const r = w * 0.48;
+  c.beginPath();
+  c.moveTo(x, y);
+  c.lineTo(x, y + h - r);
+  c.arc(x + w * 0.5, y + h - r, w * 0.5, Math.PI, 0, true);
+  c.lineTo(x + w, y);
+}
+
+function drawTube(c, idx, cx, cy, w, h, angle, layers, topPartialFrac, bobAmp, isSelected, capProg){
+  c.save();
+  c.translate(cx, cy);
+  if (angle) c.rotate(angle);
+
+  const x = -w * 0.5;
+  const y = -h * 0.5;
+  const pad = Math.max(2.5, w * 0.065);
+  const iw = w - pad * 2;
+  const ih = h - pad * 2;
+  const rimH = Math.max(5, w * 0.14);
+  const liquidAreaH = ih - rimH * 1.45;
+  const unitH = liquidAreaH / CAPACITY;
+
+  // Soft glow beneath selected tube
+  if (isSelected) {
+    c.save();
+    c.shadowColor = 'rgba(96,165,250,0.65)';
+    c.shadowBlur = 22;
+    traceTubePath(c, x, y, w, h);
+    c.closePath();
+    c.fillStyle = 'rgba(96,165,250,0.12)';
+    c.fill();
+    c.restore();
+  }
+
+  // Subtle floor drop shadow
+  c.save();
+  c.fillStyle = 'rgba(0,0,0,0.28)';
+  c.beginPath();
+  c.ellipse(0, y + h + 8, w * 0.42, 4.5, 0, 0, Math.PI * 2);
+  c.fill();
+  c.restore();
+
+  // Glass interior tint
+  traceTubePath(c, x, y, w, h);
+  c.closePath();
+  c.fillStyle = 'rgba(255,255,255,0.065)';
+  c.fill();
+
+  // Clip inner liquid area
+  c.save();
+  const ir = Math.max(2, iw * 0.48);
+  c.beginPath();
+  c.moveTo(x + pad, y + pad);
+  c.lineTo(x + pad, y + h - pad - ir);
+  c.arc(0, y + h - pad - ir, iw * 0.5, Math.PI, 0, true);
+  c.lineTo(x + w - pad, y + pad);
+  c.closePath();
+  c.clip();
+
+  const bottomY = y + h - pad;
+  const count = layers.length;
+
+  for (let k = 0; k < count; k++) {
+    const colIdx = layers[k];
+    const pal = PALETTE[colIdx];
+    if (!pal) continue;
+
+    const isTop = (k === count - 1);
+    const frac = isTop ? topPartialFrac : 1;
+    if (frac <= 0.001) continue;
+
+    const segBot = bottomY - k * unitH;
+    const segH = unitH * frac;
+    const bob = (isTop && bobAmp > 0) ? Math.sin(state.time * 7.5 + idx) * bobAmp : 0;
+    const segTop = segBot - segH + bob;
+
+    // 3D cylindrical horizontal gradient
+    const grad = c.createLinearGradient(x + pad, 0, x + w - pad, 0);
+    grad.addColorStop(0, pal.dark);
+    grad.addColorStop(0.28, pal.main);
+    grad.addColorStop(0.55, pal.light);
+    grad.addColorStop(0.82, pal.main);
+    grad.addColorStop(1, pal.dark);
+
+    c.fillStyle = grad;
+    // Slight overlap downwards to prevent subpixel seam between units
+    c.fillRect(x + pad - 2, segTop, iw + 4, segH + 1.5);
+
+    // Subtle divider line only between DIFFERENT colors
+    if (k > 0 && layers[k - 1] !== colIdx) {
+      c.fillStyle = 'rgba(0,0,0,0.16)';
+      c.fillRect(x + pad, segBot - 0.75, iw, 1.5);
+    }
+
+    // Top meniscus ellipse
+    if (isTop) {
+      c.save();
+      c.fillStyle = pal.light;
+      c.globalAlpha = 0.62;
+      c.beginPath();
+      c.ellipse(0, segTop, iw * 0.5, Math.max(2.2, iw * 0.11), 0, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    }
+
+    // Colorblind-friendly geometric symbol centered in each unit
+    if (frac > 0.42) {
+      const symR = Math.min(iw * 0.25, unitH * 0.26);
+      const isLight = (colIdx === 3 || colIdx === 10);
+      const symCy = segBot - (segH * 0.5) + bob * 0.4;
+      drawSymbol(c, pal.sym, 0, symCy, symR, isLight);
+    }
+  }
+  c.restore(); // end liquid clip
+
+  // Glass specular highlight streak (left)
+  c.save();
+  const hlGrad = c.createLinearGradient(x + w * 0.14, y + rimH, x + w * 0.14, y + h - w * 0.35);
+  hlGrad.addColorStop(0, 'rgba(255,255,255,0.42)');
+  hlGrad.addColorStop(0.65, 'rgba(255,255,255,0.14)');
+  hlGrad.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = hlGrad;
+  c.beginPath();
+  c.roundRect(x + w * 0.13, y + rimH + 4, Math.max(3, w * 0.11), h - rimH - w * 0.45, 4);
+  c.fill();
+
+  // Subtle right rim reflection
+  c.fillStyle = 'rgba(255,255,255,0.12)';
+  c.beginPath();
+  c.roundRect(x + w * 0.82, y + rimH + 8, Math.max(2, w * 0.055), h - rimH - w * 0.55, 3);
+  c.fill();
+  c.restore();
+
+  // Glass outline
+  traceTubePath(c, x, y, w, h);
+  c.strokeStyle = isSelected ? 'rgba(186,230,253,0.92)' : 'rgba(255,255,255,0.48)';
+  c.lineWidth = Math.max(2, w * 0.052);
+  c.stroke();
+
+  // Flared top glass lip
+  const lipExtra = Math.max(3, w * 0.09);
+  c.beginPath();
+  c.roundRect(x - lipExtra, y - rimH * 0.45, w + lipExtra * 2, rimH, rimH * 0.5);
+  c.fillStyle = isSelected ? 'rgba(186,230,253,0.28)' : 'rgba(255,255,255,0.16)';
+  c.fill();
+  c.strokeStyle = isSelected ? 'rgba(224,242,254,0.95)' : 'rgba(255,255,255,0.58)';
+  c.lineWidth = Math.max(1.8, w * 0.042);
+  c.stroke();
+
+  // Cork / Cap seal on completed tube
+  if (capProg > 0) {
+    // Elastic drop-in from above
+    const p = Math.min(1, capProg);
+    const bounce = p < 1
+      ? 1 - Math.pow(1 - p, 3) * Math.cos(p * Math.PI * 2.2)
+      : 1;
+    const dropOffset = (1 - bounce) * -28;
+    const cw = w * 0.78;
+    const ch = Math.max(10, w * 0.30);
+    const cyCap = y - ch * 0.55 + dropOffset;
+
+    c.save();
+    c.beginPath();
+    c.moveTo(-cw * 0.52, cyCap);
+    c.lineTo(cw * 0.52, cyCap);
+    c.lineTo(cw * 0.44, cyCap + ch);
+    c.lineTo(-cw * 0.44, cyCap + ch);
+    c.closePath();
+
+    const corkGrad = c.createLinearGradient(-cw * 0.5, 0, cw * 0.5, 0);
+    corkGrad.addColorStop(0, '#92400e');
+    corkGrad.addColorStop(0.35, '#d97706');
+    corkGrad.addColorStop(0.65, '#f59e0b');
+    corkGrad.addColorStop(1, '#78350f');
+    c.fillStyle = corkGrad;
+    c.fill();
+    c.strokeStyle = 'rgba(254,243,199,0.75)';
+    c.lineWidth = 1.6;
+    c.stroke();
+
+    // Small golden shine dot on cork
+    c.fillStyle = 'rgba(254,249,195,0.55)';
+    c.beginPath();
+    c.roundRect(-cw * 0.28, cyCap + ch * 0.2, cw * 0.16, ch * 0.52, 2);
+    c.fill();
+    c.restore();
+  }
+
+  c.restore();
+}
+
+function drawBackground(){
+  const bg = ctx.createRadialGradient(viewW * 0.5, viewH * 0.28, 10, viewW * 0.5, viewH * 0.5, Math.max(viewW, viewH) * 0.85);
+  bg.addColorStop(0, '#1e274c');
+  bg.addColorStop(0.55, '#141a35');
+  bg.addColorStop(1, '#0d1124');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, viewW, viewH);
+
+  // Subtle ambient light orbs
+  ctx.save();
+  ctx.globalAlpha = 0.08;
+  const g1 = ctx.createRadialGradient(viewW * 0.18, viewH * 0.22, 0, viewW * 0.18, viewH * 0.22, viewW * 0.38);
+  g1.addColorStop(0, '#38bdf8');
+  g1.addColorStop(1, 'transparent');
+  ctx.fillStyle = g1;
+  ctx.fillRect(0, 0, viewW, viewH);
+
+  const g2 = ctx.createRadialGradient(viewW * 0.84, viewH * 0.78, 0, viewW * 0.84, viewH * 0.78, viewW * 0.42);
+  g2.addColorStop(0, '#a855f7');
+  g2.addColorStop(1, 'transparent');
+  ctx.fillStyle = g2;
+  ctx.fillRect(0, 0, viewW, viewH);
+  ctx.restore();
+}
+
+function drawHint(){
+  if (!isHintVisible() || !state.hintMove) return;
+  const srcRect = tubeRects[state.hintMove.from];
+  const dstRect = tubeRects[state.hintMove.to];
+  if (!srcRect || !dstRect) return;
+
+  // Looping 2.4s visual cue:
+  // 0.00..0.38: pulse ripple on SOURCE tube
+  // 0.35..0.72: animated curved arrow + glowing dot moving SOURCE -> DEST
+  // 0.66..1.00: pulse ripple on DEST tube
+  const period = 2.4;
+  const p = (state.hintClock % period) / period;
+
+  ctx.save();
+
+  // Subtle highlight glow around source tube
+  if (p < 0.52) {
+    const a = Math.sin(Math.min(1, p / 0.52) * Math.PI);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(250,204,21,' + (0.85 * a).toFixed(3) + ')';
+    ctx.lineWidth = 3.5;
+    ctx.shadowColor = '#facc15';
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    ctx.roundRect(srcRect.left - 6, srcRect.top - 6, srcRect.w + 12, srcRect.h + 12, [10, 10, srcRect.w * 0.55, srcRect.w * 0.55]);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Tap ripple on source tube
+  if (p < 0.42) {
+    const rp = p / 0.42;
+    const rad = 10 + rp * (srcRect.w * 0.85);
+    ctx.beginPath();
+    ctx.arc(srcRect.x, srcRect.y, rad, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,255,255,' + ((1 - rp) * 0.92).toFixed(3) + ')';
+    ctx.lineWidth = 3.2;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(srcRect.x, srcRect.y, Math.max(4, 14 * (1 - rp * 0.5)), 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(250,204,21,' + ((1 - rp) * 0.65).toFixed(3) + ')';
+    ctx.fill();
+  }
+
+  // Animated curved arrow from source to dest
+  if (p >= 0.28 && p <= 0.84) {
+    const ap = Math.min(1, (p - 0.28) / 0.42);
+    const fade = p > 0.72 ? (0.84 - p) / 0.12 : 1;
+    const sx = srcRect.x;
+    const sy = srcRect.top - 10;
+    const dx = dstRect.x;
+    const dy = dstRect.top - 10;
+    const mx = (sx + dx) * 0.5;
+    const arcLift = Math.max(36, Math.min(72, Math.hypot(dx - sx, dy - sy) * 0.35));
+    const my = Math.min(sy, dy) - arcLift;
+
+    // Sample quadratic bezier up to ap
+    const steps = 24;
+    const maxStep = Math.max(1, Math.floor(steps * ap));
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, fade));
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.shadowColor = 'rgba(250,204,21,0.75)';
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    let tipX = sx, tipY = sy, prevX = sx, prevY = sy;
+    for (let s = 0; s <= maxStep; s++) {
+      const t = s / steps;
+      const omt = 1 - t;
+      const px = omt * omt * sx + 2 * omt * t * mx + t * t * dx;
+      const py = omt * omt * sy + 2 * omt * t * my + t * t * dy;
+      if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      prevX = tipX; prevY = tipY;
+      tipX = px; tipY = py;
+    }
+    ctx.stroke();
+
+    // Arrowhead at tip (once curve has visible length)
+    if (ap > 0.12 && Math.hypot(tipX - prevX, tipY - prevY) > 0.5) {
+      const ang = Math.atan2(tipY - prevY, tipX - prevX);
+      const hl = 12;
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.moveTo(tipX, tipY);
+      ctx.lineTo(tipX - hl * Math.cos(ang - 0.5), tipY - hl * Math.sin(ang - 0.5));
+      ctx.lineTo(tipX - hl * Math.cos(ang + 0.5), tipY - hl * Math.sin(ang + 0.5));
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Highlight + tap ripple on destination tube
+  if (p >= 0.62) {
+    const rp = (p - 0.62) / 0.38;
+    const a = Math.sin(rp * Math.PI);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(56,189,248,' + (0.85 * a).toFixed(3) + ')';
+    ctx.lineWidth = 3.5;
+    ctx.shadowColor = '#38bdf8';
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    ctx.roundRect(dstRect.left - 6, dstRect.top - 6, dstRect.w + 12, dstRect.h + 12, [10, 10, dstRect.w * 0.55, dstRect.w * 0.55]);
+    ctx.stroke();
+    ctx.restore();
+
+    const rad = 10 + rp * (dstRect.w * 0.85);
+    ctx.beginPath();
+    ctx.arc(dstRect.x, dstRect.y, rad, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,255,255,' + ((1 - rp) * 0.92).toFixed(3) + ')';
+    ctx.lineWidth = 3.2;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(dstRect.x, dstRect.y, Math.max(4, 14 * (1 - rp * 0.5)), 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(56,189,248,' + ((1 - rp) * 0.65).toFixed(3) + ')';
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+function drawParticles(){
+  for (let i = 0; i < state.particles.length; i++) {
+    const p = state.particles[i];
+    const alpha = Math.max(0, Math.min(1, p.life / p.maxLife));
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = p.color;
+    ctx.translate(p.x, p.y);
+    if (p.kind === 'star') {
+      const r = p.size * (0.6 + 0.4 * alpha);
+      ctx.beginPath();
+      for (let k = 0; k < 8; k++) {
+        const rad = k % 2 === 0 ? r : r * 0.38;
+        const a = (k * Math.PI) / 4;
+        if (k === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+        else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      }
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  for (let i = 0; i < state.confetti.length; i++) {
+    const cf = state.confetti[i];
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, cf.life));
+    ctx.translate(cf.x, cf.y);
+    ctx.rotate(cf.rot);
+    ctx.fillStyle = cf.color;
+    ctx.fillRect(-cf.w * 0.5, -cf.h * 0.5, cf.w, cf.h);
+    ctx.restore();
+  }
+}
+
+function easeInOutCubic(t){
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+function render(){
+  ctx.save();
+  ctx.scale(dpr, dpr);
+
+  drawBackground();
+
+  const a = state.anim;
+  let pourStream = null;
+  let activeSrcDraw = null;
+
+  // Draw all stationary tubes first; defer pouring source tube to render on top
+  for (let i = 0; i < state.tubes.length; i++) {
+    const tr = tubeRects[i];
+    if (!tr) continue;
+
+    const shake = state.shakes[i] || 0;
+    const shakeX = shake > 0 ? Math.sin(shake * Math.PI * 6) * shake * 8 : 0;
+    const liftPx = (state.lifts[i] || 0) * Math.min(22, tr.h * 0.13);
+    const isSel = (state.selected === i && !a);
+
+    if (a && i === a.from) {
+      // Compute animated source tube position, tilt, and draining liquid
+      const p = Math.min(1, a.elapsed / a.duration);
+      const dstTr = tubeRects[a.to];
+      // Approach from whichever side has more room toward the center of the screen
+      const side = (dstTr.x < viewW * 0.35) ? 1 : (dstTr.x > viewW * 0.65 ? -1 : (tr.x <= dstTr.x ? -1 : 1));
+      const maxAngle = -side * (Math.PI * 0.42); // tilt mouth toward destination
+      // Position tube center so that when tilted at maxAngle, its lower pouring lip sits just above dstTr's center!
+      const rimOffX = -side * tr.w * 0.36;
+      const rimOffY = -tr.h * 0.5;
+      const cosM = Math.cos(maxAngle), sinM = Math.sin(maxAngle);
+      const lipRelX = rimOffX * cosM - rimOffY * sinM;
+      const lipRelY = rimOffX * sinM + rimOffY * cosM;
+      const targetX = dstTr.x + side * (dstTr.w * 0.14) - lipRelX;
+      const targetY = (dstTr.top - Math.max(14, tr.w * 0.30)) - lipRelY;
+
+      let moveT = 0, tiltT = 0, drainT = 0;
+      if (p < 0.26) {
+        moveT = easeInOutCubic(p / 0.26);
+        tiltT = moveT * 0.35;
+        drainT = 0;
+      } else if (p < 0.76) {
+        moveT = 1;
+        const pp = (p - 0.26) / 0.50;
+        tiltT = 0.35 + 0.65 * Math.sin(Math.min(1, pp * 1.4) * Math.PI * 0.5);
+        drainT = pp;
+      } else {
+        const rp = (p - 0.76) / 0.24;
+        const e = easeInOutCubic(rp);
+        moveT = 1 - e;
+        tiltT = (1 - e);
+        drainT = 1;
+      }
+
+      const curX = tr.x + (targetX - tr.x) * moveT;
+      const curY = (tr.y - liftPx) + (targetY - (tr.y - liftPx)) * moveT;
+      const curAng = maxAngle * tiltT;
+
+      // Visual liquid units remaining in source tube during drain
+      const floatUnits = a.fromStartLen - a.amount * drainT;
+      const fullCount = Math.floor(floatUnits);
+      const frac = floatUnits - fullCount;
+      // Construct visual layer stack for source
+      const visLayers = state.tubes[i].slice(); // already at fromEndLen
+      const extraNeeded = (frac > 0.01 ? fullCount + 1 : fullCount) - visLayers.length;
+      for (let k = 0; k < extraNeeded; k++) visLayers.push(a.color);
+      const topFrac = (frac > 0.01) ? frac : 1;
+
+      activeSrcDraw = {
+        idx: i, cx: curX, cy: curY, w: tr.w, h: tr.h, angle: curAng,
+        layers: visLayers, topFrac
+      };
+
+      // Liquid arc stream during pour phase
+      if (p >= 0.26 && p <= 0.76) {
+        const halfH = tr.h * 0.5;
+        // Mouth position of tilted source tube (top rim offset toward tilt side)
+        const rimOffsetX = -side * tr.w * 0.36;
+        const rimOffsetY = -halfH;
+        const cosA = Math.cos(curAng), sinA = Math.sin(curAng);
+        const sx = curX + rimOffsetX * cosA - rimOffsetY * sinA;
+        const sy = curY + rimOffsetX * sinA + rimOffsetY * cosA;
+
+        // Destination liquid surface Y
+        const pad = Math.max(2.5, dstTr.w * 0.065);
+        const rimH = Math.max(5, dstTr.w * 0.14);
+        const unitH = (dstTr.h - pad * 2 - rimH * 1.45) / CAPACITY;
+        const dstFloatUnits = a.toStartLen + a.amount * drainT;
+        const dy = dstTr.top + dstTr.h - pad - dstFloatUnits * unitH;
+
+        pourStream = {
+          sx, sy,
+          dx: dstTr.x,
+          dy: Math.max(dstTr.top + 6, dy),
+          color: PALETTE[a.color],
+          width: Math.max(4, tr.w * 0.14)
+        };
+      }
+      continue;
+    }
+
+    if (a && i === a.to) {
+      // Destination tube filling smoothly during pour phase
+      const p = Math.min(1, a.elapsed / a.duration);
+      const fillT = p < 0.26 ? 0 : (p < 0.76 ? (p - 0.26) / 0.50 : 1);
+      const floatUnits = a.toStartLen + a.amount * fillT;
+      const fullCount = Math.floor(floatUnits);
+      const frac = floatUnits - fullCount;
+      const totalShow = frac > 0.01 ? fullCount + 1 : fullCount;
+      const visLayers = state.tubes[i].slice(0, totalShow);
+      const topFrac = (frac > 0.01) ? frac : 1;
+      const ripple = (p >= 0.26 && p <= 0.78) ? 2.2 : 0;
+
+      drawTube(ctx, i, tr.x + shakeX, tr.y - liftPx, tr.w, tr.h, 0, visLayers, topFrac, ripple, false, state.caps[i]);
+      continue;
+    }
+
+    // Normal stationary tube
+    const bob = isSel ? 2.0 : 0;
+    drawTube(ctx, i, tr.x + shakeX, tr.y - liftPx, tr.w, tr.h, 0, state.tubes[i], 1, bob, isSel, state.caps[i]);
+  }
+
+  // Draw pouring liquid stream behind the tilted source lip and into destination
+  if (pourStream) {
+    ctx.save();
+    ctx.strokeStyle = pourStream.color.main;
+    ctx.lineWidth = pourStream.width;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(pourStream.sx, pourStream.sy);
+    ctx.quadraticCurveTo(pourStream.dx, pourStream.sy + 4, pourStream.dx, pourStream.dy);
+    ctx.stroke();
+
+    // Inner bright highlight along liquid stream
+    ctx.strokeStyle = pourStream.color.light;
+    ctx.lineWidth = pourStream.width * 0.38;
+    ctx.globalAlpha = 0.75;
+    ctx.beginPath();
+    ctx.moveTo(pourStream.sx, pourStream.sy);
+    ctx.quadraticCurveTo(pourStream.dx, pourStream.sy + 4, pourStream.dx, pourStream.dy);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Draw active pouring source tube on top
+  if (activeSrcDraw) {
+    drawTube(
+      ctx, activeSrcDraw.idx,
+      activeSrcDraw.cx, activeSrcDraw.cy,
+      activeSrcDraw.w, activeSrcDraw.h,
+      activeSrcDraw.angle,
+      activeSrcDraw.layers, activeSrcDraw.topFrac, 0, false, 0
+    );
+  }
+
+  // Particles & confetti
+  drawParticles();
+
+  // Level 1 visual hint (on top of tubes)
+  drawHint();
+
+  ctx.restore();
+}
+
+/* ==================== UPDATE LOOP ==================== */
+function update(dt){
+  if (state.mode === 'paused') return; // Freeze state, timers, and animations on pause
+
+  state.time += dt;
+  if (isHintVisible()) state.hintClock += dt;
+
+  // Smooth tube selection lift
+  for (let i = 0; i < state.lifts.length; i++) {
+    const target = (state.selected === i && !state.anim) ? 1 : 0;
+    state.lifts[i] += (target - state.lifts[i]) * Math.min(1, dt * 16);
+  }
+
+  // Tube shake decay
+  for (let i = 0; i < state.shakes.length; i++) {
+    if (state.shakes[i] > 0) {
+      state.shakes[i] = Math.max(0, state.shakes[i] - dt * 3.6);
+    }
+  }
+
+  // Cork cap pop animation
+  for (let i = 0; i < state.caps.length; i++) {
+    if (state.caps[i] > 0 && state.caps[i] < 1) {
+      state.caps[i] = Math.min(1, state.caps[i] + dt * 2.8);
+    }
+  }
+
+  // Active pour animation
+  if (state.anim) {
+    const a = state.anim;
+    a.elapsed += dt;
+    const p = a.elapsed / a.duration;
+    if (p >= 0.28 && p <= 0.75) {
+      a.splashTimer += dt;
+      if (a.splashTimer >= 0.055) {
+        a.splashTimer = 0;
+        const dstTr = tubeRects[a.to];
+        if (dstTr) {
+          const fillT = (p - 0.26) / 0.50;
+          const pad = Math.max(2.5, dstTr.w * 0.065);
+          const rimH = Math.max(5, dstTr.w * 0.14);
+          const unitH = (dstTr.h - pad * 2 - rimH * 1.45) / CAPACITY;
+          const dy = dstTr.top + dstTr.h - pad - (a.toStartLen + a.amount * fillT) * unitH;
+          spawnSplash(dstTr.x, Math.max(dstTr.top + 8, dy), PALETTE[a.color].light, 2);
+        }
+      }
+    }
+    if (a.elapsed >= a.duration) {
+      finalizePourAnim();
+    }
+  }
+
+  // Particles
+  for (let i = state.particles.length - 1; i >= 0; i--) {
+    const pt = state.particles[i];
+    pt.life -= dt;
+    if (pt.life <= 0) { state.particles.splice(i, 1); continue; }
+    pt.x += pt.vx * dt;
+    pt.y += pt.vy * dt;
+    pt.vy += 260 * dt;
+  }
+
+  // Confetti
+  for (let i = state.confetti.length - 1; i >= 0; i--) {
+    const cf = state.confetti[i];
+    cf.life -= dt;
+    if (cf.life <= 0 || cf.y > viewH + 40) { state.confetti.splice(i, 1); continue; }
+    cf.x += cf.vx * dt + Math.sin(state.time * 4 + i) * 24 * dt;
+    cf.y += cf.vy * dt;
+    cf.rot += cf.vrot * dt;
+  }
+}
+
+let lastTs = 0;
+let firstFrameDone = false;
+
+function loop(ts){
+  if (!lastTs) lastTs = ts;
+  const dt = Math.min(0.05, Math.max(0, (ts - lastTs) / 1000));
+  lastTs = ts;
+
+  update(dt);
+  render();
+
+  if (!firstFrameDone) {
+    firstFrameDone = true;
+    PlayablesAdapter.firstFrameReady();
+    PlayablesAdapter.gameReady();
+  }
+  requestAnimationFrame(loop);
+}
+
+/* ==================== INPUT HANDLING ==================== */
+function hitTestTube(clientX, clientY){
+  const rect = canvas.getBoundingClientRect();
+  const x = clientX - rect.left;
+  const y = clientY - rect.top;
+  const hitPadX = 10;
+  const hitPadY = 14;
+  for (let i = 0; i < tubeRects.length; i++) {
+    const t = tubeRects[i];
+    if (x >= t.left - hitPadX && x <= t.left + t.w + hitPadX &&
+        y >= t.top - hitPadY && y <= t.top + t.h + hitPadY) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  Sound.unlock();
+  if (state.mode !== 'playing') return;
+  const idx = hitTestTube(e.clientX, e.clientY);
+  if (idx >= 0) {
+    tapTube(idx);
+  } else if (state.selected !== null && !state.anim) {
+    state.selected = null;
+    Sound.playDeselect();
+    syncUI();
+  } else {
+    dismissHint();
+  }
+});
+
+btnStart.addEventListener('click', () => doStart());
+btnUndo.addEventListener('click', () => { Sound.unlock(); doUndo(); });
+btnRestart.addEventListener('click', () => { Sound.unlock(); doRestart(); });
+btnAudio.addEventListener('click', () => doToggleAudio());
+btnPause.addEventListener('click', () => { Sound.unlock(); Sound.playClick(); doPause(); });
+btnResume.addEventListener('click', () => doResume());
+btnPauseRestart.addEventListener('click', () => { Sound.unlock(); doRestart(); });
+btnNext.addEventListener('click', () => doNextLevel());
+
+window.addEventListener('resize', () => computeLayout());
+window.addEventListener('orientationchange', () => setTimeout(computeLayout, 60));
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && state.mode === 'playing') {
+    doPause();
+  }
+});
+
+PlayablesAdapter.onPause(() => doPause());
+PlayablesAdapter.onResume(() => doResume());
+PlayablesAdapter.onAudioChange((enabled) => {
+  Sound.setHostAudio(enabled);
+  syncUI();
+});
+
+// Optional keyboard convenience
+window.addEventListener('keydown', (e) => {
+  if (state.mode === 'start' && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault(); doStart(); return;
+  }
+  if (state.mode === 'won' && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault(); doNextLevel(); return;
+  }
+  if (state.mode === 'playing') {
+    if (e.key === 'z' || e.key === 'Z' || e.key === 'Backspace') doUndo();
+    else if (e.key === 'r' || e.key === 'R') doRestart();
+    else if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') doPause();
+  } else if (state.mode === 'paused' && (e.key === 'Escape' || e.key === 'p' || e.key === 'P')) {
+    doResume();
+  }
+});
+
+/* ==================== DEBUG HOOK (window.__game) ==================== */
+function elCenter(el){
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  if (r.width <= 0 || r.height <= 0) return null;
+  const style = window.getComputedStyle(el);
+  if (style.display === 'none' || style.visibility === 'hidden') return null;
+  return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.5 };
+}
+
+window.__game = {
+  getState(){
+    return {
+      mode: state.mode,
+      level: state.level,
+      moves: state.moves,
+      tubes: cloneTubes(state.tubes),
+      capacity: CAPACITY,
+      selected: state.selected,
+      animating: Boolean(state.anim),
+      hintVisible: isHintVisible(),
+      audioButtonVisible: state.audioButtonVisible,
+      muted: Sound.getMuted(),
+      stuck: state.stuck,
+      canUndo: state.undoStack.length > 0 && state.mode === 'playing',
+      colors: state.colors
+    };
+  },
+  start(){
+    doStart();
+  },
+  tapTube(i){
+    return tapTube(i);
+  },
+  pour(from, to){
+    if (state.mode !== 'playing') return false;
+    if (state.anim) finalizePourAnim();
+    if (state.mode !== 'playing') return false;
+    return executePour(from, to);
+  },
+  legalMoves(){
+    return getLegalMoves(state.tubes);
+  },
+  solve(){
+    return solveState(state.tubes, 35000);
+  },
+  undo(){
+    return doUndo();
+  },
+  restart(){
+    doRestart();
+  },
+  pause(){
+    doPause();
+  },
+  resume(){
+    doResume();
+  },
+  toggleAudio(){
+    doToggleAudio();
+  },
+  nextLevel(){
+    if (state.mode === 'won') {
+      doNextLevel();
+    } else {
+      doNextLevel();
+    }
+  },
+  loadLevel(n){
+    const lvl = Math.max(1, Math.floor(Number(n) || 1));
+    loadLevel(lvl, false);
+  },
+  getLayout(){
+    const rect = canvas.getBoundingClientRect();
+    return {
+      tubes: tubeRects.map(t => ({
+        index: t.index,
+        x: rect.left + t.x,
+        y: rect.top + t.y,
+        w: t.w,
+        h: t.h,
+        left: rect.left + t.left,
+        top: rect.top + t.top
+      })),
+      buttons: {
+        undo: state.mode === 'playing' ? elCenter(btnUndo) : null,
+        restart: state.mode === 'paused' ? elCenter(btnPauseRestart) : (state.mode === 'playing' ? elCenter(btnRestart) : null),
+        pause: state.mode === 'playing' ? elCenter(btnPause) : null,
+        next: state.mode === 'won' ? elCenter(btnNext) : null,
+        play: state.mode === 'start' ? elCenter(btnStart) : (state.mode === 'paused' ? elCenter(btnResume) : null),
+        audio: (state.audioButtonVisible && state.mode === 'playing') ? elCenter(btnAudio) : null
+      }
+    };
+  }
+};
+
+/* ==================== BOOTSTRAP ==================== */
+loadLevel(1, true);
+PlayablesAdapter.loadData((saved) => {
+  if (saved) {
+    applySavedData(saved);
+    if (state.level !== 1) {
+      loadLevel(state.level, true);
+    } else {
+      syncUI();
+    }
+  }
+});
+syncUI();
+requestAnimationFrame(loop);
+
+})();
+</script>
+</body>
+</html>
