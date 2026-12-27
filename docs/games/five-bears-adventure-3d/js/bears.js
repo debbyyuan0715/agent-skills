@@ -183,9 +183,12 @@ const POSES = {
   hurt(p, b, t) { p.alx = p.arx = -2.2; p.alz = p.arz = .9; p.hz = Math.sin(t * 24) * .16; p.bx = -.25; p.llx = -.5; p.lrx = .3; },
   push(p, b, t, a) { const s = Math.sin(a.phase * .8); p.alx = p.arx = -1.5; p.alz = p.arz = -.05; p.bx = .38; p.hx = -.2; p.llx = s * .6; p.lrx = -s * .6; },
   /* victory choreography: shared beat, one signature move per bear */
-  dance(p, b, t) {
-    const w = t * 6.5, s = Math.sin(w), c = Math.cos(w), h = Math.abs(s), bar = Math.floor(t * 2.07 / 4) % 4; p.by = h * .12; p.bz = s * .13; p.hz = -s * .16; p.llz = p.lrz = .14; p.hx = -.08; p.llx = Math.max(0, s) * -.5; p.lrx = Math.max(0, -s) * -.5; p.eye = c > .3 ? .3 : 1; p.ear = h * .4;
-    if (bar === 3) { p.alx = p.arx = -2.8; p.alz = p.arz = .4 + s * .2; p.by = h * .22; return; }
+  dance(p, b, t, a) {
+    /* everyone shares one clock (a.clock), so the troupe really moves together */
+    t = a.clock === undefined ? t : a.clock; const w = t * 2.07 * Math.PI, s = Math.sin(w), c = Math.cos(w), h = Math.abs(s), bar = Math.floor(t * 2.07 / 4) % 4, bt = t * 2.07 % 4; p.by = h * .15; p.bz = s * .13; p.hz = -s * .16; p.llz = p.lrz = .14; p.hx = -.08; p.llx = Math.max(0, s) * -.5; p.lrx = Math.max(0, -s) * -.5; p.ear = h * .55; p.eye = bar & 1 || Math.floor(t * 2.07 + b.off) % 4 === 0 ? .3 : 1;
+    /* bar 2: a wave runs along the line; bar 4: twirl, then one big jump with both paws up */
+    if (bar === 1) { const u = Math.pow(Math.max(0, Math.sin(w * .5 - b.off * .9)), 3); p.alx = p.arx = -.5 - u * 2.4; p.alz = p.arz = .55 - u * .15; p.by = h * .06 + u * .24; p.bz = s * .09; if (b.id === 'bao') { hold(p); p.py = u * .3; } return; }
+    if (bar === 3) { const j = bt > 2.4 ? Math.sin(Math.min(1, (bt - 2.4) / 1.4) * Math.PI) : 0; p.alx = p.arx = -2.85; p.alz = p.arz = .4 + s * .2; p.by = h * .1 + j * .42; p.llx = -.6 * j; p.lrx = .35 * j; if (b.id === 'bao') { hold(p); p.py = .12 + j * .2; } return; }
     if (b.id === 'pop') { p.alx = -1.5 + s * .5; p.arx = -1.5 - s * .5; p.alz = p.arz = .5; p.bz = s * .2; p.by = h * .07; }
     else if (b.id === 'ink') { p.alx = -1.6 + (bar & 1 ? s : c) * 1.1; p.arx = -1.6 - (bar & 1 ? s : c) * 1.1; p.alz = p.arz = .35; p.llz = p.lrz = .42; p.br = s * .5; p.hy = -s * .5; }
     else if (b.id === 'dot') { p.arx = -2.6; p.arz = .3 + s * .35; p.alx = -.6; p.alz = 1.1 + s * .3; }
@@ -217,21 +220,24 @@ class Bear {
     const b = buildBear(d); this.piv = b.piv; this.mesh = eng.mesh(b.geo); this.fur = eng.mesh(b.fur);
     if (id === 'mochi') { const g = buildBall(); this.ball = eng.mesh(g); this.ballFur = eng.mesh(furOnly(g)); }
     this.skin = { mesh: this.mesh, furMesh: this.fur, m: M.ident(), bones: new Float32Array(16 * NB), tint: [1, 1, 1, 0], vis: true, fur: d.fur, sway: [0, 0, 0] }; for (let i = 0; i < NB; i++) this.skin.bones.set(eng.ident, i * 16);
-    this.p = zero(); this.tgt = zero(); this.t = this.off; this.sq = 1; this.sqv = 0; this.phase = 0; this.blink = 1.5 + this.off * .3; this.blinkN = 0; this.joy = 0; this.twitch = 2; this.roll = 0; this.rolling = 0; this.px = this.pz = this.py = 0; this.scale = 1; this.headK = 1;
+    this.p = zero(); this.tgt = zero(); this.t = this.off; this.sq = 1; this.sqv = 0; this.phase = 0; this.blink = 1.5 + this.off * .3; this.blinkN = 0; this.joy = 0; this.flopT = 0; this.wigT = 0; this.twitch = 2; this.roll = 0; this.rolling = 0; this.px = this.pz = this.py = 0; this.scale = 1; this.headK = 1;
   }
   squash(v) { this.sqv += v; }
+  /* both ears bounce, e.g. on touchdown */
+  flop() { this.flopT = .55; }
   /* short delighted squint, e.g. when something nice is picked up */
   smile(s) { this.joy = Math.max(this.joy, s || .9); }
   /* a: {state, speed, vy, k, flip, x,y,z, heading, tilt} */
   update(dt, a) {
     const p = this.p, q = this.tgt; this.t += dt; KEYS.forEach(k => q[k] = 0); q.eye = q.es = q.sm = q.mx = 1; if (this.joy > 0) this.joy -= dt;
     const max = this.def.speed; this.phase += (a.speed || 0) * dt * (2.35 / Math.pow(this.def.height, .75)) * 1.35;
-    let st = a.state || 'idle'; const prm = { phase: this.phase, run: M.clamp((a.speed || 0) / max, 0, 1.1), k: a.k || 0, flip: a.flip || 0 }; POSES[st](q, this, this.t, prm); face(q, st, prm, this);
+    let st = a.state || 'idle'; const prm = { phase: this.phase, run: M.clamp((a.speed || 0) / max, 0, 1.1), k: a.k || 0, flip: a.flip || 0, clock: a.clock }; POSES[st](q, this, this.t, prm); face(q, st, prm, this);
     /* glance: sideways look towards the camera so the face stays readable from behind */
     if (a.glance && (st === 'walk' || st === 'idle')) { q.hy = q.hy * .35 + a.glance * .85; q.lx = a.glance * .8; q.hz -= a.glance * .1; if (st === 'walk') q.br += a.glance * .12; }
     /* natural blinking with the odd double blink, plus single ear twitches */
-    this.blink -= dt; if (this.blink < 0) { this.blinkN = this.blinkN ? 0 : Math.sin(this.t * 57) > .35 ? 1 : 0; this.blink = this.blinkN ? .26 : 1.9 + (Math.sin(this.t * 91) + 1) * 1.5; } if (this.blink < .11 && st !== 'hurt') q.eye = 0;
-    this.twitch -= dt; if (this.twitch < 0) { this.twitch = 1.6 + (Math.sin(this.t * 37) + 1) * 1.8; this.twS = Math.sin(this.t * 71) > 0 ? 1 : -1; } if (this.twitch < .34) q[this.twS > 0 ? 'el' : 'er'] = Math.sin(this.twitch * 37) * .34;
+    this.blink -= dt; if (this.blink < 0) { this.blinkN = this.blinkN ? 0 : Math.sin(this.t * 57) > .35 ? 1 : 0; this.blink = this.blinkN ? .26 : 1.5 + (Math.sin(this.t * 91) + 1) * 1.15; } if (this.blink < .12 && st !== 'hurt') q.eye = 0;
+    this.twitch -= dt; if (this.twitch < 0) { this.twitch = 1.1 + (Math.sin(this.t * 37) + 1) * 1.25; this.twS = Math.sin(this.t * 71) > 0 ? 1 : -1; /* now and then both ears wiggle together */ if (Math.sin(this.t * 53) > .1 && (st === 'idle' || st === 'greet')) this.wigT = .8; } if (this.twitch < .38) q[this.twS > 0 ? 'el' : 'er'] = Math.sin(this.twitch * 33) * .44;
+    if (this.wigT > 0) { this.wigT -= dt; const e = Math.sin(this.wigT * 26) * .4 * Math.min(1, this.wigT * 4); q.el = e; q.er = -e; q.hz += Math.sin(this.wigT * 13) * .05; } if (this.flopT > 0) { this.flopT -= dt; q.ear += Math.sin(this.flopT * 20) * 1.1 * this.flopT; }
     const kf = st === 'smash' || st === 'kick' ? 34 : st === 'walk' || st === 'charge' ? 22 : 13; for (const k of KEYS) { if (k === 'rx') { p.rx = st === 'flip' ? q.rx : 0; continue; } p[k] = M.damp(p[k], q[k], k === 'eye' ? 48 : k === 'ha' || k === 'el' || k === 'er' ? 34 : k === 'mo' || k === 'es' || k === 'bw' || k === 'ba' ? 18 : kf, dt); }
     /* spring squash & stretch */
     const n = Math.max(1, Math.ceil(dt * 120)), h = dt / n; for (let i = 0; i < n; i++) { this.sqv += ((1 - this.sq) * 260 - this.sqv * 15) * h; this.sq += this.sqv * h; } this.sq = M.clamp(this.sq, .55, 1.4);
