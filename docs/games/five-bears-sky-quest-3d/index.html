@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Five Bears Sky Quest 3D</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --glass: rgba(24, 28, 42, 0.56);
+    --glass-light: rgba(255, 252, 245, 0.88);
+    --border: rgba(255, 255, 255, 0.34);
+    --gold: #ffcf40;
+    --rose: #ff7ba9;
+    --shadow: 0 8px 24px rgba(15, 22, 42, 0.32);
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: #87c4f4; font-family: system-ui, -apple-system, sans-serif;
+    touch-action: none;
+  }
+  #game-canvas {
+    position: fixed; inset: 0; width: 100%; height: 100%; display: block;
+  }
+  .hidden { display: none !important; }
+
+  /* ------------------- ICON-ONLY HUD ------------------- */
+  #hud-root {
+    position: fixed; inset: 0; pointer-events: none; z-index: 10;
+  }
+  .hud-top-left {
+    position: absolute; top: max(12px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left));
+    display: flex; align-items: center; gap: 10px;
+  }
+  .hud-pill {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--glass); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    border: 2px solid var(--border); border-radius: 999px;
+    padding: 5px 12px; box-shadow: var(--shadow); pointer-events: auto;
+  }
+  .hud-avatar {
+    width: 44px; height: 44px; border-radius: 50%; background: var(--glass-light);
+    border: 3px solid var(--gold); box-shadow: var(--shadow); overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .hud-avatar canvas { width: 40px; height: 40px; display: block; }
+  #hud-hearts { display: flex; gap: 4px; align-items: center; }
+  .heart-ico { width: 22px; height: 22px; transition: transform 0.2s, opacity 0.2s; }
+  .heart-ico.empty { opacity: 0.26; transform: scale(0.84); filter: grayscale(1); }
+  .star-pill { color: #fff; font-weight: 800; font-size: 18px; letter-spacing: 0.5px; }
+  .star-pill svg { width: 24px; height: 24px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.35)); }
+
+  .hud-top-right {
+    position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right));
+    display: flex; gap: 8px; pointer-events: auto;
+  }
+  .icon-btn {
+    width: 46px; height: 46px; border-radius: 50%;
+    background: var(--glass); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    border: 2px solid var(--border); color: #fff; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: var(--shadow); transition: transform 0.14s, background 0.14s;
+  }
+  .icon-btn:active { transform: scale(0.92); }
+  .icon-btn svg { width: 24px; height: 24px; }
+  #btn-mute .ico-muted { display: none; }
+  #btn-mute.muted .ico-sound { display: none; }
+  #btn-mute.muted .ico-muted { display: block; }
+
+  #hud-boss-bar {
+    position: absolute; top: max(16px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+    display: none; align-items: center; gap: 8px;
+    background: var(--glass); border: 2px solid rgba(255,190,80,0.65);
+    border-radius: 999px; padding: 6px 14px; box-shadow: var(--shadow);
+  }
+  .boss-track { width: 170px; height: 12px; background: rgba(0,0,0,0.45); border-radius: 999px; overflow: hidden; }
+  #hud-boss-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #ff4f6a, #ffae36); transition: width 0.2s; }
+
+  /* 5 Tappable Bear Switcher Bar (bottom-center) */
+  #bear-dock {
+    position: absolute; bottom: max(12px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+    display: flex; gap: 8px; padding: 6px 10px;
+    background: var(--glass); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border: 2px solid var(--border); border-radius: 26px; box-shadow: var(--shadow);
+    pointer-events: auto;
+  }
+  .bear-btn {
+    position: relative; width: 54px; height: 54px; border-radius: 18px;
+    background: rgba(255, 252, 245, 0.84); border: 3px solid transparent;
+    padding: 2px; cursor: pointer; transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .bear-btn canvas { width: 44px; height: 44px; display: block; }
+  .bear-btn.active {
+    transform: translateY(-6px) scale(1.08);
+    border-color: var(--gold);
+    background: #ffffff;
+    box-shadow: 0 6px 18px rgba(255, 207, 64, 0.55);
+  }
+  .bear-key {
+    position: absolute; top: -6px; right: -4px; width: 18px; height: 18px;
+    border-radius: 50%; background: rgba(25,30,48,0.85); color: #fff;
+    font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+    border: 1.5px solid rgba(255,255,255,0.6);
+  }
+
+  /* Virtual Analog Joystick (bottom-left) & Jump/Skill Buttons (bottom-right)
+   * Hidden on desktop mouse; shown on touch devices or mobile viewports (<=768px) */
+  body:not(.touch-mode) #joy-base,
+  body:not(.touch-mode) .action-pad { display: none; }
+  #joy-base {
+    position: absolute; bottom: max(22px, env(safe-area-inset-bottom)); left: max(20px, env(safe-area-inset-left));
+    width: 112px; height: 112px; border-radius: 50%;
+    background: rgba(255,255,255,0.18); border: 2px solid rgba(255,255,255,0.42);
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    display: flex; align-items: center; justify-content: center;
+    pointer-events: auto; touch-action: none;
+  }
+  #joy-knob {
+    width: 48px; height: 48px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #ffffff, #dce6f5);
+    border: 2px solid rgba(255,255,255,0.9);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.28);
+    pointer-events: none;
+  }
+  .action-pad {
+    position: absolute; bottom: max(22px, env(safe-area-inset-bottom)); right: max(20px, env(safe-area-inset-right));
+    display: flex; align-items: flex-end; gap: 14px; pointer-events: auto;
+  }
+  .act-btn {
+    border-radius: 50%; border: 3px solid rgba(255,255,255,0.75);
+    background: rgba(28, 36, 58, 0.56); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    color: #fff; cursor: pointer; box-shadow: var(--shadow);
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.1s;
+  }
+  .act-btn:active { transform: scale(0.91); }
+  #btn-skill { width: 66px; height: 66px; }
+  #btn-jump { width: 78px; height: 78px; background: rgba(255, 198, 52, 0.78); color: #2b1d0c; }
+  .act-btn svg { width: 34px; height: 34px; }
+
+  /* ------------------- TITLE & OVERLAY SCREENS ------------------- */
+  .overlay {
+    position: fixed; inset: 0; z-index: 20;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: max(22px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+    pointer-events: none;
+  }
+  .overlay-modal {
+    justify-content: center; background: rgba(12, 18, 32, 0.36);
+    pointer-events: auto;
+  }
+  #screen-clear {
+    justify-content: flex-end;
+    background: linear-gradient(180deg, rgba(12,18,32,0) 45%, rgba(12,18,32,0.52) 100%);
+    padding-bottom: max(28px, env(safe-area-inset-bottom));
+  }
+  #screen-clear .modal-card { padding: 18px 28px; gap: 12px; }
+  #screen-clear .modal-emblem svg { width: 52px; height: 52px; }
+  .title-crest {
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    background: rgba(255, 250, 242, 0.86); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border: 3px solid rgba(255, 255, 255, 0.92); border-radius: 32px;
+    padding: 12px 26px; box-shadow: 0 14px 36px rgba(24, 34, 62, 0.28);
+    pointer-events: auto;
+  }
+  .crest-icons { display: flex; align-items: center; gap: 10px; }
+  .crest-title {
+    font-size: clamp(20px, 3.2vw, 30px); font-weight: 900; letter-spacing: 0.4px;
+    background: linear-gradient(180deg, #e07a22, #b84222);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    line-height: 1.1;
+  }
+  .stage-row {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 14px;
+    pointer-events: auto;
+  }
+  .stage-card {
+    width: 88px; height: 96px; border-radius: 24px;
+    border: 3px solid rgba(255,255,255,0.88);
+    background: rgba(255, 252, 246, 0.90);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 12px 28px rgba(18, 28, 52, 0.34);
+    cursor: pointer; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 6px;
+    transition: transform 0.16s, box-shadow 0.16s;
+  }
+  .stage-card:hover { transform: translateY(-5px) scale(1.05); box-shadow: 0 16px 32px rgba(18, 28, 52, 0.42); }
+  .stage-card:active { transform: scale(0.95); }
+  .stage-card svg { width: 46px; height: 46px; }
+  .stage-num {
+    width: 24px; height: 24px; border-radius: 50%;
+    font-weight: 900; font-size: 13px; color: #fff;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .s1 .stage-num { background: #e86b99; }
+  .s2 .stage-num { background: #3b82c4; }
+  .s3 .stage-num { background: #e05622; }
+  .s4 .stage-num { background: #7b3fc4; }
+
+  .modal-card {
+    background: rgba(255, 252, 245, 0.94); border: 3px solid #fff;
+    border-radius: 32px; padding: 26px 32px; box-shadow: 0 20px 50px rgba(10,16,32,0.45);
+    display: flex; flex-direction: column; align-items: center; gap: 20px;
+  }
+  .modal-emblem svg { width: 72px; height: 72px; }
+  .clear-stars { display: flex; gap: 8px; }
+  .clear-star { width: 38px; height: 38px; opacity: 0.22; filter: grayscale(1); transition: transform 0.3s; }
+  .clear-star.earned { opacity: 1; filter: drop-shadow(0 4px 10px rgba(255,190,20,0.65)); transform: scale(1.1); }
+  .modal-actions { display: flex; gap: 14px; }
+  .big-ico-btn {
+    width: 64px; height: 64px; border-radius: 22px; border: 3px solid rgba(255,255,255,0.9);
+    background: linear-gradient(180deg, #ffd44d, #f09e18); color: #2b1a08;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 8px 20px rgba(20, 26, 44, 0.25); transition: transform 0.14s;
+  }
+  .big-ico-btn.sec { background: linear-gradient(180deg, #e8eef8, #cad6e8); color: #263248; }
+  .big-ico-btn:active { transform: scale(0.92); }
+  .big-ico-btn svg { width: 32px; height: 32px; }
+
+  @media (max-width: 680px) {
+    #hud-boss-bar { top: max(66px, calc(env(safe-area-inset-top) + 56px)); }
+    .boss-track { width: 150px; }
+    .bear-btn { width: 44px; height: 44px; border-radius: 14px; }
+    .bear-btn canvas { width: 36px; height: 36px; }
+    .bear-key { display: none; }
+    #bear-dock { bottom: max(124px, calc(env(safe-area-inset-bottom) + 112px)); gap: 5px; padding: 5px 8px; }
+    #joy-base { width: 96px; height: 96px; }
+    #btn-jump { width: 68px; height: 68px; }
+    #btn-skill { width: 58px; height: 58px; }
+    .stage-card { width: 74px; height: 84px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="game-canvas"></canvas>
+
+<!-- ==================== ICON-ONLY HUD ==================== -->
+<div id="hud-root" class="hidden">
+  <div class="hud-top-left">
+    <div class="hud-avatar"><canvas id="hud-bear-portrait" width="96" height="96"></canvas></div>
+    <div class="hud-pill" id="hud-hearts">
+      <svg class="heart-ico" viewBox="0 0 24 24"><path fill="#ff4d6d" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+      <svg class="heart-ico" viewBox="0 0 24 24"><path fill="#ff4d6d" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+      <svg class="heart-ico" viewBox="0 0 24 24"><path fill="#ff4d6d" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+    </div>
+    <div class="hud-pill star-pill">
+      <svg viewBox="0 0 24 24"><path fill="#ffd23f" stroke="#c27d0e" stroke-width="1.4" d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+      <span id="hud-star-num">0/5</span>
+    </div>
+  </div>
+
+  <div id="hud-boss-bar">
+    <svg width="22" height="22" viewBox="0 0 24 24"><path fill="#ffcf40" d="M3 18h18v2H3v-2zm0-2l2-9 4.5 4L12 5l2.5 6L19 7l2 9H3z"/></svg>
+    <div class="boss-track"><div id="hud-boss-fill"></div></div>
+  </div>
+
+  <div class="hud-top-right">
+    <button id="btn-mute" class="icon-btn" aria-label="Audio">
+      <svg class="ico-sound" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+      <svg class="ico-muted" viewBox="0 0 24 24" fill="currentColor"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>
+    </button>
+    <button id="btn-pause" class="icon-btn" aria-label="Pause">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+    </button>
+  </div>
+
+  <!-- 5 Live Bear Switcher Portraits -->
+  <div id="bear-dock">
+    <button class="bear-btn active" data-bear="pop" aria-label="Pop"><canvas width="96" height="96"></canvas><span class="bear-key">1</span></button>
+    <button class="bear-btn" data-bear="dot" aria-label="Dot"><canvas width="96" height="96"></canvas><span class="bear-key">2</span></button>
+    <button class="bear-btn" data-bear="mochi" aria-label="Mochi"><canvas width="96" height="96"></canvas><span class="bear-key">3</span></button>
+    <button class="bear-btn" data-bear="ink" aria-label="Ink"><canvas width="96" height="96"></canvas><span class="bear-key">4</span></button>
+    <button class="bear-btn" data-bear="bao" aria-label="Bao"><canvas width="96" height="96"></canvas><span class="bear-key">5</span></button>
+  </div>
+
+  <!-- Mobile Virtual Analog Joystick + Jump & Skill Action Buttons -->
+  <div id="joy-base"><div id="joy-knob"></div></div>
+  <div class="action-pad">
+    <button id="btn-skill" class="act-btn" aria-label="Skill">
+      <!-- Pop Smash -->
+      <svg class="skill-ico" data-for="pop" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L9 11h6l-3-9zm0 19l-7-6h4v-3h6v3h4l-7 6z"/></svg>
+      <!-- Dot Bubble -->
+      <svg class="skill-ico" data-for="dot" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="13" cy="10" r="6"/><circle cx="7" cy="17" r="3"/><circle cx="15" cy="8" r="1.2" fill="currentColor"/></svg>
+      <!-- Mochi Cloud-Roll -->
+      <svg class="skill-ico" data-for="mochi" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 4a8 8 0 1 1-7.4 5"/><path d="M4 5v5h5"/></svg>
+      <!-- Ink Spinning Kick -->
+      <svg class="skill-ico" data-for="ink" style="display:none" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L3 14h7l-1 8 12-14h-7l-1-6z"/></svg>
+      <!-- Bao Carrot Turbo Dash -->
+      <svg class="skill-ico" data-for="bao" style="display:none" viewBox="0 0 24 24" fill="currentColor"><path d="M4 17l11-11 3 3-11 11H4v-3zm12-12l2-3 2 2-3 2-1-1zm3 3l3-1-1 3-2-2z"/></svg>
+    </button>
+    <button id="btn-jump" class="act-btn" aria-label="Jump">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4l-7 8h4.5v8h5v-8H19l-7-8z"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- ==================== TITLE SCREEN (4 STAGE ICONS) ==================== -->
+<div id="screen-title" class="overlay">
+  <div class="title-crest">
+    <div class="crest-icons">
+      <svg width="26" height="26" viewBox="0 0 24 24"><path fill="#ffd23f" stroke="#c88212" stroke-width="1.3" d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+      <div class="crest-title">FIVE BEARS SKY QUEST 3D</div>
+      <svg width="26" height="26" viewBox="0 0 24 24"><path fill="#ffd23f" stroke="#c88212" stroke-width="1.3" d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+    </div>
+  </div>
+
+  <div class="stage-row">
+    <!-- World 1: Cloud-Top Blossom Terrace -->
+    <button class="stage-card s1" data-world="1" aria-label="World 1">
+      <svg viewBox="0 0 48 48">
+        <circle cx="24" cy="14" r="6" fill="#ff8fb6"/>
+        <circle cx="15" cy="21" r="6" fill="#ffa3c4"/>
+        <circle cx="33" cy="21" r="6" fill="#ffa3c4"/>
+        <circle cx="18" cy="31" r="6" fill="#ff8fb6"/>
+        <circle cx="30" cy="31" r="6" fill="#ff8fb6"/>
+        <circle cx="24" cy="23" r="5" fill="#ffd24c"/>
+      </svg>
+      <span class="stage-num">1</span>
+    </button>
+    <!-- World 2: Monsoon Lantern Harbor -->
+    <button class="stage-card s2" data-world="2" aria-label="World 2">
+      <svg viewBox="0 0 48 48">
+        <path d="M14 28a9 9 0 0 1 1.5-17.8A11 11 0 0 1 36 14a7 7 0 0 1-1 14H14z" fill="#639cd9"/>
+        <path d="M17 33l-2 7M25 33l-2 7M33 33l-2 7" stroke="#3b82c4" stroke-width="3.2" stroke-linecap="round"/>
+      </svg>
+      <span class="stage-num">2</span>
+    </button>
+    <!-- World 3: Ember Peak Foundry -->
+    <button class="stage-card s3" data-world="3" aria-label="World 3">
+      <svg viewBox="0 0 48 48">
+        <path d="M24 7c5 7 12 12 12 21a12 12 0 1 1-24 0c0-6 4-10 7-14 0 3 2 5 4 5-1-4 0-8 1-12z" fill="#f05a28"/>
+        <path d="M24 21c3 4 5 7 5 11a5 5 0 1 1-10 0c0-4 2-7 5-11z" fill="#ffd447"/>
+      </svg>
+      <span class="stage-num">3</span>
+    </button>
+    <!-- Stage 4: Sky Citadel Boss Arena -->
+    <button class="stage-card s4" data-world="4" aria-label="Boss">
+      <svg viewBox="0 0 48 48">
+        <path d="M8 34l4-18 8 8 4-12 4 12 8-8 4 18H8z" fill="#8b4be0" stroke="#5b24a8" stroke-width="2" stroke-linejoin="round"/>
+        <rect x="8" y="36" width="32" height="5" rx="2.5" fill="#ffcf40"/>
+        <circle cx="24" cy="11" r="3" fill="#ffcf40"/>
+      </svg>
+      <span class="stage-num">4</span>
+    </button>
+  </div>
+</div>
+
+<!-- ==================== PAUSE OVERLAY ==================== -->
+<div id="screen-pause" class="overlay overlay-modal hidden">
+  <div class="modal-card">
+    <div class="modal-emblem">
+      <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="#edf2fb"/><rect x="16" y="14" width="6" height="20" rx="2" fill="#3a4c70"/><rect x="26" y="14" width="6" height="20" rx="2" fill="#3a4c70"/></svg>
+    </div>
+    <div class="modal-actions">
+      <button id="btn-resume" class="big-ico-btn" aria-label="Resume"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
+      <button id="btn-restart-pause" class="big-ico-btn sec" aria-label="Replay"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg></button>
+      <button id="btn-home-pause" class="big-ico-btn sec" aria-label="Home"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg></button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== WORLD CLEAR OVERLAY ==================== -->
+<div id="screen-clear" class="overlay overlay-modal hidden">
+  <div class="modal-card">
+    <div class="modal-emblem">
+      <svg viewBox="0 0 48 48"><path fill="#ffd23f" stroke="#cc8310" stroke-width="2" d="M12 8h24v8c0 6.6-5.4 12-12 12S12 22.6 12 16V8zm-6 2h6v7c-3.5 0-6-2.5-6-6v-1zm36 0h-6v7c3.5 0 6-2.5 6-6v-1zM21 28h6v7h-6v-7zm-6 7h18v5H15v-5z"/></svg>
+    </div>
+    <div id="clear-stars" class="clear-stars">
+      <svg class="clear-star" viewBox="0 0 24 24"><path fill="#ffd23f" stroke="#c27d0e" stroke-width="1.3" d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+      <svg class="clear-star" viewBox="0 0 24 24"><path fill="#ffd23f" stroke="#c27d0e" stroke-width="1.3" d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+      <svg class="clear-star" viewBox="0 0 24 24"><path fill="#ffd23f" stroke="#c27d0e" stroke-width="1.3" d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+      <svg class="clear-star" viewBox="0 0 24 24"><path fill="#ffd23f" stroke="#c27d0e" stroke-width="1.3" d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+      <svg class="clear-star" viewBox="0 0 24 24"><path fill="#ffd23f" stroke="#c27d0e" stroke-width="1.3" d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+    </div>
+    <div class="modal-actions">
+      <button id="btn-next-world" class="big-ico-btn" aria-label="Next"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 12h11l-4-4 1.4-1.4L20 13l-6.6 6.4L12 18l4-4H5v-2z"/></svg></button>
+      <button id="btn-replay-clear" class="big-ico-btn sec" aria-label="Replay"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg></button>
+      <button id="btn-home-clear" class="big-ico-btn sec" aria-label="Home"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg></button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== GAME OVER OVERLAY ==================== -->
+<div id="screen-gameover" class="overlay overlay-modal hidden">
+  <div class="modal-card">
+    <div class="modal-emblem">
+      <svg viewBox="0 0 48 48"><path fill="#ff6b82" d="M24 41l-2.6-2.4C12 30.2 6 24.7 6 17.8 6 12.2 10.4 8 16 8c3.1 0 6.1 1.5 8 3.8C25.9 9.5 28.9 8 32 8c5.6 0 10 4.2 10 9.8 0 6.9-6 12.4-15.4 20.8L24 41z"/><path stroke="#fff" stroke-width="3" stroke-linecap="round" d="M25 14l-4 8 5 4-3 8"/></svg>
+    </div>
+    <div class="modal-actions">
+      <button id="btn-replay-over" class="big-ico-btn" aria-label="Retry"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg></button>
+      <button id="btn-home-over" class="big-ico-btn sec" aria-label="Home"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg></button>
+    </div>
+  </div>
+</div>
+
+<script src="js/engine.js"></script>
+<script src="js/bears.js"></script>
+<script src="js/worlds.js"></script>
+<script src="js/worlds23.js"></script>
+<script src="js/boss.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
