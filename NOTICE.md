@@ -18,3 +18,8 @@ The following six skills are adapted from **[affaan-m/everything-claude-code](ht
 The original MIT License of everything-claude-code applies to the adapted portions. See <https://github.com/affaan-m/everything-claude-code/blob/main/LICENSE>.
 
 The other thirteen skills (`aeo-site-audit`, `comment-mining`, `deep-fact-research`, `editorial-infographic-cards`, `garment-aql-inspection`, `garment-fabric-inventory`, `garment-line-balancing`, `gemini-toolkit`, `product-launch-critic`, `pseudo-r2v-face-lock`, `self-verify`, `video-director-kit`, `zh-id-factory-translate`) are original work released under this repository's [MIT License](LICENSE).
+
+`design-md` is rewritten from the public Google DESIGN.md specification in [google-labs-code/design.md](https://github.com/google-labs-code/design.md) (Apache-2.0). The upstream example files are not included.
+
+`design-md` 依 [google-labs-code/design.md](https://github.com/google-labs-code/design.md) 公開的 DESIGN.md 規格改寫（Apache-2.0）。上游範例檔未收錄。
+

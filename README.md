@@ -1,9 +1,9 @@
 # agent-skills
 
-一組給 AI 助理（Claude、Cursor、Codex 等支援 `SKILL.md` 格式的工具）使用的自訂技能，共 19 個，涵蓋內容創作、市場研究、成衣工廠現場作業與 Gemini 工具使用。每個技能都以繁體中文搭配英文撰寫。
-A collection of custom agent skills (the `SKILL.md` format used by Claude, Cursor, Codex and similar tools), 19 in total, for content creation, market research, garment-factory floor operations, and Gemini tooling. Every skill is written in both Traditional Chinese and English.
+一組給 AI 助理（Claude、Cursor、Codex 等支援 `SKILL.md` 格式的工具）使用的自訂技能，共 22 個，涵蓋內容創作、市場研究、成衣工廠現場作業與 Gemini 工具使用。每個技能都以繁體中文搭配英文撰寫。
+A collection of custom agent skills (the `SKILL.md` format used by Claude, Cursor, Codex and similar tools), 22 in total, for content creation, market research, garment-factory floor operations, and Gemini tooling. Every skill is written in both Traditional Chinese and English.
 
-## 技能清單 / Skills（19）
+## 技能清單 / Skills（22）
 
 | 分類 / Category | 技能 / Skill | 用途 / Purpose |
 |---|---|---|
@@ -16,12 +16,15 @@ A collection of custom agent skills (the `SKILL.md` format used by Claude, Curso
 | 內容創作 Content | [aeo-site-audit](skills/aeo-site-audit/SKILL.md)<br>SEO + AEO 網站健檢<br>SEO + AEO Site Audit | 六面向 SEO 健檢加上 AI 搜尋能見度實測、P0/P1/P2 排序與寫作簡報。<br>Six-area SEO audit plus AI search visibility testing, P0/P1/P2 ranking and writing briefs. |
 | 影像創作 Video | [pseudo-r2v-face-lock](skills/pseudo-r2v-face-lock/SKILL.md)<br>擬 R2V 角色鎖臉生片工作流<br>Pseudo-R2V Face-Lock Character Video Workflow | 用多角度角色設定表，讓 AI 角色影片跨鏡頭保持臉部一致。<br>Keep an AI character's face consistent across video shots. |
 | 影像創作 Video | [video-director-kit](skills/video-director-kit/SKILL.md)<br>短片導演工具包<br>Short-Form Video Director Kit | 短片企劃、分鏡、開頭鉤子、長片挑精華、縮圖與動態標題剪輯清單。<br>Short-form planning, storyboards, hooks, highlight picking, thumbnails and motion-edit lists. |
+| 影像創作 Video | [ai-video-storyboard-first](skills/ai-video-storyboard-first/SKILL.md)<br>AI 影片先做分鏡<br>AI Video Storyboard-First | 消耗影片額度前先做 3×3 分鏡、鎖住連貫性，未經同意不重跑。<br>Plan a 3×3 storyboard before spending video quota, keep shot continuity, and do not rerun without approval. |
 | 研究與驗證 Research | [niche-market-research](skills/niche-market-research/SKILL.md)<br>利基市場／競品研究<br>Niche Market / Competitor Research | 有來源的利基市場／競品研究，產出做或不做的簡報。<br>Sourced niche and competitor research with a go/no-go brief. |
 | 研究與驗證 Research | [idea-validation](skills/idea-validation/SKILL.md)<br>點子驗證：先想清楚再動手<br>Idea Validation: Think It Through Before Building | 新點子的 go／no-go 診斷、現況健檢與 ICE 排名。<br>Go/no-go diagnosis and ICE ranking for new ideas. |
 | 研究與驗證 Research | [deep-fact-research](skills/deep-fact-research/SKILL.md)<br>證據優先研究與情報整理<br>Evidence-First Research and Briefing | 附來源與日期的查證、跨平台提及摘要、X 簡報、訂閱與帳單盤點，只讀不發。<br>Sourced and dated fact-checks, cross-platform mention digests, X briefs, subscription and bill audits; read-only. |
 | 研究與驗證 Research | [product-launch-critic](skills/product-launch-critic/SKILL.md)<br>數位商品企劃與銷售頁評論<br>Digital Product Planning and Sales Page Critique | 從專家流程拆 SOP、產品點子壓力測試、以首次買家角度評論銷售頁，只出草稿。<br>Extract SOPs from expert workflows, stress-test product ideas, critique sales pages as a first-time buyer; drafts only. |
 | 工具 Tools | [gemini-toolkit](skills/gemini-toolkit/SKILL.md)<br>Gemini 工具組<br>Gemini Toolkit | Google／Gemini 系列工具（Vids、Flow、AI Studio、Gemini API CLI）的省錢使用方式。<br>Cost-aware use of the Google/Gemini family and the Gemini API CLI. |
 | 工具 Tools | [self-verify](skills/self-verify/SKILL.md)<br>做完自己先檢查<br>Self-Verify | 回報完成前實際驗收並附證據，搭配專案原則三檔範本（templates/）與省 Token 紅線。<br>Run real checks with evidence before reporting done, with three project principle templates (templates/) and token-saving red lines. |
+| 工具 Tools | [design-md](skills/design-md/SKILL.md)<br>寫出並遵守 DESIGN.md 設計規範<br>Write and Follow a DESIGN.md Design System | 依公開 DESIGN.md 規格寫、檢查並遵守設計 token，讓網站改版風格不跑掉。<br>Write, check and follow DESIGN.md design tokens so a site keeps one visual style across revisions. |
+| 工具 Tools | [skill-router](skills/skill-router/SKILL.md)<br>先查技能總表，再用對的技能<br>Check the Skill Index First | 任務開始先對照技能總表，找出已安裝但不在目前清單裡的合適技能。<br>Check a skill index at the start of a task and use a matching installed skill even if it is not in the current catalog. |
 | 成衣工廠 Garment factory | [garment-line-balancing](skills/garment-line-balancing/SKILL.md)<br>車縫產線平衡與小時產量效率<br>Sewing Line Balancing and Hourly Output & Efficiency | 車縫產線平衡（節拍、瓶頸、平衡率、Pitch 圖、SAM）與小時產量、效率看板（中英對照）。<br>Sewing line balancing (takt, bottleneck, balancing rate, Pitch diagram, SAM) and hourly output / efficiency (bilingual). |
 | 成衣工廠 Garment factory | [garment-aql-inspection](skills/garment-aql-inspection/SKILL.md)<br>AQL 成品抽檢<br>AQL Finished-Goods Inspection | ANSI/ASQ Z1.4 正常一次抽樣 AQL 成品抽檢：樣本數、Ac/Re 與 PASS/FAIL 判定（中英對照）。<br>ANSI/ASQ Z1.4 normal single-sampling AQL inspection: sample size, Ac/Re and PASS/FAIL (bilingual). |
 | 成衣工廠 Garment factory | [garment-fabric-inventory](skills/garment-fabric-inventory/SKILL.md)<br>布捲／輔料盤點與 QR 標籤<br>Fabric Roll & Trims Inventory and QR Labels | 布捲／輔料盤點、碼↔公尺換算與 QR 標籤（中英對照）。<br>Fabric-roll / trims inventory, yards ↔ meters conversion and QR labels (bilingual). |
