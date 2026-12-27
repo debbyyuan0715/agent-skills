@@ -1,0 +1,3013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Five Bears Party</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#f4e6cc;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;touch-action:none;overscroll-behavior:none}
+#wrap{position:relative;width:100%;height:100%;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#ui2d{pointer-events:none;z-index:2}
+
+/* HUD */
+#hud{position:absolute;inset:0;pointer-events:none;z-index:5;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));display:flex;flex-direction:column;justify-content:space-between}
+.hud-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;width:100%}
+.hud-left{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.hud-center{display:flex;align-items:center;justify-content:center;gap:6px;padding-top:4px}
+.hud-right{display:flex;align-items:center;gap:8px}
+
+.pill{display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:999px;background:rgba(255,250,240,.88);border:2px solid rgba(154,102,52,.28);box-shadow:0 4px 12px rgba(74,44,18,.14),inset 0 2px 0 rgba(255,255,255,.8);color:#4a2b13;font-weight:800;font-variant-numeric:tabular-nums;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.pill-score{font-size:clamp(18px,3.2vw,26px);padding:6px 15px}
+.pill-best{font-size:clamp(14px,2.2vw,18px);opacity:.94}
+.pill-combo{background:linear-gradient(135deg,#ff7b47,#ffb830);color:#fff;border-color:rgba(255,255,255,.65);font-size:clamp(15px,2.5vw,21px);text-shadow:0 1px 3px rgba(130,40,0,.4);transform:scale(0);opacity:0;transition:transform .22s cubic-bezier(.34,1.56,.64,1),opacity .18s ease}
+.pill-combo.show{transform:scale(1);opacity:1}
+.pill-combo.pop{animation:comboPop .28s ease}
+@keyframes comboPop{0%{transform:scale(1)}45%{transform:scale(1.24)}100%{transform:scale(1)}}
+
+.heart{width:clamp(26px,4.5vw,34px);height:clamp(26px,4.5vw,34px);filter:drop-shadow(0 2px 4px rgba(90,30,20,.22));transition:transform .28s cubic-bezier(.34,1.56,.64,1),opacity .25s ease}
+.heart.lost{transform:scale(.76);opacity:.3}
+.heart.shake{animation:heartShake .38s ease}
+@keyframes heartShake{0%,100%{transform:scale(.76) rotate(0)}25%{transform:scale(1.12) rotate(-14deg)}55%{transform:scale(.92) rotate(12deg)}80%{transform:scale(.8) rotate(-6deg)}}
+
+.icon-btn{pointer-events:auto;width:48px;height:48px;min-width:48px;min-height:48px;border-radius:50%;border:2.5px solid rgba(154,102,52,.32);background:rgba(255,250,240,.92);color:#5c3518;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 12px rgba(74,44,18,.18),inset 0 2px 0 rgba(255,255,255,.9);transition:transform .12s ease,background .15s ease;outline:none}
+.icon-btn:active{transform:scale(.91)}
+.icon-btn:hover{background:#fffdf8}
+.icon-btn svg{width:24px;height:24px;display:block}
+.hidden{display:none!important}
+
+/* Overlays */
+.overlay{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:space-between;pointer-events:none;padding:max(10px,2.2vh) 18px max(22px,4.5vh)}
+.overlay.modal{background:rgba(46,28,14,.42);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);justify-content:center;pointer-events:auto}
+
+.logo-box{display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;animation:logoFloat 3s ease-in-out infinite}
+@keyframes logoFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.logo-title{font-size:clamp(24px,5.2vw,44px);font-weight:900;letter-spacing:.04em;color:#fff9ec;text-align:center;line-height:1.05;padding:7px 22px;border-radius:24px;background:linear-gradient(180deg,#f59b2d 0%,#df5d2c 100%);border:3.5px solid #fff7e2;box-shadow:0 6px 0 #9f3915,0 12px 24px rgba(72,28,8,.34);text-shadow:0 3px 0 #9f3915}
+.logo-sub{font-size:clamp(12px,2.1vw,16px);font-weight:800;letter-spacing:.22em;color:#6e3a12;background:rgba(255,250,238,.94);padding:2px 14px;border-radius:999px;border:2px solid rgba(223,93,44,.35);box-shadow:0 3px 8px rgba(74,44,18,.16)}
+
+.big-btn{pointer-events:auto;width:clamp(84px,14vw,108px);height:clamp(84px,14vw,108px);border-radius:50%;border:5px solid #fff8e8;background:linear-gradient(180deg,#ff9e2c 0%,#ee5728 100%);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 8px 0 #a93612,0 16px 32px rgba(80,26,8,.38);transition:transform .12s ease;animation:pulseBtn 1.7s ease-in-out infinite;outline:none}
+.big-btn:active{transform:translateY(4px) scale(.94);box-shadow:0 4px 0 #a93612,0 8px 18px rgba(80,26,8,.34)}
+.big-btn svg{width:46%;height:46%;filter:drop-shadow(0 2px 3px rgba(120,30,0,.35))}
+@keyframes pulseBtn{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+
+.card{background:linear-gradient(180deg,#fffbf2 0%,#f7ead2 100%);border:4px solid #e6b877;border-radius:32px;padding:clamp(22px,4vw,32px) clamp(26px,5vw,44px);box-shadow:0 14px 40px rgba(42,20,6,.42),inset 0 3px 0 #fff;display:flex;flex-direction:column;align-items:center;gap:18px;min-width:min(310px,86vw);max-width:92vw}
+.card-row{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap}
+.stars-row{display:flex;align-items:center;gap:10px}
+.star-big{width:clamp(42px,8vw,56px);height:clamp(42px,8vw,56px);transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
+.star-big.lit{filter:drop-shadow(0 4px 10px rgba(245,165,20,.55))}
+.star-big.dim{opacity:.24;filter:grayscale(1)}
+.stat-box{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.78);border:2px solid rgba(186,132,70,.3);border-radius:20px;padding:10px 18px;font-size:clamp(22px,4.2vw,32px);font-weight:900;color:#4a2b13;font-variant-numeric:tabular-nums}
+.stat-box svg{width:28px;height:28px}
+.btn-pair{display:flex;align-items:center;gap:20px}
+.med-btn{pointer-events:auto;width:72px;height:72px;border-radius:50%;border:4px solid #fff8e8;background:linear-gradient(180deg,#4bc286 0%,#2b9460 100%);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 6px 0 #1c6540,0 12px 22px rgba(20,55,34,.32);transition:transform .12s ease;outline:none}
+.med-btn.alt{background:linear-gradient(180deg,#ff9e2c 0%,#e55b26 100%);box-shadow:0 6px 0 #9f3812,0 12px 22px rgba(80,26,8,.32)}
+.med-btn:active{transform:translateY(3px) scale(.94)}
+.med-btn svg{width:34px;height:34px}
+
+/* Ghost hand hint */
+#hint{position:absolute;z-index:6;pointer-events:none;transform:translate(-50%,-50%);transition:opacity .25s ease}
+.hint-ring{position:absolute;left:50%;top:50%;width:66px;height:66px;margin:-33px 0 0 -33px;border-radius:50%;border:4px solid rgba(255,248,220,.92);box-shadow:0 0 18px rgba(255,200,70,.75);opacity:0;transform:scale(.5)}
+#hint.tap .hint-ring{animation:ringBurst .62s ease-out forwards}
+@keyframes ringBurst{0%{opacity:.95;transform:scale(.45)}100%{opacity:0;transform:scale(1.65)}}
+.hint-hand{width:58px;height:58px;filter:drop-shadow(0 5px 10px rgba(45,24,8,.35));transform-origin:35% 15%;transition:transform .12s ease}
+#hint.tap .hint-hand{transform:translateY(8px) scale(.88) rotate(-10deg)}
+
+/* Compact landscape tweaks */
+@media (max-height:460px){
+  .logo-title{padding:6px 18px;font-size:26px}
+  .logo-sub{font-size:13px;padding:2px 12px}
+  .big-btn{width:70px;height:70px}
+  .overlay{padding:12px 16px 14px}
+  .pill-score{font-size:17px;padding:4px 11px}
+  .pill-best{font-size:13px;padding:4px 10px}
+  .heart{width:24px;height:24px}
+  .card{padding:14px 22px;gap:10px}
+  .stat-box{padding:6px 14px;font-size:22px}
+}
+
+#fallback{position:absolute;inset:0;z-index:30;background:#f7ebd6;color:#4a2b13;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
+#fallback.hidden{display:none}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="gl"></canvas>
+  <canvas id="ui2d"></canvas>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="hud-left">
+        <div class="pill pill-score" aria-label="Score">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="#f7a81b"><path d="M12 2.2l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17l-5.9 3.2 1.2-6.5-4.8-4.6 6.6-.9z"/></svg>
+          <span id="scoreVal">0</span>
+        </div>
+        <div class="pill pill-best" aria-label="Best">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="#d9831e"><path d="M5 17h14l1.4-9.2-4.6 3.1L12 4.8l-3.8 6.1-4.6-3.1L5 17zm0 2h14v2H5v-2z"/></svg>
+          <span id="bestVal">0</span>
+        </div>
+        <div class="pill pill-combo" id="comboPill" aria-label="Combo">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="#fff4c2"><path d="M13.5 2.2c.6 3.4-1.7 5.3-1.7 7.6 0 1.4 1 2.4 2.2 2.4 1.6 0 2.5-1.5 2.6-3.2 2.4 1.9 3.9 4.7 3.9 7.6 0 4.2-3.4 7.2-8.2 7.2-4.7 0-8.1-3.1-8.1-7.4 0-3.8 2.4-7.1 5.6-9.8 1.5-1.3 2.9-2.7 3.7-4.4z"/></svg>
+          <span id="comboVal">x2</span>
+        </div>
+      </div>
+
+      <div class="hud-center" id="heartsBox" aria-label="Lives">
+        <svg class="heart" viewBox="0 0 24 24"><path fill="#ec4949" stroke="#fff7ec" stroke-width="1.6" d="M12 20.6l-1.4-1.3C5.4 14.6 2 11.5 2 7.8 2 4.9 4.3 2.7 7.2 2.7c1.7 0 3.4.8 4.8 2.2 1.4-1.4 3.1-2.2 4.8-2.2 2.9 0 5.2 2.2 5.2 5.1 0 3.7-3.4 6.8-8.6 11.5L12 20.6z"/></svg>
+        <svg class="heart" viewBox="0 0 24 24"><path fill="#ec4949" stroke="#fff7ec" stroke-width="1.6" d="M12 20.6l-1.4-1.3C5.4 14.6 2 11.5 2 7.8 2 4.9 4.3 2.7 7.2 2.7c1.7 0 3.4.8 4.8 2.2 1.4-1.4 3.1-2.2 4.8-2.2 2.9 0 5.2 2.2 5.2 5.1 0 3.7-3.4 6.8-8.6 11.5L12 20.6z"/></svg>
+        <svg class="heart" viewBox="0 0 24 24"><path fill="#ec4949" stroke="#fff7ec" stroke-width="1.6" d="M12 20.6l-1.4-1.3C5.4 14.6 2 11.5 2 7.8 2 4.9 4.3 2.7 7.2 2.7c1.7 0 3.4.8 4.8 2.2 1.4-1.4 3.1-2.2 4.8-2.2 2.9 0 5.2 2.2 5.2 5.1 0 3.7-3.4 6.8-8.6 11.5L12 20.6z"/></svg>
+      </div>
+
+      <div class="hud-right">
+        <button id="btnAudio" class="icon-btn" type="button" aria-label="Audio">
+          <svg id="icoSoundOn" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.8-1-3.3-2.5-4v8c1.5-.7 2.5-2.2 2.5-4zM14 3.2v2.1c2.9.9 5 3.5 5 6.7s-2.1 5.8-5 6.7v2.1c4-.9 7-4.5 7-8.8s-3-7.9-7-8.8z"/></svg>
+          <svg id="icoSoundOff" class="hidden" viewBox="0 0 24 24" fill="currentColor"><path d="M16.5 12c0-1.8-1-3.3-2.5-4v2.2l2.4 2.4c.1-.2.1-.4.1-.6zm2.5 0c0 .9-.2 1.8-.5 2.6l1.5 1.5c.6-1.2 1-2.6 1-4.1 0-4.3-3-7.9-7-8.8v2.1c2.9.9 5 3.5 5 6.7zM4.3 3L3 4.3 7.7 9H3v6h4l5 5v-6.7l4.3 4.3c-.7.5-1.4.9-2.3 1.2v2.1c1.4-.3 2.6-.9 3.7-1.8l2 2 1.3-1.3-9-9L4.3 3zM12 4L9.9 6.1 12 8.2V4z"/></svg>
+        </button>
+        <button id="btnPause" class="icon-btn" type="button" aria-label="Pause">
+          <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4.4" height="15" rx="1.6"/><rect x="13.6" y="4.5" width="4.4" height="15" rx="1.6"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ghost Hand First-Move Hint -->
+  <div id="hint" class="hidden">
+    <div class="hint-ring"></div>
+    <svg class="hint-hand" viewBox="0 0 64 64">
+      <path fill="rgba(255,253,245,.94)" stroke="#5c3518" stroke-width="3" stroke-linejoin="round" d="M26 10c0-3 4.8-3 4.8 0v18.5c1.3-1.5 4.2-1.8 5.4.2 1.6-1.4 4.5-1.2 5.4.8 1.6-1 4.4-.4 4.8 2.2l.4 9.5c.2 6.8-4.5 13-12 13h-4.5c-5.4 0-9.6-3.4-11.8-8.2l-5.2-10.2c-1.3-2.5 1.8-5.3 4.3-3.5l5.4 4.3V10z"/>
+    </svg>
+  </div>
+
+  <!-- Start Screen -->
+  <div id="startOverlay" class="overlay">
+    <div class="logo-box">
+      <div class="logo-title">FIVE BEARS PARTY</div>
+      <div class="logo-sub">五熊派對</div>
+    </div>
+    <button id="btnPlay" class="big-btn" type="button" aria-label="Play">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.2v13.6c0 1.1 1.2 1.8 2.1 1.2l10.2-6.8c.8-.5.8-1.9 0-2.4L10.1 4C9.2 3.4 8 4.1 8 5.2z"/></svg>
+    </button>
+  </div>
+
+  <!-- Pause Overlay -->
+  <div id="pauseOverlay" class="overlay modal hidden">
+    <div class="card">
+      <div class="btn-pair">
+        <button id="btnResume" class="med-btn" type="button" aria-label="Resume">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.2v13.6c0 1.1 1.2 1.8 2.1 1.2l10.2-6.8c.8-.5.8-1.9 0-2.4L10.1 4C9.2 3.4 8 4.1 8 5.2z"/></svg>
+        </button>
+        <button id="btnPauseRestart" class="med-btn alt" type="button" aria-label="Restart">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7L20 8.5"/><path d="M20 3.8v4.8h-4.8"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Overlay -->
+  <div id="overOverlay" class="overlay modal hidden">
+    <div class="card">
+      <div class="stars-row" id="overStars">
+        <svg class="star-big dim" viewBox="0 0 24 24"><path fill="#f8b21c" stroke="#fff7e2" stroke-width="1.2" d="M12 2.2l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17l-5.9 3.2 1.2-6.5-4.8-4.6 6.6-.9z"/></svg>
+        <svg class="star-big dim" viewBox="0 0 24 24"><path fill="#f8b21c" stroke="#fff7e2" stroke-width="1.2" d="M12 2.2l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17l-5.9 3.2 1.2-6.5-4.8-4.6 6.6-.9z"/></svg>
+        <svg class="star-big dim" viewBox="0 0 24 24"><path fill="#f8b21c" stroke="#fff7e2" stroke-width="1.2" d="M12 2.2l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17l-5.9 3.2 1.2-6.5-4.8-4.6 6.6-.9z"/></svg>
+      </div>
+      <div class="card-row">
+        <div class="stat-box">
+          <svg viewBox="0 0 24 24" fill="#f7a81b"><path d="M12 2.2l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17l-5.9 3.2 1.2-6.5-4.8-4.6 6.6-.9z"/></svg>
+          <span id="overScore">0</span>
+        </div>
+        <div class="stat-box">
+          <svg viewBox="0 0 24 24" fill="#d9831e"><path d="M5 17h14l1.4-9.2-4.6 3.1L12 4.8l-3.8 6.1-4.6-3.1L5 17zm0 2h14v2H5v-2z"/></svg>
+          <span id="overBest">0</span>
+        </div>
+      </div>
+      <button id="btnReplay" class="big-btn" type="button" aria-label="Replay">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7L20 8.5"/><path d="M20 3.8v4.8h-4.8"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- WebGL 2 Fallback -->
+  <div id="fallback" class="hidden">
+    <svg viewBox="0 0 64 64" width="72" height="72"><circle cx="32" cy="34" r="22" fill="#e0a246"/><circle cx="17" cy="17" r="8" fill="#e0a246"/><circle cx="47" cy="17" r="8" fill="#e0a246"/><ellipse cx="32" cy="40" rx="10" ry="7" fill="#f4e2be"/><ellipse cx="32" cy="36" rx="4.5" ry="3.2" fill="#3a2416"/><circle cx="23" cy="30" r="3" fill="#2c1a10"/><circle cx="41" cy="30" r="3" fill="#2c1a10"/></svg>
+    <div style="font-size:20px;font-weight:800">WebGL 2 Required</div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ============================================================================
+   1. PLAYABLES ADAPTER (YouTube Playables + Standalone Safe)
+   ============================================================================ */
+const PlayablesAdapter = (() => {
+  let hasYT = false;
+  try { hasYT = typeof window !== 'undefined' && !!window.ytgame; } catch (_) {}
+  let firstFrameSent = false;
+  let gameReadySent = false;
+  let memStore = { best: 0, hintSeen: false };
+  const STORAGE_KEY = 'five_bears_party_v1';
+
+  const audioListeners = [];
+  const pauseListeners = [];
+  const resumeListeners = [];
+
+  function init() {
+    if (!hasYT) return;
+    try {
+      if (window.ytgame.system && typeof window.ytgame.system.onAudioEnabledChange === 'function') {
+        window.ytgame.system.onAudioEnabledChange((enabled) => {
+          for (const cb of audioListeners) { try { cb(!!enabled); } catch (_) {} }
+        });
+      }
+    } catch (_) {}
+    try {
+      if (window.ytgame.system && typeof window.ytgame.system.onPause === 'function') {
+        window.ytgame.system.onPause(() => {
+          for (const cb of pauseListeners) { try { cb(); } catch (_) {} }
+        });
+      }
+    } catch (_) {}
+    try {
+      if (window.ytgame.system && typeof window.ytgame.system.onResume === 'function') {
+        window.ytgame.system.onResume(() => {
+          for (const cb of resumeListeners) { try { cb(); } catch (_) {} }
+        });
+      }
+    } catch (_) {}
+  }
+
+  function firstFrameReady() {
+    if (firstFrameSent) return;
+    firstFrameSent = true;
+    try {
+      if (hasYT && window.ytgame.game && typeof window.ytgame.game.firstFrameReady === 'function') {
+        window.ytgame.game.firstFrameReady();
+      }
+    } catch (_) {}
+  }
+
+  function gameReady() {
+    if (gameReadySent) return;
+    gameReadySent = true;
+    try {
+      if (hasYT && window.ytgame.game && typeof window.ytgame.game.gameReady === 'function') {
+        window.ytgame.game.gameReady();
+      }
+    } catch (_) {}
+  }
+
+  function isAudioEnabled() {
+    try {
+      if (hasYT && window.ytgame.system && typeof window.ytgame.system.isAudioEnabled === 'function') {
+        return !!window.ytgame.system.isAudioEnabled();
+      }
+    } catch (_) {}
+    return true;
+  }
+
+  function sendScore(val) {
+    try {
+      if (hasYT && window.ytgame.engagement && typeof window.ytgame.engagement.sendScore === 'function') {
+        window.ytgame.engagement.sendScore({ value: Math.max(0, Math.floor(val)) });
+      }
+    } catch (_) {}
+  }
+
+  function saveData(obj) {
+    memStore = { ...memStore, ...obj };
+    const serialized = JSON.stringify(memStore);
+    try {
+      if (hasYT && window.ytgame.game && typeof window.ytgame.game.saveData === 'function') {
+        const p = window.ytgame.game.saveData(serialized);
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      }
+    } catch (_) {}
+    try { localStorage.setItem(STORAGE_KEY, serialized); } catch (_) {}
+  }
+
+  function loadData(cb) {
+    let loaded = false;
+    const apply = (raw) => {
+      if (!raw) return;
+      try {
+        const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
+        if (parsed && typeof parsed === 'object') {
+          if (typeof parsed.best === 'number' && isFinite(parsed.best)) memStore.best = Math.max(memStore.best, Math.floor(parsed.best));
+          if (typeof parsed.hintSeen === 'boolean') memStore.hintSeen = memStore.hintSeen || parsed.hintSeen;
+        }
+      } catch (_) {}
+    };
+    try { apply(localStorage.getItem(STORAGE_KEY)); } catch (_) {}
+    try {
+      if (hasYT && window.ytgame.game && typeof window.ytgame.game.loadData === 'function') {
+        const res = window.ytgame.game.loadData();
+        if (res && typeof res.then === 'function') {
+          loaded = true;
+          res.then((data) => { apply(data); cb({ ...memStore }); }).catch(() => cb({ ...memStore }));
+        } else {
+          apply(res);
+        }
+      }
+    } catch (_) {}
+    if (!loaded) cb({ ...memStore });
+  }
+
+  init();
+  return {
+    isYT: () => hasYT,
+    firstFrameReady,
+    gameReady,
+    isAudioEnabled,
+    onAudioChange: (cb) => audioListeners.push(cb),
+    onPause: (cb) => pauseListeners.push(cb),
+    onResume: (cb) => resumeListeners.push(cb),
+    sendScore,
+    saveData,
+    loadData
+  };
+})();
+
+/* ============================================================================
+   2. MATH UTILITIES
+   ============================================================================ */
+const PI = Math.PI, TAU = PI * 2;
+const clamp = (v, a, b) => v < a ? a : (v > b ? b : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+function wrapAngle(a) {
+  a = (a + PI) % TAU;
+  if (a < 0) a += TAU;
+  return a - PI;
+}
+function angleDiff(a, b) { return wrapAngle(a - b); }
+
+const M4 = {
+  create: () => new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]),
+  ident(o) { o.fill(0); o[0]=o[5]=o[10]=o[15]=1; return o; },
+  copy(o, a) { o.set(a); return o; },
+  mul(o, a, b) {
+    const a00=a[0],a01=a[1],a02=a[2],a03=a[3], a10=a[4],a11=a[5],a12=a[6],a13=a[7],
+          a20=a[8],a21=a[9],a22=a[10],a23=a[11], a30=a[12],a31=a[13],a32=a[14],a33=a[15];
+    let b0=b[0],b1=b[1],b2=b[2],b3=b[3];
+    o[0]=b0*a00+b1*a10+b2*a20+b3*a30; o[1]=b0*a01+b1*a11+b2*a21+b3*a31;
+    o[2]=b0*a02+b1*a12+b2*a22+b3*a32; o[3]=b0*a03+b1*a13+b2*a23+b3*a33;
+    b0=b[4];b1=b[5];b2=b[6];b3=b[7];
+    o[4]=b0*a00+b1*a10+b2*a20+b3*a30; o[5]=b0*a01+b1*a11+b2*a21+b3*a31;
+    o[6]=b0*a02+b1*a12+b2*a22+b3*a32; o[7]=b0*a03+b1*a13+b2*a23+b3*a33;
+    b0=b[8];b1=b[9];b2=b[10];b3=b[11];
+    o[8]=b0*a00+b1*a10+b2*a20+b3*a30; o[9]=b0*a01+b1*a11+b2*a21+b3*a31;
+    o[10]=b0*a02+b1*a12+b2*a22+b3*a32; o[11]=b0*a03+b1*a13+b2*a23+b3*a33;
+    b0=b[12];b1=b[13];b2=b[14];b3=b[15];
+    o[12]=b0*a00+b1*a10+b2*a20+b3*a30; o[13]=b0*a01+b1*a11+b2*a21+b3*a31;
+    o[14]=b0*a02+b1*a12+b2*a22+b3*a32; o[15]=b0*a03+b1*a13+b2*a23+b3*a33;
+    return o;
+  },
+  translate(o, a, x, y, z) {
+    if (o !== a) o.set(a);
+    o[12] = a[0]*x + a[4]*y + a[8]*z + a[12];
+    o[13] = a[1]*x + a[5]*y + a[9]*z + a[13];
+    o[14] = a[2]*x + a[6]*y + a[10]*z + a[14];
+    o[15] = a[3]*x + a[7]*y + a[11]*z + a[15];
+    return o;
+  },
+  scale(o, a, x, y, z) {
+    o[0]=a[0]*x; o[1]=a[1]*x; o[2]=a[2]*x; o[3]=a[3]*x;
+    o[4]=a[4]*y; o[5]=a[5]*y; o[6]=a[6]*y; o[7]=a[7]*y;
+    o[8]=a[8]*z; o[9]=a[9]*z; o[10]=a[10]*z; o[11]=a[11]*z;
+    if (o !== a) { o[12]=a[12]; o[13]=a[13]; o[14]=a[14]; o[15]=a[15]; }
+    return o;
+  },
+  rotX(o, a, r) {
+    const s=Math.sin(r), c=Math.cos(r);
+    const a10=a[4],a11=a[5],a12=a[6],a13=a[7], a20=a[8],a21=a[9],a22=a[10],a23=a[11];
+    if (o !== a) o.set(a);
+    o[4]=a10*c+a20*s; o[5]=a11*c+a21*s; o[6]=a12*c+a22*s; o[7]=a13*c+a23*s;
+    o[8]=a20*c-a10*s; o[9]=a21*c-a11*s; o[10]=a22*c-a12*s; o[11]=a23*c-a13*s;
+    return o;
+  },
+  rotY(o, a, r) {
+    const s=Math.sin(r), c=Math.cos(r);
+    const a00=a[0],a01=a[1],a02=a[2],a03=a[3], a20=a[8],a21=a[9],a22=a[10],a23=a[11];
+    if (o !== a) o.set(a);
+    o[0]=a00*c-a20*s; o[1]=a01*c-a21*s; o[2]=a02*c-a22*s; o[3]=a03*c-a23*s;
+    o[8]=a00*s+a20*c; o[9]=a01*s+a21*c; o[10]=a02*s+a22*c; o[11]=a03*s+a23*c;
+    return o;
+  },
+  rotZ(o, a, r) {
+    const s=Math.sin(r), c=Math.cos(r);
+    const a00=a[0],a01=a[1],a02=a[2],a03=a[3], a10=a[4],a11=a[5],a12=a[6],a13=a[7];
+    if (o !== a) o.set(a);
+    o[0]=a00*c+a10*s; o[1]=a01*c+a11*s; o[2]=a02*c+a12*s; o[3]=a03*c+a13*s;
+    o[4]=a10*c-a00*s; o[5]=a11*c-a01*s; o[6]=a12*c-a02*s; o[7]=a13*c-a03*s;
+    return o;
+  },
+  persp(o, fovy, aspect, near, far) {
+    const f = 1 / Math.tan(fovy * 0.5), nf = 1 / (near - far);
+    o.fill(0);
+    o[0] = f / aspect; o[5] = f; o[10] = (far + near) * nf; o[11] = -1; o[14] = 2 * far * near * nf;
+    return o;
+  },
+  ortho(o, l, r, b, t, n, f) {
+    const lr = 1/(l-r), bt = 1/(b-t), nf = 1/(n-f);
+    o.fill(0);
+    o[0] = -2*lr; o[5] = -2*bt; o[10] = 2*nf; o[15] = 1;
+    o[12] = (l+r)*lr; o[13] = (t+b)*bt; o[14] = (f+n)*nf;
+    return o;
+  },
+  lookAt(o, ex, ey, ez, cx, cy, cz, ux, uy, uz) {
+    let zx=ex-cx, zy=ey-cy, zz=ez-cz;
+    let l = Math.hypot(zx,zy,zz) || 1; zx/=l; zy/=l; zz/=l;
+    let xx = uy*zz - uz*zy, xy = uz*zx - ux*zz, xz = ux*zy - uy*zx;
+    l = Math.hypot(xx,xy,xz) || 1; xx/=l; xy/=l; xz/=l;
+    const yx = zy*xz - zz*xy, yy = zz*xx - zx*xz, yz = zx*xy - zy*xx;
+    o[0]=xx; o[1]=yx; o[2]=zx; o[3]=0;
+    o[4]=xy; o[5]=yy; o[6]=zy; o[7]=0;
+    o[8]=xz; o[9]=yz; o[10]=zz; o[11]=0;
+    o[12]=-(xx*ex+xy*ey+xz*ez);
+    o[13]=-(yx*ex+yy*ey+yz*ez);
+    o[14]=-(zx*ex+zy*ey+zz*ez);
+    o[15]=1;
+    return o;
+  }
+};
+
+function projectToScreen(x, y, z, vp, cssW, cssH) {
+  const cx = vp[0]*x + vp[4]*y + vp[8]*z + vp[12];
+  const cy = vp[1]*x + vp[5]*y + vp[9]*z + vp[13];
+  const cw = vp[3]*x + vp[7]*y + vp[11]*z + vp[15];
+  if (Math.abs(cw) < 1e-5) return { x: cssW*0.5, y: cssH*0.5, w: 0 };
+  const nx = cx / cw, ny = cy / cw;
+  return { x: (nx * 0.5 + 0.5) * cssW, y: (0.5 - ny * 0.5) * cssH, w: cw };
+}
+
+/* ============================================================================
+   3. PROCEDURAL WEB AUDIO ENGINE
+   ============================================================================ */
+const AudioEngine = (() => {
+  let ctx = null;
+  let master = null;
+  let muted = !PlayablesAdapter.isAudioEnabled();
+  let bgmTimer = null;
+  let bgmStep = 0;
+  let bgmPlaying = false;
+
+  function ensure() {
+    if (ctx) {
+      if (ctx.state === 'suspended' && !muted) ctx.resume().catch(() => {});
+      return ctx;
+    }
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ctx = new AC();
+      master = ctx.createGain();
+      master.gain.value = muted ? 0 : 0.72;
+      master.connect(ctx.destination);
+      if (ctx.state === 'suspended' && !muted) ctx.resume().catch(() => {});
+    } catch (_) { return null; }
+    return ctx;
+  }
+
+  function setMuted(m) {
+    muted = !!m;
+    if (master && ctx) {
+      master.gain.setTargetAtTime(muted ? 0 : 0.72, ctx.currentTime, 0.02);
+    }
+    if (!muted && ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+  }
+
+  function isMuted() { return muted; }
+
+  function noteFreq(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
+
+  function tone(freq, dur, type, vol, slideTo, delay = 0) {
+    if (muted || !ctx) return;
+    const t = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type || 'triangle';
+    osc.frequency.setValueAtTime(freq, t);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g);
+    g.connect(master);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  }
+
+  function noise(dur, vol, hpFreq, lpFreq, delay = 0) {
+    if (muted || !ctx) return;
+    const t = ctx.currentTime + delay;
+    const len = Math.max(64, Math.floor(ctx.sampleRate * dur));
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.35));
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    let node = src;
+    if (hpFreq) {
+      const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hpFreq;
+      node.connect(f); node = f;
+    }
+    if (lpFreq) {
+      const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lpFreq;
+      node.connect(f); node = f;
+    }
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    node.connect(g); g.connect(master);
+    src.start(t);
+  }
+
+  // Upbeat cozy Japanese-party marimba + bass + soft brush loop (128 BPM)
+  const MEL = [72,0,76,79, 84,0,79,76, 74,0,77,81, 79,0,74,0, 72,0,76,79, 86,0,84,81, 79,76,74,76, 72,0,0,0];
+  const BAS = [48,0,0,0, 55,0,0,0, 50,0,0,0, 55,0,50,0, 48,0,0,0, 53,0,0,0, 55,0,50,0, 48,0,55,0];
+
+  function startBgm() {
+    if (bgmPlaying) return;
+    bgmPlaying = true;
+    if (bgmTimer) clearInterval(bgmTimer);
+    bgmTimer = setInterval(() => {
+      if (!bgmPlaying || muted || !ctx || ctx.state !== 'running') return;
+      const s = bgmStep % MEL.length;
+      const m = MEL[s], b = BAS[s];
+      if (m) {
+        tone(noteFreq(m), 0.19, 'triangle', 0.065);
+        tone(noteFreq(m + 12), 0.08, 'sine', 0.018);
+      }
+      if (b) tone(noteFreq(b), 0.28, 'sine', 0.075);
+      if (s % 4 === 2) noise(0.04, 0.028, 3500, 9000); // crisp shaker off-beat
+      if (s % 8 === 0) tone(96, 0.09, 'sine', 0.06, 48); // soft kick
+      bgmStep++;
+    }, 175);
+  }
+
+  function stopBgm() {
+    bgmPlaying = false;
+    if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
+  }
+
+  function playClick() {
+    ensure();
+    tone(620, 0.06, 'triangle', 0.14, 880);
+  }
+
+  function playToss() {
+    ensure();
+    tone(290, 0.14, 'sine', 0.13, 640);
+    noise(0.09, 0.04, 900, 3200);
+  }
+
+  const PENT = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+  function playCatch(combo, isPerfect, isGold) {
+    ensure();
+    const idx = Math.min(combo, PENT.length - 1);
+    const base = 60 + PENT[idx];
+    tone(noteFreq(base), 0.16, 'triangle', 0.18);
+    tone(noteFreq(base + 4), 0.2, 'sine', 0.13, null, 0.045);
+    if (isPerfect || isGold) {
+      tone(noteFreq(base + 12), 0.28, 'sine', 0.14, null, 0.08);
+      tone(noteFreq(base + 16), 0.25, 'triangle', 0.1, null, 0.13);
+    }
+  }
+
+  function playBearFoley(bearId) {
+    ensure();
+    if (bearId === 'bao') {
+      // Iconic crisp loud carrot CRUNCH!
+      noise(0.09, 0.24, 1100, 5200, 0.05);
+      noise(0.07, 0.18, 1800, 6800, 0.12);
+      tone(190, 0.06, 'sawtooth', 0.05, 110, 0.05);
+    } else if (bearId === 'dot') {
+      // Bubbly pops
+      tone(520, 0.07, 'sine', 0.11, 980, 0.05);
+      tone(680, 0.07, 'sine', 0.09, 1250, 0.13);
+    } else if (bearId === 'ink') {
+      // Martial arts air swoosh
+      noise(0.14, 0.14, 400, 2200, 0.04);
+      tone(220, 0.1, 'triangle', 0.08, 120, 0.04);
+    } else if (bearId === 'mochi') {
+      // Soft squishy boing
+      tone(340, 0.14, 'sine', 0.12, 480, 0.09);
+    } else if (bearId === 'pop') {
+      // Warm cozy bass sigh-chord
+      tone(noteFreq(48), 0.22, 'triangle', 0.11, null, 0.04);
+      tone(noteFreq(55), 0.22, 'sine', 0.08, null, 0.06);
+    }
+  }
+
+  function playMiss() {
+    ensure();
+    tone(260, 0.16, 'triangle', 0.16, 130);
+    tone(195, 0.22, 'sine', 0.14, 98, 0.06);
+    noise(0.12, 0.09, 250, 1400, 0.03);
+  }
+
+  function playReverse() {
+    ensure();
+    tone(440, 0.12, 'sine', 0.11, 660);
+    tone(660, 0.14, 'triangle', 0.11, 520, 0.09);
+  }
+
+  function playPartyTime() {
+    ensure();
+    [72, 76, 79, 84, 88].forEach((m, i) => {
+      tone(noteFreq(m), 0.28, 'triangle', 0.16, null, i * 0.055);
+    });
+    noise(0.06, 0.15, 1600, 6500, 0.08);
+    noise(0.06, 0.14, 1800, 7200, 0.19);
+  }
+
+  function playGameOver() {
+    ensure();
+    [67, 64, 62, 60].forEach((m, i) => {
+      tone(noteFreq(m), 0.34, 'triangle', 0.14, null, i * 0.13);
+    });
+  }
+
+  return {
+    unlock: ensure,
+    setMuted,
+    isMuted,
+    startBgm,
+    stopBgm,
+    playClick,
+    playToss,
+    playCatch,
+    playBearFoley,
+    playMiss,
+    playReverse,
+    playPartyTime,
+    playGameOver
+  };
+})();
+
+/* ============================================================================
+   4. WEBGL 2 ENGINE & PROCEDURAL MESH LIBRARY
+   ============================================================================ */
+const glCanvas = document.getElementById('gl');
+const uiCanvas = document.getElementById('ui2d');
+const uiCtx = uiCanvas.getContext('2d');
+
+let gl = null;
+let hasWebGL2 = false;
+try {
+  gl = glCanvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
+  hasWebGL2 = !!gl;
+} catch (_) { hasWebGL2 = false; }
+
+// Procedural Mesh Generators (interleaved pos3, norm3, uv2)
+function createMesh(verts, indices) {
+  const vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  const vbo = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
+  const ibo = gl.createBuffer();
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(indices), gl.STATIC_DRAW);
+  const stride = 32;
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, stride, 0);
+  gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, stride, 12);
+  gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 2, gl.FLOAT, false, stride, 24);
+  gl.bindVertexArray(null);
+  return { vao, count: indices.length };
+}
+
+function genSphere(lat = 18, lon = 24) {
+  const v = [], idx = [];
+  for (let y = 0; y <= lat; y++) {
+    const phi = (y / lat) * PI;
+    const sy = Math.cos(phi), sr = Math.sin(phi);
+    for (let x = 0; x <= lon; x++) {
+      const th = (x / lon) * TAU;
+      const sx = sr * Math.cos(th), sz = sr * Math.sin(th);
+      v.push(sx, sy, sz, sx, sy, sz, x / lon, y / lat);
+    }
+  }
+  const ring = lon + 1;
+  for (let y = 0; y < lat; y++) {
+    for (let x = 0; x < lon; x++) {
+      const a = y * ring + x, b = a + ring;
+      idx.push(a, a + 1, b, a + 1, b + 1, b);
+    }
+  }
+  return createMesh(v, idx);
+}
+
+// Pear/Teddy body mesh (wider bottom, gently narrower top for authentic plush silhouette!)
+function genPear(lat = 20, lon = 24, bottomBulge = 0.22) {
+  const v = [], idx = [];
+  for (let y = 0; y <= lat; y++) {
+    const t = y / lat;
+    const phi = t * PI;
+    const sy = Math.cos(phi);
+    const bulge = 1.0 + bottomBulge * Math.sin(t * PI) * (t - 0.35);
+    const sr = Math.sin(phi) * bulge;
+    for (let x = 0; x <= lon; x++) {
+      const th = (x / lon) * TAU;
+      const px = sr * Math.cos(th), pz = sr * Math.sin(th);
+      let nx = px, ny = sy * 0.92, nz = pz;
+      const nl = Math.hypot(nx, ny, nz) || 1;
+      v.push(px, sy, pz, nx / nl, ny / nl, nz / nl, x / lon, t);
+    }
+  }
+  const ring = lon + 1;
+  for (let y = 0; y < lat; y++) {
+    for (let x = 0; x < lon; x++) {
+      const a = y * ring + x, b = a + ring;
+      idx.push(a, a + 1, b, a + 1, b + 1, b);
+    }
+  }
+  return createMesh(v, idx);
+}
+
+// Rounded Cylinder / Tapered Cylinder (rTop, rBot, height=2 from -1..1)
+function genCylinder(seg = 24, rTop = 1, rBot = 1) {
+  const v = [], idx = [];
+  const slope = (rBot - rTop) / 2;
+  const nyBase = slope, nrBase = 1, nl = Math.hypot(nrBase, nyBase);
+  // Side
+  for (let y = 0; y <= 1; y++) {
+    const py = y ? 1 : -1;
+    const r = y ? rTop : rBot;
+    for (let i = 0; i <= seg; i++) {
+      const th = (i / seg) * TAU;
+      const c = Math.cos(th), s = Math.sin(th);
+      v.push(r * c, py, r * s, (c * nrBase) / nl, nyBase / nl, (s * nrBase) / nl, i / seg, y);
+    }
+  }
+  const ring = seg + 1;
+  for (let i = 0; i < seg; i++) {
+    idx.push(i, i + ring, i + 1, i + 1, i + ring, i + ring + 1);
+  }
+  // Top cap
+  let base = v.length / 8;
+  v.push(0, 1, 0, 0, 1, 0, 0.5, 0.5);
+  for (let i = 0; i <= seg; i++) {
+    const th = (i / seg) * TAU, c = Math.cos(th), s = Math.sin(th);
+    v.push(rTop * c, 1, rTop * s, 0, 1, 0, 0.5 + 0.5 * c, 0.5 + 0.5 * s);
+  }
+  for (let i = 0; i < seg; i++) idx.push(base, base + 1 + i + 1, base + 1 + i);
+  // Bottom cap
+  base = v.length / 8;
+  v.push(0, -1, 0, 0, -1, 0, 0.5, 0.5);
+  for (let i = 0; i <= seg; i++) {
+    const th = (i / seg) * TAU, c = Math.cos(th), s = Math.sin(th);
+    v.push(rBot * c, -1, rBot * s, 0, -1, 0, 0.5 + 0.5 * c, 0.5 + 0.5 * s);
+  }
+  for (let i = 0; i < seg; i++) idx.push(base, base + 1 + i, base + 1 + i + 1);
+  return createMesh(v, idx);
+}
+
+function genBox() {
+  const faces = [
+    [0,0,1,  [-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]],
+    [0,0,-1, [1,-1,-1],[-1,-1,-1],[-1,1,-1],[1,1,-1]],
+    [0,1,0,  [-1,1,1],[1,1,1],[1,1,-1],[-1,1,-1]],
+    [0,-1,0, [-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1]],
+    [1,0,0,  [1,-1,1],[1,-1,-1],[1,1,-1],[1,1,1]],
+    [-1,0,0, [-1,-1,-1],[-1,-1,1],[-1,1,1],[-1,1,-1]]
+  ];
+  const uvs = [[0,0],[1,0],[1,1],[0,1]];
+  const v = [], idx = [];
+  faces.forEach((f, fi) => {
+    const b = fi * 4;
+    for (let i = 0; i < 4; i++) {
+      const p = f[i + 3];
+      v.push(p[0], p[1], p[2], f[0], f[1], f[2], uvs[i][0], uvs[i][1]);
+    }
+    idx.push(b, b+1, b+2, b, b+2, b+3);
+  });
+  return createMesh(v, idx);
+}
+
+function genTorus(R = 1, r = 0.22, maj = 24, min = 12) {
+  const v = [], idx = [];
+  for (let i = 0; i <= maj; i++) {
+    const u = (i / maj) * TAU, cu = Math.cos(u), su = Math.sin(u);
+    for (let j = 0; j <= min; j++) {
+      const w = (j / min) * TAU, cw = Math.cos(w), sw = Math.sin(w);
+      const px = (R + r * cw) * cu, py = r * sw, pz = (R + r * cw) * su;
+      const nx = cw * cu, ny = sw, nz = cw * su;
+      v.push(px, py, pz, nx, ny, nz, i / maj, j / min);
+    }
+  }
+  const ring = min + 1;
+  for (let i = 0; i < maj; i++) {
+    for (let j = 0; j < min; j++) {
+      const a = i * ring + j, b = a + ring;
+      idx.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+  }
+  return createMesh(v, idx);
+}
+
+function genHemisphere(lat = 10, lon = 20) {
+  const v = [], idx = [];
+  for (let y = 0; y <= lat; y++) {
+    const phi = (y / lat) * (PI * 0.5);
+    const sy = Math.cos(phi), sr = Math.sin(phi);
+    for (let x = 0; x <= lon; x++) {
+      const th = (x / lon) * TAU;
+      const sx = sr * Math.cos(th), sz = sr * Math.sin(th);
+      v.push(sx, sy, sz, sx, sy, sz, x / lon, y / lat);
+    }
+  }
+  const ring = lon + 1;
+  for (let y = 0; y < lat; y++) {
+    for (let x = 0; x < lon; x++) {
+      const a = y * ring + x, b = a + ring;
+      idx.push(a, a + 1, b, a + 1, b + 1, b);
+    }
+  }
+  return createMesh(v, idx);
+}
+
+function genStar5() {
+  const v = [], idx = [];
+  const pts = [];
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * TAU - PI * 0.5;
+    const r = i % 2 === 0 ? 1.0 : 0.46;
+    pts.push([Math.cos(a) * r, Math.sin(a) * r]);
+  }
+  // Front & back pyramid faces
+  const addSide = (zPeak, sign) => {
+    const cIdx = v.length / 8;
+    v.push(0, 0, zPeak, 0, 0, sign, 0.5, 0.5);
+    for (let i = 0; i < 10; i++) {
+      const p = pts[i], n = pts[(i + 1) % 10];
+      const b = v.length / 8;
+      // face normal
+      const ux = p[0], uy = p[1], uz = -zPeak;
+      const vx = n[0], vy = n[1], vz = -zPeak;
+      let nx = (uy*vz - uz*vy) * sign, ny = (uz*vx - ux*vz) * sign, nz = (ux*vy - uy*vx) * sign;
+      const l = Math.hypot(nx, ny, nz) || 1; nx/=l; ny/=l; nz/=l;
+      v.push(0, 0, zPeak, nx, ny, nz, 0.5, 0.5);
+      v.push(p[0], p[1], 0, nx, ny, nz, 0.5+p[0]*0.5, 0.5+p[1]*0.5);
+      v.push(n[0], n[1], 0, nx, ny, nz, 0.5+n[0]*0.5, 0.5+n[1]*0.5);
+      if (sign > 0) idx.push(b, b+2, b+1); else idx.push(b, b+1, b+2);
+    }
+  };
+  addSide(0.35, 1);
+  addSide(-0.35, -1);
+  return createMesh(v, idx);
+}
+
+function genTriangleFlag() {
+  const v = [
+    -1, 0, 0, 0, 0, 1, 0, 0,
+     1, 0, 0, 0, 0, 1, 1, 0,
+     0,-2, 0, 0, 0, 1, 0.5, 1,
+    -1, 0, 0, 0, 0,-1, 0, 0,
+     0,-2, 0, 0, 0,-1, 0.5, 1,
+     1, 0, 0, 0, 0,-1, 1, 0
+  ];
+  return createMesh(v, [0,2,1, 3,5,4]);
+}
+
+function genSectorDisc(segments = 14, arc = TAU / 5) {
+  const v = [], idx = [];
+  const half = arc * 0.5;
+  v.push(0, 0, 0, 0, 1, 0, 0.5, 0.5);
+  for (let i = 0; i <= segments; i++) {
+    const a = -half + (i / segments) * arc;
+    const c = Math.cos(a), s = Math.sin(a);
+    v.push(c, 0, s, 0, 1, 0, 0.5 + 0.5 * c, 0.5 + 0.5 * s);
+  }
+  for (let i = 0; i < segments; i++) idx.push(0, 2 + i, 1 + i);
+  return createMesh(v, idx);
+}
+
+/* ============================================================================
+   5. SHADERS & SHADOW PIPELINE (WebGL 2 / GLSL ES 3.00)
+   ============================================================================ */
+let progMain = null, progShadow = null;
+let uMain = {}, uShad = {};
+let shadowFBO = null, shadowTex = null;
+const SHADOW_SIZE = 1024;
+let M = {}; // Meshes
+
+function compileShader(type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+    throw new Error(gl.getShaderInfoLog(s));
+  }
+  return s;
+}
+
+function linkProgram(vsSrc, fsSrc) {
+  const p = gl.createProgram();
+  gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vsSrc));
+  gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fsSrc));
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+    throw new Error(gl.getProgramInfoLog(p));
+  }
+  return p;
+}
+
+function initWebGL() {
+  if (!hasWebGL2) return false;
+
+  const VS_SHADOW = `#version 300 es
+  layout(location=0) in vec3 aPos;
+  uniform mat4 uLightVP;
+  uniform mat4 uModel;
+  void main(){ gl_Position = uLightVP * uModel * vec4(aPos, 1.0); }`;
+
+  const FS_SHADOW = `#version 300 es
+  precision mediump float;
+  void main(){}`;
+
+  const VS_MAIN = `#version 300 es
+  layout(location=0) in vec3 aPos;
+  layout(location=1) in vec3 aNorm;
+  layout(location=2) in vec2 aUV;
+  uniform mat4 uVP;
+  uniform mat4 uModel;
+  uniform mat4 uLightVP;
+  out vec3 vWorldPos;
+  out vec3 vNorm;
+  out vec2 vUV;
+  out vec4 vLightPos;
+  void main(){
+    vec4 wp = uModel * vec4(aPos, 1.0);
+    vWorldPos = wp.xyz;
+    vNorm = normalize(mat3(uModel) * aNorm);
+    vUV = aUV;
+    vLightPos = uLightVP * wp;
+    gl_Position = uVP * wp;
+  }`;
+
+  const FS_MAIN = `#version 300 es
+  precision highp float;
+  in vec3 vWorldPos;
+  in vec3 vNorm;
+  in vec2 vUV;
+  in vec4 vLightPos;
+
+  uniform vec4 uColor;       // rgb + alpha
+  uniform vec4 uMat;         // x:roughness, y:rimStrength, z:emit, w:patternId
+  uniform vec3 uCamPos;
+  uniform vec3 uLightDir;
+  uniform float uMood;       // 0..1 party warmth
+  uniform float uTime;
+  uniform sampler2D uShadowMap;
+  uniform float uNoShadow;
+
+  out vec4 fragColor;
+
+  float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+
+  float calcShadow(vec4 lp, vec3 N, vec3 L){
+    if (uNoShadow > 0.5) return 1.0;
+    vec3 proj = lp.xyz / lp.w * 0.5 + 0.5;
+    if (proj.z > 1.0 || proj.x < 0.0 || proj.x > 1.0 || proj.y < 0.0 || proj.y > 1.0) return 1.0;
+    float bias = max(0.0022 * (1.0 - dot(N, L)), 0.0008);
+    float texel = 1.0 / 1024.0;
+    float sum = 0.0;
+    for (int x = -1; x <= 1; x++) {
+      for (int y = -1; y <= 1; y++) {
+        float d = texture(uShadowMap, proj.xy + vec2(float(x), float(y)) * texel).r;
+        sum += (proj.z - bias > d) ? 0.42 : 1.0;
+      }
+    }
+    return sum / 9.0;
+  }
+
+  void main(){
+    vec3 N = normalize(vNorm);
+    vec3 V = normalize(uCamPos - vWorldPos);
+    vec3 L = normalize(uLightDir);
+    vec3 base = uColor.rgb;
+    float pat = uMat.w;
+
+    // Procedural textures (zero external images!)
+    if (pat > 0.5 && pat < 1.5) {
+      // 1: White polka dots on Dot's red bow tie
+      vec2 g = fract(vUV * vec2(7.0, 4.0)) - 0.5;
+      float d = length(g);
+      float dotMask = smoothstep(0.27, 0.21, d);
+      base = mix(base, vec3(0.99, 0.98, 0.95), dotMask);
+    } else if (pat > 1.5 && pat < 2.5) {
+      // 2: Festive candy-striped turntable rim
+      float s = floor(vUV.x * 20.0);
+      float m = mod(s, 4.0);
+      vec3 c0 = vec3(0.92, 0.30, 0.26);
+      vec3 c1 = vec3(0.99, 0.95, 0.85);
+      vec3 c2 = vec3(0.96, 0.74, 0.22);
+      vec3 c3 = vec3(0.24, 0.70, 0.64);
+      base = m < 0.5 ? c0 : (m < 1.5 ? c1 : (m < 2.5 ? c2 : c3));
+    } else if (pat > 2.5 && pat < 3.5) {
+      // 3: Honey tatami mats + green-brown cloth borders (heri)
+      vec2 p = vWorldPos.xz;
+      float weave = sin(p.x * 58.0) * 0.018 + sin(p.y * 12.0) * 0.012;
+      vec2 cell = fract(p * 0.22);
+      float border = step(cell.x, 0.032) + step(0.968, cell.x) + step(cell.y, 0.025) + step(0.975, cell.y);
+      base = mix(base + weave, vec3(0.26, 0.37, 0.25), clamp(border, 0.0, 1.0));
+    } else if (pat > 3.5 && pat < 4.5) {
+      // 4: Warm sunlit wood planks (engawa / turntable top)
+      float grain = sin(vWorldPos.x * 16.0 + sin(vWorldPos.z * 3.5) * 1.6) * 0.035;
+      float seam = smoothstep(0.94, 0.99, abs(sin(vWorldPos.z * 3.14159)));
+      base = mix(base + grain, base * 0.76, seam * 0.45);
+    } else if (pat > 4.5 && pat < 5.5) {
+      // 5: Shoji white paper sliding door lattice (plain, zero text)
+      vec2 g = fract(vUV * vec2(6.0, 8.0));
+      float bar = step(g.x, 0.07) + step(0.93, g.x) + step(g.y, 0.06) + step(0.94, g.y);
+      vec3 wood = vec3(0.68, 0.48, 0.28);
+      vec3 paper = vec3(0.98, 0.96, 0.90) + vec3(0.03, 0.02, 0.0) * (1.0 - vUV.y);
+      base = mix(paper, wood, clamp(bar, 0.0, 1.0));
+    } else if (pat > 5.5 && pat < 6.5) {
+      // 6: Carrot horizontal organic ridges
+      float r = sin(vUV.y * 48.0) * 0.065;
+      base *= (1.0 + r);
+    } else if (pat > 6.5 && pat < 7.5) {
+      // 7: Soft plush fur micro-velvet sheen
+      float n = hash(floor(vUV * 120.0)) * 0.045 - 0.022;
+      base += n;
+    }
+
+    // Lighting: rich warm daylight sun + balanced hemisphere fill
+    float ndl = dot(N, L);
+    float wrapDiff = clamp(ndl * 0.62 + 0.38, 0.0, 1.0);
+    float sh = calcShadow(vLightPos, N, L);
+    vec3 sunCol = vec3(1.0, 0.93, 0.80) * (0.64 + 0.08 * uMood);
+
+    vec3 skyCol = mix(vec3(0.72, 0.85, 0.96), vec3(1.0, 0.84, 0.64), uMood * 0.45);
+    vec3 gndCol = vec3(0.62, 0.45, 0.28);
+    vec3 hemi = mix(gndCol, skyCol, N.y * 0.5 + 0.5) * 0.34;
+
+    // Warm overhead festive lantern glow near center (boosts with combo mood without bleaching!)
+    vec3 lPos = vec3(0.0, 3.6, 0.0);
+    vec3 toLantern = lPos - vWorldPos;
+    float d2 = dot(toLantern, toLantern) + 4.5;
+    float lAtt = clamp(7.2 / d2, 0.0, 0.85) * (0.10 + 0.36 * uMood);
+    float lN = max(dot(N, normalize(toLantern)), 0.0) * 0.55 + 0.45;
+    vec3 lanternLight = vec3(1.0, 0.68, 0.32) * lAtt * lN;
+
+    // Specular (crisp on glossy eyes/lacquer, soft on plush)
+    vec3 H = normalize(L + V);
+    float rough = clamp(uMat.x, 0.04, 1.0);
+    float shin = mix(96.0, 10.0, rough);
+    float spec = pow(max(dot(N, H), 0.0), shin) * mix(0.78, 0.04, rough) * sh;
+
+    // Plush velvet Fresnel rim (tinted by base so dark bears stay rich charcoal-black!)
+    float fres = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+    vec3 rimTint = mix(base * 1.45 + vec3(0.14), vec3(1.0, 0.92, 0.78), 0.32);
+    vec3 rim = rimTint * fres * uMat.y * 0.52;
+
+    vec3 col = base * (hemi + sunCol * wrapDiff * sh + lanternLight) + vec3(spec) + rim;
+    col += base * uMat.z * 0.72; // Emissive boost
+
+    // Gentle distance aerial warmth toward sunlit garden background
+    float dist = length(uCamPos - vWorldPos);
+    float fog = smoothstep(24.0, 48.0, dist);
+    col = mix(col, vec3(0.90, 0.87, 0.78), fog * 0.42);
+
+    // Rich ACES-like filmic tone-mapping preserving saturation & deep plush darks
+    col = clamp(col, 0.0, 2.5);
+    col = (col * (2.15 * col + 0.06)) / (col * (1.95 * col + 0.58) + 0.045);
+    fragColor = vec4(col, uColor.a);
+  }`;
+
+  progShadow = linkProgram(VS_SHADOW, FS_SHADOW);
+  progMain = linkProgram(VS_MAIN, FS_MAIN);
+
+  uShad = {
+    uLightVP: gl.getUniformLocation(progShadow, 'uLightVP'),
+    uModel: gl.getUniformLocation(progShadow, 'uModel')
+  };
+  uMain = {
+    uVP: gl.getUniformLocation(progMain, 'uVP'),
+    uModel: gl.getUniformLocation(progMain, 'uModel'),
+    uLightVP: gl.getUniformLocation(progMain, 'uLightVP'),
+    uColor: gl.getUniformLocation(progMain, 'uColor'),
+    uMat: gl.getUniformLocation(progMain, 'uMat'),
+    uCamPos: gl.getUniformLocation(progMain, 'uCamPos'),
+    uLightDir: gl.getUniformLocation(progMain, 'uLightDir'),
+    uMood: gl.getUniformLocation(progMain, 'uMood'),
+    uTime: gl.getUniformLocation(progMain, 'uTime'),
+    uShadowMap: gl.getUniformLocation(progMain, 'uShadowMap'),
+    uNoShadow: gl.getUniformLocation(progMain, 'uNoShadow')
+  };
+
+  // Shadow depth FBO
+  shadowTex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, SHADOW_SIZE, SHADOW_SIZE, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+  shadowFBO = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFBO);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shadowTex, 0);
+  gl.drawBuffers([gl.NONE]);
+  gl.readBuffer(gl.NONE);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+  // Build reusable procedural meshes
+  M = {
+    sphere: genSphere(16, 22),
+    pear: genPear(18, 22, 0.24),
+    pearPlump: genPear(18, 22, 0.32),
+    cyl: genCylinder(24, 1, 1),
+    cylHex: genCylinder(6, 1, 1),
+    cone: genCylinder(18, 0.12, 1),
+    carrot: genCylinder(16, 1.0, 0.16),
+    cup: genCylinder(18, 1.0, 0.72),
+    box: genBox(),
+    torus: genTorus(1.0, 0.22, 24, 12),
+    torusThin: genTorus(1.0, 0.09, 28, 10),
+    hemi: genHemisphere(10, 18),
+    star: genStar5(),
+    flag: genTriangleFlag(),
+    sector: genSectorDisc(14, TAU / 5)
+  };
+
+  gl.enable(gl.DEPTH_TEST);
+  gl.enable(gl.CULL_FACE);
+  gl.cullFace(gl.BACK);
+  return true;
+}
+
+/* ============================================================================
+   6. DRAW QUEUE (Supports Shadow Pass + Opaque Pass + Alpha Pass)
+   ============================================================================ */
+const opaqueQueue = [];
+const alphaQueue = [];
+const matPool = [];
+let matPoolIdx = 0;
+
+function allocMat() {
+  if (matPoolIdx >= matPool.length) matPool.push(M4.create());
+  return matPool[matPoolIdx++];
+}
+
+function pushDraw(mesh, mat, r, g, b, a = 1, rough = 0.7, rim = 0.25, emit = 0, pat = 0, castShadow = true, noShadow = false) {
+  const m = allocMat();
+  m.set(mat);
+  const item = { mesh, mat: m, r, g, b, a, rough, rim, emit, pat, castShadow, noShadow };
+  if (a < 0.99) alphaQueue.push(item);
+  else opaqueQueue.push(item);
+}
+
+const tmpM = M4.create();
+function drawPart(parent, mesh, tx, ty, tz, rx, ry, rz, sx, sy, sz, col, rough, rim, emit, pat, castShadow = true, noShadow = false) {
+  M4.copy(tmpM, parent);
+  if (tx || ty || tz) M4.translate(tmpM, tmpM, tx, ty, tz);
+  if (ry) M4.rotY(tmpM, tmpM, ry);
+  if (rx) M4.rotX(tmpM, tmpM, rx);
+  if (rz) M4.rotZ(tmpM, tmpM, rz);
+  if (sx !== 1 || sy !== 1 || sz !== 1) M4.scale(tmpM, tmpM, sx, sy, sz);
+  pushDraw(mesh, tmpM, col[0], col[1], col[2], col[3] ?? 1, rough, rim, emit, pat, castShadow, noShadow);
+}
+
+/* ============================================================================
+   7. FIVE BEARS CANON CONFIGURATION & 3D ARTICULATED RENDERERS
+   ============================================================================ */
+// 5 evenly spaced slots around the turntable (72 deg apart)
+// Angles in XZ where +X = 0, +Z (toward camera) = +PI/2, -Z (back) = -PI/2
+const BEARS = [
+  {
+    id: 'pop',
+    slotAngle: -PI * 0.5,             // Back center (tallest dad!)
+    pos: [0.0, 0, -2.92],
+    yaw: 0.0,
+    plateColor: [0.96, 0.76, 0.28],
+    accentHex: '#e89d28',
+    headHeight: 2.38
+  },
+  {
+    id: 'bao',
+    slotAngle: -PI * 0.5 + TAU / 5,   // Back-right (-18 deg)
+    pos: [3.08, 0, -0.82],
+    yaw: -0.56,
+    plateColor: [0.96, 0.52, 0.18],
+    accentHex: '#ee7522',
+    headHeight: 1.88
+  },
+  {
+    id: 'dot',
+    slotAngle: -PI * 0.5 + 2 * TAU / 5, // Front-right (+54 deg)
+    pos: [2.42, 0, 2.02],
+    yaw: -0.68,
+    plateColor: [0.92, 0.26, 0.34],
+    accentHex: '#df3342',
+    headHeight: 1.56
+  },
+  {
+    id: 'mochi',
+    slotAngle: -PI * 0.5 + 3 * TAU / 5, // Front-left (+126 deg)
+    pos: [-2.42, 0, 2.02],
+    yaw: 0.68,
+    plateColor: [0.36, 0.78, 0.84],
+    accentHex: '#46b2c2',
+    headHeight: 1.46
+  },
+  {
+    id: 'ink',
+    slotAngle: -PI * 0.5 + 4 * TAU / 5, // Back-left (-162 deg)
+    pos: [-3.08, 0, -0.82],
+    yaw: 0.56,
+    plateColor: [0.46, 0.74, 0.36],
+    accentHex: '#5ca944',
+    headHeight: 1.48
+  }
+];
+const BEAR_MAP = {};
+BEARS.forEach((b, i) => { b.index = i; BEAR_MAP[b.id] = b; });
+
+const bearAnim = {
+  pop:   { celeb: 0, oops: 0, blink: 0, nextBlink: 2.1, dance: 0 },
+  bao:   { celeb: 0, oops: 0, blink: 0, nextBlink: 3.4, dance: 0 },
+  dot:   { celeb: 0, oops: 0, blink: 0, nextBlink: 1.7, dance: 0 },
+  mochi: { celeb: 0, oops: 0, blink: 0, nextBlink: 4.0, dance: 0 },
+  ink:   { celeb: 0, oops: 0, blink: 0, nextBlink: 2.8, dance: 0 }
+};
+
+// Palette colors matching canon-reference.jpg (rich plush tones!)
+const C = {
+  goldFur:    [0.84, 0.54, 0.16],
+  goldDark:   [0.56, 0.34, 0.10],
+  cream:      [0.95, 0.85, 0.64],
+  muzzleTan:  [0.86, 0.70, 0.46],
+  whiteFur:   [0.96, 0.94, 0.89],
+  blackFur:   [0.09, 0.085, 0.10],
+  pandaBlack: [0.075, 0.075, 0.09],
+  noseDark:   [0.14, 0.08, 0.05],
+  eyeDark:    [0.06, 0.04, 0.03],
+  eyeWhite:   [0.99, 0.99, 0.98],
+  blushPink:  [0.92, 0.46, 0.48],
+  innerPink:  [0.92, 0.72, 0.70],
+  bowRed:     [0.82, 0.11, 0.13],
+  wandPink:   [0.96, 0.38, 0.64],
+  carrotOrg:  [0.95, 0.39, 0.06],
+  leafGreen:  [0.24, 0.62, 0.20],
+  clothBlue:  [0.44, 0.72, 0.88],
+  clawDark:   [0.18, 0.11, 0.07]
+};
+
+function drawEye(headM, x, y, z, r, blinkVal, heavyLid, furCol, eyePatch) {
+  if (eyePatch) {
+    drawPart(headM, M.sphere, x * 1.02, y - 0.01, z - 0.03, 0, 0, x > 0 ? -0.34 : 0.34, r * 2.15, r * 1.75, r * 0.7, C.pandaBlack, 0.85, 0.24, 0, 7, false);
+  }
+  const sy = Math.max(0.12, 1.0 - blinkVal * 0.92);
+  // Subtle white sclera outer ring
+  drawPart(headM, M.sphere, x, y, z - 0.012, 0, 0, 0, r * 1.18, r * 1.18 * sy, r * 0.65, C.eyeWhite, 0.15, 0.05, 0, 0, false);
+  // Glossy dark iris/pupil
+  drawPart(headM, M.sphere, x, y, z + 0.012, 0, 0, 0, r * 0.92, r * 0.94 * sy, r * 0.72, C.eyeDark, 0.06, 0.08, 0, 0, false);
+  // Crisp white catchlight sparkle
+  if (sy > 0.45) {
+    drawPart(headM, M.sphere, x - r * 0.28, y + r * 0.28, z + r * 0.66, 0, 0, 0, r * 0.28, r * 0.28, r * 0.18, C.eyeWhite, 0.05, 0, 0.45, 0, false);
+  }
+  // Pop's signature heavy drooping upper eyelids
+  if (heavyLid > 0.02) {
+    const tilt = x > 0 ? 0.20 : -0.20;
+    drawPart(headM, M.hemi, x, y + r * (0.28 - 0.22 * heavyLid), z + 0.02, 0.35, 0, tilt, r * 1.38, r * 1.05 * heavyLid, r * 0.95, furCol, 0.82, 0.28, 0, 7, false);
+  }
+}
+
+function drawClaws(pawM, count, y, z, r) {
+  for (let i = 0; i < count; i++) {
+    const cx = (i - (count - 1) * 0.5) * r * 2.1;
+    drawPart(pawM, M.sphere, cx, y, z, 0, 0, 0, r, r * 0.85, r * 1.1, C.clawDark, 0.35, 0.1, 0, 0, false);
+  }
+}
+
+function drawBear(b, t, isTarget, mood) {
+  const st = bearAnim[b.id];
+  const root = M4.create();
+  M4.translate(root, root, b.pos[0], 0, b.pos[2]);
+  M4.rotY(root, root, b.yaw);
+
+  // Soft contact shadow disc under bear
+  const shRad = b.id === 'pop' ? 0.92 : (b.id === 'bao' ? 0.76 : 0.62);
+  drawPart(root, M.cyl, 0, 0.012, 0, 0, 0, 0, shRad, 0.008, shRad, [0.22, 0.14, 0.08, 0.32], 1, 0, 0, 0, false, true);
+
+  // Bao's signature light-blue cloth!
+  if (b.id === 'bao') {
+    drawPart(root, M.box, 0, 0.024, 0.06, 0, 0.12, 0, 0.92, 0.022, 0.78, C.clothBlue, 0.88, 0.18, 0, 7, false);
+  }
+
+  // Compute animation offsets
+  const celeb = st.celeb;
+  const oops = st.oops;
+  const dance = st.dance;
+  const excited = isTarget && state.mode === 'playing' ? 1 : 0;
+
+  let hopY = 0, swayZ = 0, spinY = 0, squash = 1, armRaiseL = 0, armRaiseR = 0, headTilt = 0, headNod = 0;
+  const phase = b.index * 1.3;
+
+  // Idle cozy bob
+  const idleBob = Math.sin(t * 2.6 + phase) * 0.025;
+  swayZ = Math.sin(t * 1.8 + phase) * 0.04;
+
+  if (excited) {
+    const exBeat = Math.abs(Math.sin(t * 7.2));
+    hopY += exBeat * 0.16;
+    squash = 1 + exBeat * 0.06;
+    armRaiseR = 0.85 + Math.sin(t * 14.0) * 0.25;
+    headTilt = Math.sin(t * 7.2) * 0.12;
+  }
+
+  if (celeb > 0) {
+    const p = 1 - celeb; // 0 -> 1
+    if (b.id === 'pop') {
+      hopY += Math.sin(p * PI) * 0.28;
+      swayZ += Math.sin(p * TAU * 2) * 0.16;
+      armRaiseL = 0.9 * Math.sin(p * PI);
+      armRaiseR = 0.9 * Math.sin(p * PI);
+    } else if (b.id === 'dot') {
+      hopY += Math.sin(p * PI) * 0.42;
+      spinY += p * TAU;
+      armRaiseR = 1.1 * Math.sin(p * PI);
+      armRaiseL = 0.7 * Math.sin(p * PI);
+    } else if (b.id === 'mochi') {
+      // Delayed happy wiggle then adorable soft plop!
+      if (p < 0.18) { headTilt = 0.16; }
+      else if (p < 0.72) {
+        const w = (p - 0.18) / 0.54;
+        hopY += Math.sin(w * PI) * 0.34;
+        swayZ += Math.sin(w * TAU * 3) * 0.22;
+        armRaiseL = armRaiseR = 0.95;
+      } else {
+        const plop = (p - 0.72) / 0.28;
+        squash = 1 - Math.sin(plop * PI) * 0.22;
+      }
+    } else if (b.id === 'ink') {
+      // Kung-fu spin & martial-arts chop!
+      hopY += Math.sin(p * PI) * 0.36;
+      spinY += Math.sin(p * PI) * 0.85;
+      armRaiseR = 1.25 * Math.sin(p * PI);
+      armRaiseL = -0.35 * Math.sin(p * PI);
+    } else if (b.id === 'bao') {
+      // Big crunchy carrot munch!
+      hopY += Math.sin(p * PI) * 0.18;
+      headNod = Math.sin(p * TAU * 3) * 0.22;
+      squash = 1 + Math.sin(p * TAU * 2) * 0.06;
+    }
+  }
+
+  if (dance > 0) {
+    const db = Math.abs(Math.sin(t * 10.5 + phase));
+    hopY += db * 0.26 * dance;
+    swayZ += Math.sin(t * 10.5 + phase) * 0.18 * dance;
+    armRaiseL = Math.max(armRaiseL, (0.7 + 0.4 * Math.sin(t * 10.5 + phase)) * dance);
+    armRaiseR = Math.max(armRaiseR, (0.7 - 0.4 * Math.sin(t * 10.5 + phase)) * dance);
+  }
+
+  if (oops > 0) {
+    const op = Math.sin(oops * PI);
+    headTilt += op * 0.28 * (b.index % 2 ? 1 : -1);
+    swayZ += Math.sin(oops * TAU * 2) * 0.1 * op;
+    squash = 1 - op * 0.08;
+  }
+
+  // Subtle idle personality flourishes
+  if (celeb <= 0 && !excited && dance <= 0) {
+    if (b.id === 'pop') {
+      const wipe = Math.max(0, Math.sin(t * 0.75) - 0.78) * 4.5;
+      armRaiseR += wipe * 0.65;
+    } else if (b.id === 'dot') {
+      armRaiseR += 0.32 + Math.sin(t * 3.4) * 0.16;
+    } else if (b.id === 'ink') {
+      swayZ = Math.sin(t * 2.4) * 0.07;
+    } else if (b.id === 'bao') {
+      headNod += Math.max(0, Math.sin(t * 3.2)) * 0.07;
+    }
+  }
+
+  const bodyRoot = M4.create();
+  M4.copy(bodyRoot, root);
+  M4.translate(bodyRoot, bodyRoot, 0, hopY + idleBob, 0);
+  if (spinY) M4.rotY(bodyRoot, bodyRoot, spinY);
+  if (swayZ) M4.rotZ(bodyRoot, bodyRoot, swayZ);
+  const invSq = 1 / Math.sqrt(squash);
+  M4.scale(bodyRoot, bodyRoot, invSq, squash, invSq);
+
+  const blink = st.blink;
+  const furRough = 0.88;
+  const furRim = 0.38;
+
+  if (b.id === 'pop') {
+    // === POP (波普): LARGE STOCKY GOLDEN-YELLOW DAD BEAR ===
+    // Sturdy legs & feet
+    for (const s of [-1, 1]) {
+      const legM = M4.create(); M4.copy(legM, bodyRoot);
+      M4.translate(legM, legM, s * 0.34, 0.28, 0.03);
+      drawPart(legM, M.cyl, 0, 0, 0, 0, 0, 0, 0.24, 0.28, 0.26, C.goldFur, furRough, furRim, 0, 7);
+      drawPart(legM, M.sphere, 0, -0.18, 0.10, 0, 0, 0, 0.25, 0.14, 0.30, C.goldFur, furRough, furRim, 0, 7);
+      drawClaws(legM, 3, -0.22, 0.36, 0.042);
+    }
+    // Broad pear torso flowing seamlessly into shoulders
+    drawPart(bodyRoot, M.pearPlump, 0, 1.02, 0, 0, 0, 0, 0.78, 0.84, 0.66, C.goldFur, furRough, furRim, 0, 7);
+    // Big soft cream oval belly patch
+    drawPart(bodyRoot, M.sphere, 0, 0.92, 0.44, -0.06, 0, 0, 0.50, 0.56, 0.30, C.cream, 0.90, 0.22, 0, 7, false);
+
+    // Arms (sturdy dad-bear arms visible at sides!)
+    for (const s of [-1, 1]) {
+      const armM = M4.create(); M4.copy(armM, bodyRoot);
+      const raise = s < 0 ? armRaiseL : armRaiseR;
+      M4.translate(armM, armM, s * 0.74, 1.36, 0.12);
+      M4.rotZ(armM, armM, s * (-0.30 + raise * 1.15));
+      M4.rotX(armM, armM, -0.10 - raise * 0.42);
+      drawPart(armM, M.sphere, 0, -0.34, 0, 0, 0, 0, 0.23, 0.46, 0.23, C.goldFur, furRough, furRim, 0, 7);
+      drawPart(armM, M.sphere, 0, -0.70, 0.05, 0, 0, 0, 0.19, 0.16, 0.19, C.goldDark, 0.78, 0.18, 0, 7, false);
+    }
+
+    // Head (thick bear neck transition!)
+    const headM = M4.create(); M4.copy(headM, bodyRoot);
+    M4.translate(headM, headM, 0, 1.90, 0.06);
+    M4.rotZ(headM, headM, headTilt);
+    M4.rotX(headM, headM, headNod);
+    drawPart(headM, M.pear, 0, 0, 0, 0, 0, 0, 0.56, 0.54, 0.52, C.goldFur, furRough, furRim, 0, 7);
+
+    // Small rounded ears
+    for (const s of [-1, 1]) {
+      drawPart(headM, M.sphere, s * 0.42, 0.44, -0.04, 0, 0, 0, 0.16, 0.16, 0.12, C.goldFur, furRough, furRim, 0, 7);
+      drawPart(headM, M.sphere, s * 0.42, 0.43, 0.04, 0, 0, 0, 0.095, 0.095, 0.06, C.goldDark, 0.86, 0.15, 0, 7, false);
+    }
+    // Cream muzzle + brown nose + mild smile
+    drawPart(headM, M.sphere, 0, -0.10, 0.41, 0, 0, 0, 0.25, 0.21, 0.20, C.cream, 0.88, 0.2, 0, 7, false);
+    drawPart(headM, M.sphere, 0, -0.01, 0.58, 0, 0, 0, 0.115, 0.082, 0.075, C.noseDark, 0.28, 0.15, 0, 0, false);
+    drawPart(headM, M.torus, 0, -0.15, 0.53, 0.25, 0, 0, 0.10, 0.05, 0.05, C.noseDark, 0.6, 0, 0, 0, false);
+
+    // Heavy tired eyelids (lift happily when celebrating or excited!)
+    const lidAmt = clamp(0.86 - celeb * 0.72 - excited * 0.45 - dance * 0.6, 0.1, 0.92);
+    drawEye(headM, -0.17, 0.13, 0.46, 0.072, blink, lidAmt, C.goldFur, false);
+    drawEye(headM,  0.17, 0.13, 0.46, 0.072, blink, lidAmt, C.goldFur, false);
+    // Gentle furrowed worried brows
+    for (const s of [-1, 1]) {
+      drawPart(headM, M.sphere, s * 0.19, 0.25, 0.45, 0, 0, s * (0.28 - celeb * 0.4), 0.11, 0.036, 0.045, C.goldDark, 0.85, 0.15, 0, 7, false);
+    }
+
+  } else if (b.id === 'dot') {
+    // === DOT (點點): SMALL GOLDEN CUB + RED POLKA-DOT BOW TIE + PINK BUBBLE WAND ===
+    for (const s of [-1, 1]) {
+      const legM = M4.create(); M4.copy(legM, bodyRoot);
+      M4.translate(legM, legM, s * 0.20, 0.18, 0.02);
+      drawPart(legM, M.cyl, 0, 0, 0, 0, 0, 0, 0.15, 0.18, 0.16, C.goldFur, furRough, furRim, 0, 7);
+      drawPart(legM, M.sphere, 0, -0.12, 0.06, 0, 0, 0, 0.16, 0.09, 0.19, C.goldFur, furRough, furRim, 0, 7);
+      drawClaws(legM, 3, -0.14, 0.22, 0.028);
+    }
+    // Plump cub body + cream belly
+    drawPart(bodyRoot, M.pearPlump, 0, 0.62, 0, 0, 0, 0, 0.46, 0.48, 0.42, C.goldFur, furRough, furRim, 0, 7);
+    drawPart(bodyRoot, M.sphere, 0, 0.58, 0.27, 0, 0, 0, 0.30, 0.33, 0.20, C.cream, 0.9, 0.2, 0, 7, false);
+
+    // ICONIC RED BOW TIE WITH WHITE POLKA DOTS at the neck! (pattern 1)
+    const bowM = M4.create(); M4.copy(bowM, bodyRoot);
+    M4.translate(bowM, bowM, 0, 0.98, 0.36);
+    drawPart(bowM, M.cone, -0.17, 0, 0, 0, 0, -PI * 0.5, 0.15, 0.19, 0.08, C.bowRed, 0.62, 0.22, 0, 1);
+    drawPart(bowM, M.cone,  0.17, 0, 0, 0, 0,  PI * 0.5, 0.15, 0.19, 0.08, C.bowRed, 0.62, 0.22, 0, 1);
+    drawPart(bowM, M.sphere, 0, 0, 0.02, 0, 0, 0, 0.085, 0.085, 0.075, C.bowRed, 0.58, 0.22, 0, 1);
+
+    // Left arm
+    const armL = M4.create(); M4.copy(armL, bodyRoot);
+    M4.translate(armL, armL, -0.42, 0.84, 0.05);
+    M4.rotZ(armL, armL, 0.45 - armRaiseL * 1.1);
+    drawPart(armL, M.sphere, 0, -0.22, 0, 0, 0, 0, 0.13, 0.26, 0.14, C.goldFur, furRough, furRim, 0, 7);
+
+    // Right arm holding PINK BUBBLE WAND!
+    const armR = M4.create(); M4.copy(armR, bodyRoot);
+    M4.translate(armR, armR, 0.40, 0.84, 0.14);
+    M4.rotZ(armR, armR, -0.35 + armRaiseR * 0.85);
+    M4.rotX(armR, armR, -0.55 - armRaiseR * 0.35);
+    drawPart(armR, M.sphere, 0, -0.20, 0, 0, 0, 0, 0.13, 0.25, 0.14, C.goldFur, furRough, furRim, 0, 7);
+    // Pink plastic bubble wand (stick + round torus loop)
+    const wandM = M4.create(); M4.copy(wandM, armR);
+    M4.translate(wandM, wandM, 0.02, -0.36, 0.10);
+    M4.rotX(wandM, wandM, 0.9);
+    drawPart(wandM, M.cyl, 0, 0.18, 0, 0, 0, 0, 0.025, 0.22, 0.025, C.wandPink, 0.22, 0.25, 0.08, 0);
+    drawPart(wandM, M.torus, 0, 0.48, 0, PI * 0.5, 0, 0, 0.125, 0.125, 0.125, C.wandPink, 0.2, 0.3, 0.12, 0);
+
+    // Big cute round cub head
+    const headM = M4.create(); M4.copy(headM, bodyRoot);
+    M4.translate(headM, headM, 0, 1.38, 0.04);
+    M4.rotZ(headM, headM, headTilt);
+    M4.rotX(headM, headM, headNod);
+    drawPart(headM, M.sphere, 0, 0, 0, 0, 0, 0, 0.47, 0.43, 0.44, C.goldFur, furRough, furRim, 0, 7);
+    for (const s of [-1, 1]) {
+      drawPart(headM, M.sphere, s * 0.35, 0.34, -0.02, 0, 0, 0, 0.14, 0.14, 0.10, C.goldFur, furRough, furRim, 0, 7);
+      drawPart(headM, M.sphere, s * 0.35, 0.33, 0.04, 0, 0, 0, 0.08, 0.08, 0.05, C.goldDark, 0.85, 0.15, 0, 7, false);
+      // Bright rosy pink cheek blushes
+      drawPart(headM, M.sphere, s * 0.28, -0.06, 0.34, 0, 0, 0, 0.115, 0.08, 0.05, C.blushPink, 0.9, 0.1, 0, 0, false);
+    }
+    // Cream muzzle + cute nose + tiny 'o' bubble mouth
+    drawPart(headM, M.sphere, 0, -0.10, 0.36, 0, 0, 0, 0.18, 0.14, 0.14, C.cream, 0.88, 0.18, 0, 7, false);
+    drawPart(headM, M.sphere, 0, -0.04, 0.48, 0, 0, 0, 0.072, 0.052, 0.05, C.noseDark, 0.25, 0.15, 0, 0, false);
+    drawPart(headM, M.sphere, 0, -0.14, 0.46, 0, 0, 0, 0.036, 0.044, 0.03, C.noseDark, 0.4, 0, 0, 0, false);
+    // Big glossy dark-brown eyes
+    drawEye(headM, -0.16, 0.07, 0.39, 0.082, blink, 0, C.goldFur, false);
+    drawEye(headM,  0.16, 0.07, 0.39, 0.082, blink, 0, C.goldFur, false);
+
+  } else if (b.id === 'mochi') {
+    // === MOCHI (麻糬): SMALL PLUMP SNOW-WHITE CUB ===
+    for (const s of [-1, 1]) {
+      const legM = M4.create(); M4.copy(legM, bodyRoot);
+      M4.translate(legM, legM, s * 0.19, 0.17, 0.02);
+      drawPart(legM, M.cyl, 0, 0, 0, 0, 0, 0, 0.145, 0.17, 0.15, C.whiteFur, furRough, furRim, 0, 7);
+      drawPart(legM, M.sphere, 0, -0.11, 0.05, 0, 0, 0, 0.15, 0.085, 0.18, C.whiteFur, furRough, furRim, 0, 7);
+    }
+    // Plump soft white torso (no clothing)
+    drawPart(bodyRoot, M.pearPlump, 0, 0.58, 0, 0, 0, 0, 0.44, 0.44, 0.41, C.whiteFur, furRough, 0.28, 0, 7);
+
+    for (const s of [-1, 1]) {
+      const armM = M4.create(); M4.copy(armM, bodyRoot);
+      const raise = s < 0 ? armRaiseL : armRaiseR;
+      M4.translate(armM, armM, s * 0.40, 0.78, 0.05);
+      M4.rotZ(armM, armM, s * (-0.36 + raise * 1.1));
+      M4.rotX(armM, armM, -raise * 0.35);
+      drawPart(armM, M.sphere, 0, -0.21, 0, 0, 0, 0, 0.125, 0.24, 0.13, C.whiteFur, furRough, 0.28, 0, 7);
+    }
+
+    // Chubby round white head
+    const headM = M4.create(); M4.copy(headM, bodyRoot);
+    M4.translate(headM, headM, 0, 1.28, 0.04);
+    M4.rotZ(headM, headM, headTilt);
+    M4.rotX(headM, headM, headNod);
+    drawPart(headM, M.sphere, 0, 0, 0, 0, 0, 0, 0.46, 0.41, 0.43, C.whiteFur, furRough, 0.28, 0, 7);
+    // Tiny rounded ears with cream-pink inner ears
+    for (const s of [-1, 1]) {
+      drawPart(headM, M.sphere, s * 0.34, 0.33, -0.02, 0, 0, 0, 0.125, 0.125, 0.09, C.whiteFur, furRough, 0.28, 0, 7);
+      drawPart(headM, M.sphere, s * 0.34, 0.32, 0.035, 0, 0, 0, 0.072, 0.072, 0.045, C.innerPink, 0.88, 0.1, 0, 0, false);
+      // Soft pink cheek blushes
+      drawPart(headM, M.sphere, s * 0.26, -0.08, 0.34, 0, 0, 0, 0.105, 0.072, 0.045, C.blushPink, 0.9, 0.1, 0, 0, false);
+    }
+    // Tiny brown-black nose + gentle smile + tiny black eyes
+    drawPart(headM, M.sphere, 0, -0.06, 0.43, 0, 0, 0, 0.056, 0.042, 0.045, C.noseDark, 0.22, 0.15, 0, 0, false);
+    drawPart(headM, M.torus, 0, -0.14, 0.40, 0.2, 0, 0, 0.068, 0.036, 0.035, C.noseDark, 0.5, 0, 0, 0, false);
+    drawEye(headM, -0.145, 0.03, 0.39, 0.064, blink, 0, C.whiteFur, false);
+    drawEye(headM,  0.145, 0.03, 0.39, 0.064, blink, 0, C.whiteFur, false);
+
+  } else if (b.id === 'ink') {
+    // === INK (墨墨): SMALL BLACK CUB + TAN MUZZLE + WIDE HORSE STANCE ===
+    // Wide martial-arts horse stance legs!
+    for (const s of [-1, 1]) {
+      const legM = M4.create(); M4.copy(legM, bodyRoot);
+      M4.translate(legM, legM, s * 0.32, 0.22, 0.03);
+      M4.rotZ(legM, legM, s * 0.32);
+      drawPart(legM, M.cyl, 0, 0, 0, 0, 0, 0, 0.145, 0.21, 0.15, C.blackFur, furRough, 0.52, 0, 7);
+      drawPart(legM, M.sphere, s * 0.06, -0.16, 0.07, 0, 0, -s * 0.32, 0.17, 0.09, 0.20, C.blackFur, furRough, 0.52, 0, 7);
+    }
+    // Solid black cub torso (NO chest mark, NO clothes!)
+    drawPart(bodyRoot, M.pearPlump, 0, 0.62, 0, 0, 0, 0, 0.44, 0.43, 0.40, C.blackFur, furRough, 0.54, 0, 7);
+
+    // Martial-arts poised arms (wide guard / chop matching canon-reference!)
+    for (const s of [-1, 1]) {
+      const armM = M4.create(); M4.copy(armM, bodyRoot);
+      const raise = s < 0 ? armRaiseL : armRaiseR;
+      const kungFu = Math.sin(t * 2.8 + s) * 0.12;
+      M4.translate(armM, armM, s * 0.42, 0.80, 0.10);
+      M4.rotZ(armM, armM, s * (-1.18 + raise * 0.7 + kungFu));
+      M4.rotX(armM, armM, -0.30 - raise * 0.4);
+      drawPart(armM, M.sphere, 0, -0.22, 0, 0, 0, 0, 0.135, 0.26, 0.135, C.blackFur, furRough, 0.56, 0, 7);
+      // Tiny tan paw pad visible on palm
+      drawPart(armM, M.sphere, 0, -0.39, 0.08, 0, 0, 0, 0.072, 0.068, 0.042, C.muzzleTan, 0.85, 0.15, 0, 0, false);
+    }
+
+    // Round black head with distinct TAN/CREAM MUZZLE!
+    const headM = M4.create(); M4.copy(headM, bodyRoot);
+    M4.translate(headM, headM, 0, 1.30, 0.04);
+    M4.rotZ(headM, headM, headTilt);
+    M4.rotX(headM, headM, headNod);
+    drawPart(headM, M.sphere, 0, 0, 0, 0, 0, 0, 0.46, 0.42, 0.43, C.blackFur, furRough, 0.54, 0, 7);
+    for (const s of [-1, 1]) {
+      drawPart(headM, M.sphere, s * 0.35, 0.34, -0.02, 0, 0, 0, 0.13, 0.13, 0.095, C.blackFur, furRough, 0.54, 0, 7);
+    }
+    // Signature tan/cream muzzle around nose and mouth
+    drawPart(headM, M.sphere, 0, -0.10, 0.37, 0, 0, 0, 0.195, 0.155, 0.15, C.muzzleTan, 0.86, 0.22, 0, 7, false);
+    drawPart(headM, M.sphere, 0, -0.03, 0.50, 0, 0, 0, 0.072, 0.052, 0.048, C.noseDark, 0.24, 0.18, 0, 0, false);
+    drawPart(headM, M.torus, 0, -0.14, 0.47, 0.2, 0, 0, 0.07, 0.034, 0.035, C.noseDark, 0.5, 0, 0, 0, false);
+    // Expressive dark eyes with crisp white rim + slightly determined brows
+    drawEye(headM, -0.155, 0.06, 0.39, 0.074, blink, 0, C.blackFur, false);
+    drawEye(headM,  0.155, 0.06, 0.39, 0.074, blink, 0, C.blackFur, false);
+    for (const s of [-1, 1]) {
+      drawPart(headM, M.sphere, s * 0.16, 0.175, 0.39, 0, 0, -s * 0.24, 0.09, 0.028, 0.035, [0.34, 0.28, 0.24], 0.8, 0.2, 0, 0, false);
+    }
+
+  } else if (b.id === 'bao') {
+    // === BAO (包): MEDIUM PANDA + BIG ORANGE CARROT + LIGHT-BLUE CLOTH ===
+    // Black stubby legs
+    for (const s of [-1, 1]) {
+      const legM = M4.create(); M4.copy(legM, bodyRoot);
+      M4.translate(legM, legM, s * 0.28, 0.23, 0.04);
+      drawPart(legM, M.cyl, 0, 0, 0, 0, 0, 0, 0.195, 0.22, 0.20, C.pandaBlack, furRough, 0.48, 0, 7);
+      drawPart(legM, M.sphere, 0, -0.14, 0.08, 0, 0, 0, 0.21, 0.11, 0.24, C.pandaBlack, furRough, 0.48, 0, 7);
+    }
+    // Plump white panda belly + lush charcoal-black shoulder/upper-chest saddle!
+    drawPart(bodyRoot, M.pearPlump, 0, 0.78, 0, 0, 0, 0, 0.62, 0.62, 0.56, C.whiteFur, furRough, 0.28, 0, 7);
+    drawPart(bodyRoot, M.sphere, 0, 1.12, -0.02, 0, 0, 0, 0.58, 0.24, 0.52, C.pandaBlack, furRough, 0.45, 0, 7);
+
+    // Black arms hugging the BIG ORANGE CARROT in front!
+    const munch = Math.sin(t * 6.0) * 0.04 + (celeb > 0 ? Math.sin((1 - celeb) * TAU * 3) * 0.1 : 0);
+    for (const s of [-1, 1]) {
+      const armM = M4.create(); M4.copy(armM, bodyRoot);
+      const raise = s < 0 ? armRaiseL : armRaiseR;
+      M4.translate(armM, armM, s * 0.54, 1.06, 0.14);
+      M4.rotZ(armM, armM, s * (0.48 + raise * 0.5));
+      M4.rotX(armM, armM, -0.78 - munch - raise * 0.3);
+      drawPart(armM, M.sphere, 0, -0.28, 0, 0, 0, 0, 0.175, 0.34, 0.18, C.pandaBlack, furRough, 0.48, 0, 7);
+    }
+
+    // BIG ORANGE CARROT with leafy green top held diagonally in both paws!
+    const carM = M4.create(); M4.copy(carM, bodyRoot);
+    M4.translate(carM, carM, 0.05, 0.90 + munch * 0.4, 0.58);
+    M4.rotZ(carM, carM, 0.42);
+    M4.rotX(carM, carM, 0.18);
+    drawPart(carM, M.carrot, 0, 0, 0, 0, 0, 0, 0.165, 0.42, 0.165, C.carrotOrg, 0.55, 0.25, 0, 6);
+    drawPart(carM, M.sphere, 0, 0.41, 0, 0, 0, 0, 0.16, 0.075, 0.16, C.carrotOrg, 0.55, 0.25, 0, 6);
+    // Green leafy carrot fronds
+    for (let li = -1; li <= 1; li++) {
+      drawPart(carM, M.sphere, li * 0.09, 0.56, 0, 0.15, 0, -li * 0.42, 0.065, 0.16, 0.045, C.leafGreen, 0.65, 0.22, 0, 0);
+    }
+
+    // Big plush white panda head
+    const headM = M4.create(); M4.copy(headM, bodyRoot);
+    M4.translate(headM, headM, 0, 1.62, 0.05);
+    M4.rotZ(headM, headM, headTilt);
+    M4.rotX(headM, headM, headNod);
+    drawPart(headM, M.sphere, 0, 0, 0, 0, 0, 0, 0.54, 0.48, 0.49, C.whiteFur, furRough, 0.28, 0, 7);
+    // Black rounded panda ears
+    for (const s of [-1, 1]) {
+      drawPart(headM, M.sphere, s * 0.42, 0.39, -0.02, 0, 0, 0, 0.16, 0.16, 0.115, C.pandaBlack, furRough, 0.48, 0, 7);
+    }
+    // Iconic slanted black eye patches + glossy dark eyes
+    drawEye(headM, -0.19, 0.05, 0.44, 0.082, blink, 0, C.whiteFur, true);
+    drawEye(headM,  0.19, 0.05, 0.44, 0.082, blink, 0, C.whiteFur, true);
+    // Cute nose & unbothered calm smile
+    drawPart(headM, M.sphere, 0, -0.08, 0.49, 0, 0, 0, 0.085, 0.06, 0.055, C.noseDark, 0.24, 0.15, 0, 0, false);
+    drawPart(headM, M.torus, 0, -0.17, 0.45, 0.2, 0, 0, 0.085, 0.042, 0.04, C.noseDark, 0.5, 0, 0, 0, false);
+  }
+}
+
+/* ============================================================================
+   8. POP'S HOUSE JAPANESE ROOM + PARTY TURNTABLE + 3D TREATS
+   ============================================================================ */
+const TREAT_TYPES = ['cupcake', 'cookie', 'senbei', 'carrotCake', 'mochi'];
+const BALLOONS = [
+  { x: -5.2, y: 3.1, z: -3.2, col: [0.96, 0.38, 0.42], phase: 0.2, pop: 0 },
+  { x: -4.4, y: 3.5, z: -3.8, col: [0.98, 0.78, 0.24], phase: 1.5, pop: 0 },
+  { x:  4.6, y: 3.4, z: -3.6, col: [0.34, 0.78, 0.86], phase: 2.7, pop: 0 },
+  { x:  5.3, y: 2.9, z: -2.9, col: [0.96, 0.56, 0.74], phase: 3.9, pop: 0 },
+  { x: -3.6, y: 3.8, z: -4.4, col: [0.48, 0.82, 0.44], phase: 5.0, pop: 0 },
+  { x:  3.5, y: 3.8, z: -4.4, col: [0.98, 0.62, 0.24], phase: 0.9, pop: 0 }
+];
+const FLOOR_CONFETTI = [];
+for (let i = 0; i < 36; i++) {
+  const a = (i / 36) * TAU + (i * 0.7);
+  const r = 2.6 + (i % 5) * 0.85;
+  FLOOR_CONFETTI.push({
+    x: Math.cos(a) * r,
+    z: Math.sin(a) * r * 0.85,
+    rot: i * 1.1,
+    col: [[0.96,0.34,0.38],[0.98,0.80,0.22],[0.32,0.78,0.82],[0.96,0.52,0.74],[0.48,0.80,0.40]][i % 5]
+  });
+}
+
+function drawPopsHouse(t, mood) {
+  const I = M4.create();
+
+  // Honey tatami floor (pattern 3)
+  drawPart(I, M.box, 0, -0.15, 0, 0, 0, 0, 14.0, 0.15, 11.0, [0.78, 0.66, 0.40], 0.92, 0.04, 0, 3, false);
+
+  // Sunlit wooden engawa porch strip in back (pattern 4)
+  drawPart(I, M.box, 0, -0.12, -5.8, 0, 0, 0, 14.0, 0.15, 2.2, [0.64, 0.44, 0.24], 0.65, 0.08, 0, 4, false);
+
+  // Sunlit bright outdoor garden: sky backdrop, distant hills, sage-green trees!
+  drawPart(I, M.box, 0, 4.5, -13.5, 0, 0, 0, 24.0, 9.0, 0.2, [0.74, 0.89, 0.98], 1, 0, 0.35, 0, false, true);
+  // Distant rolling hills
+  drawPart(I, M.sphere, -5.0, -0.8, -11.5, 0, 0, 0, 6.5, 2.8, 2.0, [0.56, 0.74, 0.56], 0.95, 0.05, 0.12, 0, false, true);
+  drawPart(I, M.sphere,  4.8, -0.6, -11.8, 0, 0, 0, 7.2, 3.2, 2.0, [0.50, 0.69, 0.52], 0.95, 0.05, 0.12, 0, false, true);
+  drawPart(I, M.sphere,  0.2, -1.0, -12.2, 0, 0, 0, 5.5, 2.3, 1.8, [0.60, 0.77, 0.58], 0.95, 0.05, 0.14, 0, false, true);
+  // Lush garden foliage outside engawa
+  const trees = [[-5.6,1.6,-8.6,1.7], [-3.2,2.1,-9.2,1.5], [0.4,1.9,-9.5,1.6], [3.6,2.2,-9.0,1.6], [6.2,1.7,-8.5,1.8]];
+  for (const tr of trees) {
+    drawPart(I, M.cyl, tr[0], 0.4, tr[2], 0, 0, 0, 0.22, 1.2, 0.22, [0.46, 0.32, 0.20], 0.9, 0.05, 0, 0, false, true);
+    drawPart(I, M.sphere, tr[0], tr[1], tr[2], 0, 0, 0, tr[3], tr[3]*0.82, tr[3]*0.8, [0.40, 0.68, 0.36], 0.88, 0.14, 0.06, 0, false, true);
+    drawPart(I, M.sphere, tr[0]+0.6, tr[1]+0.4, tr[2]+0.3, 0, 0, 0, tr[3]*0.72, tr[3]*0.65, tr[3]*0.7, [0.48, 0.74, 0.40], 0.88, 0.15, 0.08, 0, false, true);
+  }
+
+  // Wooden architectural posts & overhead beam
+  const woodPost = [0.58, 0.38, 0.21];
+  for (const px of [-6.4, -3.4, 3.4, 6.4]) {
+    drawPart(I, M.box, px, 2.8, -5.1, 0, 0, 0, 0.20, 3.2, 0.20, woodPost, 0.72, 0.08, 0, 4, false);
+  }
+  drawPart(I, M.box, 0, 5.45, -5.1, 0, 0, 0, 9.5, 0.24, 0.24, woodPost, 0.72, 0.08, 0, 4, false);
+
+  // White Shoji sliding doors (open in center to show sunlit garden, plain paper with ZERO text, pattern 5)
+  drawPart(I, M.box, -4.9, 2.65, -5.08, 0, 0, 0, 1.48, 2.65, 0.06, [0.98, 0.96, 0.90], 0.85, 0.1, 0.16, 5, false);
+  drawPart(I, M.box,  4.9, 2.65, -5.08, 0, 0, 0, 1.48, 2.65, 0.06, [0.98, 0.96, 0.90], 0.85, 0.1, 0.16, 5, false);
+
+  // Burgundy floor cushions on tatami
+  for (const cp of [[-4.8, 0.08, -2.5], [4.9, 0.08, -2.3]]) {
+    drawPart(I, M.box, cp[0], cp[1], cp[2], 0, 0.18, 0, 0.72, 0.08, 0.68, [0.54, 0.14, 0.20], 0.88, 0.18, 0, 7, false);
+  }
+
+  // Low wooden party table (back-left) with BIG LAYERED BIRTHDAY CAKE & candles!
+  const tbl = M4.create();
+  M4.translate(tbl, I, -4.3, 0, -3.6);
+  M4.rotY(tbl, tbl, 0.34);
+  drawPart(tbl, M.box, 0, 0.56, 0, 0, 0, 0, 1.05, 0.07, 0.72, [0.56, 0.35, 0.18], 0.55, 0.12, 0, 4);
+  for (const lx of [-0.85, 0.85]) for (const lz of [-0.52, 0.52]) {
+    drawPart(tbl, M.box, lx, 0.28, lz, 0, 0, 0, 0.08, 0.28, 0.08, [0.48, 0.28, 0.14], 0.65, 0.08, 0, 0);
+  }
+  // Layered birthday cake on table
+  drawPart(tbl, M.cyl, 0, 0.67, 0, 0, 0, 0, 0.58, 0.04, 0.58, [0.98, 0.96, 0.92], 0.25, 0.15, 0, 0);
+  drawPart(tbl, M.cyl, 0, 0.88, 0, 0, 0, 0, 0.46, 0.18, 0.46, [0.99, 0.92, 0.82], 0.65, 0.18, 0, 0);
+  drawPart(tbl, M.cyl, 0, 1.06, 0, 0, 0, 0, 0.47, 0.045, 0.47, [0.97, 0.56, 0.66], 0.42, 0.2, 0, 0);
+  drawPart(tbl, M.cyl, 0, 1.22, 0, 0, 0, 0, 0.30, 0.14, 0.30, [0.99, 0.94, 0.86], 0.65, 0.18, 0, 0);
+  drawPart(tbl, M.cyl, 0, 1.36, 0, 0, 0, 0, 0.31, 0.04, 0.31, [0.96, 0.48, 0.58], 0.4, 0.2, 0, 0);
+  // 5 birthday candles (one for each bear!) with warm flickering flames
+  for (let ci = 0; ci < 5; ci++) {
+    const ca = (ci / 5) * TAU;
+    const cx = Math.cos(ca) * 0.16, cz = Math.sin(ca) * 0.16;
+    const cCol = [[0.96,0.34,0.38],[0.98,0.8,0.22],[0.36,0.78,0.86],[0.96,0.52,0.74],[0.48,0.8,0.4]][ci];
+    drawPart(tbl, M.cyl, cx, 1.48, cz, 0, 0, 0, 0.025, 0.11, 0.025, cCol, 0.4, 0.1, 0, 0);
+    const fl = 0.9 + Math.sin(t * 14 + ci * 2.1) * 0.18;
+    drawPart(tbl, M.sphere, cx, 1.63, cz, 0, 0, 0, 0.032 * fl, 0.062 * fl, 0.032 * fl, [1.0, 0.85, 0.30], 0.2, 0, 0.95, 0, false, true);
+  }
+
+  // Built-in wooden shelf (back-right) with ceramic vase & potted plant
+  const shf = M4.create();
+  M4.translate(shf, I, 4.4, 0, -3.7);
+  M4.rotY(shf, shf, -0.32);
+  drawPart(shf, M.box, 0, 0.95, 0, 0, 0, 0, 0.88, 0.06, 0.42, woodPost, 0.65, 0.1, 0, 4);
+  drawPart(shf, M.box, 0, 0.42, 0, 0, 0, 0, 0.88, 0.06, 0.42, woodPost, 0.65, 0.1, 0, 4);
+  drawPart(shf, M.box, -0.82, 0.62, 0, 0, 0, 0, 0.06, 0.62, 0.40, woodPost, 0.65, 0.1, 0, 4);
+  drawPart(shf, M.box,  0.82, 0.62, 0, 0, 0, 0, 0.06, 0.62, 0.40, woodPost, 0.65, 0.1, 0, 4);
+  // Teal ceramic vase + lush green plant
+  drawPart(shf, M.pear, -0.32, 1.24, 0, 0, 0, 0, 0.18, 0.24, 0.18, [0.30, 0.64, 0.66], 0.2, 0.25, 0, 0);
+  drawPart(shf, M.cup, 0.34, 1.15, 0, 0, 0, 0, 0.18, 0.16, 0.18, [0.76, 0.44, 0.26], 0.72, 0.1, 0, 0);
+  drawPart(shf, M.sphere, 0.34, 1.44, 0, 0, 0, 0, 0.26, 0.24, 0.24, [0.34, 0.68, 0.34], 0.82, 0.18, 0, 0);
+  drawPart(shf, M.sphere, 0.46, 1.54, 0.08, 0, 0, 0, 0.16, 0.16, 0.16, [0.46, 0.76, 0.38], 0.82, 0.18, 0, 0);
+
+  // Festive BUNTING FLAG GARLAND strung across top (plain colors, NO letters!)
+  const flagCols = [[0.94,0.30,0.32],[0.98,0.78,0.22],[0.26,0.74,0.76],[0.96,0.52,0.72],[0.44,0.78,0.38]];
+  for (let i = 0; i < 11; i++) {
+    const u = i / 10;
+    const fx = lerp(-5.4, 5.4, u);
+    const sag = Math.sin(u * PI) * 0.95;
+    const fy = 4.55 - sag;
+    const sway = Math.sin(t * 2.2 + i * 0.6) * 0.08;
+    drawPart(I, M.flag, fx, fy, -4.65, sway, 0, (u - 0.5) * 0.28, 0.26, 0.26, 0.05, flagCols[i % flagCols.length], 0.75, 0.12, 0.08, 0, false);
+  }
+
+  // Overhead string of HEXAGONAL JAPANESE PAPER LANTERNS (glow warmer with combo mood!)
+  const lantEmit = 0.42 + mood * 0.55;
+  const lantPos = [[-2.6, 3.85, -3.5], [0.0, 3.65, -3.6], [2.6, 3.85, -3.5]];
+  for (let i = 0; i < lantPos.length; i++) {
+    const lp = lantPos[i];
+    const sw = Math.sin(t * 1.4 + i * 1.7) * 0.06;
+    const lm = M4.create();
+    M4.translate(lm, I, lp[0], lp[1], lp[2]);
+    M4.rotZ(lm, lm, sw);
+    drawPart(lm, M.cyl, 0, 0.55, 0, 0, 0, 0, 0.02, 0.45, 0.02, woodPost, 0.8, 0, 0, 0, false);
+    drawPart(lm, M.cylHex, 0, 0, 0, 0, t * 0.25 + i, 0, 0.34, 0.36, 0.34, [1.0, 0.91 - mood * 0.12, 0.68 - mood * 0.14], 0.85, 0.25, lantEmit, 0, false, true);
+    drawPart(lm, M.cylHex, 0, 0.36, 0, 0, t * 0.25 + i, 0, 0.26, 0.04, 0.26, [0.32, 0.20, 0.12], 0.7, 0.1, 0, 0, false);
+    drawPart(lm, M.cylHex, 0, -0.36, 0, 0, t * 0.25 + i, 0, 0.26, 0.04, 0.26, [0.32, 0.20, 0.12], 0.7, 0.1, 0, 0, false);
+  }
+
+  // Floating Party Balloons in corners
+  for (const bl of BALLOONS) {
+    if (bl.pop > 0) continue;
+    const by = bl.y + Math.sin(t * 2.0 + bl.phase) * 0.16;
+    const bx = bl.x + Math.cos(t * 1.3 + bl.phase) * 0.08;
+    drawPart(I, M.sphere, bx, by, bl.z, 0, 0, 0, 0.36, 0.43, 0.36, bl.col, 0.18, 0.32, 0.08, 0, false);
+    drawPart(I, M.cyl, bx, by - 0.68, bl.z, 0, 0, 0, 0.012, 0.32, 0.012, [0.92, 0.90, 0.85], 0.8, 0, 0, 0, false);
+  }
+
+  // Floor confetti bits
+  for (const cf of FLOOR_CONFETTI) {
+    drawPart(I, M.box, cf.x, 0.014, cf.z, 0, cf.rot, 0, 0.065, 0.006, 0.045, cf.col, 0.6, 0.1, 0.05, 0, false, true);
+  }
+}
+
+function drawTreat(parentMat, treatType, isGolden, isDouble, scaleVal, t) {
+  if (scaleVal <= 0.01) return;
+  const tm = M4.create();
+  M4.copy(tm, parentMat);
+  M4.scale(tm, tm, scaleVal, scaleVal, scaleVal);
+
+  const goldCol = [1.0, 0.84, 0.22];
+  const drawOne = (m, type) => {
+    if (isGolden) {
+      // Sparkling Golden Star Treat!
+      drawPart(m, M.cup, 0, 0.12, 0, 0, 0, 0, 0.24, 0.12, 0.24, [0.96, 0.72, 0.18], 0.25, 0.35, 0.18, 0);
+      drawPart(m, M.star, 0, 0.38, 0, 0, t * 3.0, 0, 0.26, 0.26, 0.26, goldCol, 0.16, 0.45, 0.42, 0);
+      return;
+    }
+    if (type === 'cupcake') {
+      drawPart(m, M.cup, 0, 0.13, 0, 0, 0, 0, 0.22, 0.13, 0.22, [0.94, 0.72, 0.44], 0.75, 0.15, 0, 0);
+      drawPart(m, M.sphere, 0, 0.28, 0, 0, 0, 0, 0.25, 0.15, 0.25, [0.99, 0.64, 0.74], 0.45, 0.22, 0, 0);
+      drawPart(m, M.sphere, 0, 0.39, 0, 0, 0, 0, 0.16, 0.11, 0.16, [1.0, 0.76, 0.82], 0.4, 0.22, 0, 0);
+      // Red strawberry on top
+      drawPart(m, M.cone, 0, 0.52, 0, 0, 0, 0, 0.085, 0.09, 0.085, [0.92, 0.18, 0.22], 0.28, 0.25, 0, 0);
+      drawPart(m, M.cyl, 0, 0.46, 0, 0, 0, 0, 0.09, 0.015, 0.09, C.leafGreen, 0.7, 0.1, 0, 0);
+    } else if (type === 'cookie') {
+      // Golden honey cookie with choco chips
+      drawPart(m, M.cyl, 0, 0.10, 0, 0, 0, 0, 0.29, 0.08, 0.29, [0.89, 0.64, 0.30], 0.72, 0.15, 0, 0);
+      drawPart(m, M.torus, 0, 0.19, 0, 0, 0, 0, 0.15, 0.08, 0.15, [0.98, 0.82, 0.30], 0.24, 0.25, 0.1, 0);
+      for (let i = 0; i < 5; i++) {
+        const a = i * 1.26;
+        drawPart(m, M.sphere, Math.cos(a)*0.16, 0.19, Math.sin(a)*0.16, 0, 0, 0, 0.04, 0.025, 0.04, [0.32, 0.18, 0.10], 0.3, 0.1, 0, 0);
+      }
+    } else if (type === 'senbei') {
+      // Crisp Japanese rice cracker with dark nori strip
+      drawPart(m, M.cyl, 0, 0.14, 0, 0.25, 0, 0, 0.28, 0.055, 0.28, [0.88, 0.58, 0.24], 0.6, 0.18, 0, 0);
+      drawPart(m, M.box, 0, 0.14, 0.12, 0.25, 0, 0, 0.14, 0.068, 0.17, [0.14, 0.20, 0.14], 0.72, 0.1, 0, 0);
+    } else if (type === 'carrotCake') {
+      // Glazed carrot cake treat
+      drawPart(m, M.cyl, 0, 0.16, 0, 0, 0, 0, 0.26, 0.16, 0.26, [0.92, 0.48, 0.16], 0.72, 0.15, 0, 0);
+      drawPart(m, M.cyl, 0, 0.34, 0, 0, 0, 0, 0.27, 0.045, 0.27, [0.99, 0.96, 0.88], 0.4, 0.18, 0, 0);
+      drawPart(m, M.carrot, 0, 0.44, 0, 0, 0, 1.35, 0.065, 0.15, 0.065, C.carrotOrg, 0.5, 0.2, 0, 6);
+    } else {
+      // Tri-color dango / mochi balls!
+      drawPart(m, M.sphere, -0.14, 0.17, 0.08, 0, 0, 0, 0.15, 0.14, 0.15, [0.98, 0.68, 0.76], 0.35, 0.28, 0, 0);
+      drawPart(m, M.sphere,  0.14, 0.17, 0.08, 0, 0, 0, 0.15, 0.14, 0.15, [0.99, 0.97, 0.92], 0.35, 0.28, 0, 0);
+      drawPart(m, M.sphere,  0.00, 0.24, -0.10, 0, 0, 0, 0.15, 0.14, 0.15, [0.58, 0.84, 0.56], 0.35, 0.28, 0, 0);
+    }
+  };
+
+  if (isDouble && !isGolden) {
+    const m1 = M4.create(); M4.copy(m1, tm); M4.translate(m1, m1, -0.14, 0, 0.05); M4.scale(m1, m1, 0.84, 0.84, 0.84);
+    const m2 = M4.create(); M4.copy(m2, tm); M4.translate(m2, m2,  0.14, 0.06, -0.05); M4.scale(m2, m2, 0.84, 0.84, 0.84);
+    drawOne(m1, treatType);
+    drawOne(m2, treatType);
+  } else {
+    drawOne(tm, treatType);
+  }
+}
+
+function drawTurntableAndArm(t, mood) {
+  const I = M4.create();
+
+  // Base pedestal shadow + lacquered foot
+  drawPart(I, M.cyl, 0, 0.06, 0, 0, 0, 0, 2.24, 0.06, 2.24, [0.52, 0.28, 0.14], 0.45, 0.15, 0, 0);
+
+  // Main rotating party turntable drum (candy-striped rim, pattern 2!)
+  const rimM = M4.create();
+  M4.rotY(rimM, I, t * 0.12 * state.armDir);
+  drawPart(rimM, M.cyl, 0, 0.24, 0, 0, 0, 0, 2.12, 0.18, 2.12, [0.95, 0.35, 0.30], 0.35, 0.18, 0, 2);
+
+  // Warm lacquered walnut-wood top surface of turntable (rich contrast for plates & arm!)
+  drawPart(I, M.cyl, 0, 0.425, 0, 0, 0, 0, 2.04, 0.025, 2.04, [0.66, 0.46, 0.24], 0.42, 0.15, 0, 4);
+  // Subtle golden inner decorative ring on turntable
+  drawPart(I, M.torusThin, 0, 0.452, 0, 0, 0, 0, 1.32, 1.32, 1.32, [0.92, 0.72, 0.28], 0.25, 0.28, 0.08, 0, false);
+
+  // 5 bear sector wedges + glowing colored party plates on the rim!
+  const inSweetSpot = state.mode === 'playing' && Math.abs(angleDiff(state.armAngle, state.targetAngle)) <= state.hitWindow;
+  for (const b of BEARS) {
+    const isTarget = state.mode === 'playing' && b.id === state.targetBear;
+    const pulse = 0.5 + 0.5 * Math.sin(t * 9.0);
+
+    // Subtle sector wedge highlighting target bear's lane!
+    if (isTarget) {
+      const secCol = inSweetSpot ? [1.0, 0.94, 0.46, 0.58] : [b.plateColor[0], b.plateColor[1], b.plateColor[2], 0.24 + 0.18 * pulse];
+      const secM = M4.create();
+      M4.translate(secM, I, 0, 0.455, 0);
+      M4.rotY(secM, secM, -b.slotAngle);
+      M4.scale(secM, secM, 1.98, 1, 1.98);
+      pushDraw(M.sector, secM, secCol[0], secCol[1], secCol[2], secCol[3], 0.5, 0.2, 0.55, 0, false, true);
+    }
+
+    // Colored party plate at the bear's slot rim!
+    const px = Math.cos(b.slotAngle) * 1.72;
+    const pz = Math.sin(b.slotAngle) * 1.72;
+    const plateScale = isTarget ? (1.06 + 0.08 * pulse) : 1.0;
+    const pEmit = isTarget ? (inSweetSpot ? 0.65 : 0.28 + 0.22 * pulse) : 0.04;
+    drawPart(I, M.cyl, px, 0.47, pz, 0, 0, 0, 0.36 * plateScale, 0.032, 0.36 * plateScale, b.plateColor, 0.24, 0.28, pEmit, 0);
+    drawPart(I, M.cyl, px, 0.495, pz, 0, 0, 0, 0.26 * plateScale, 0.015, 0.26 * plateScale, [0.99, 0.98, 0.95], 0.22, 0.15, pEmit * 0.6, 0, false);
+
+    // Pulsing concentric glowing ring halo around target plate
+    if (isTarget) {
+      const ringR = 0.40 + pulse * 0.16;
+      const rCol = inSweetSpot ? [1.0, 0.96, 0.45, 0.92] : [1.0, 0.86, 0.36, 0.72 - pulse * 0.25];
+      drawPart(I, M.torusThin, px, 0.52 + pulse * 0.06, pz, 0, 0, 0, ringR, ringR, ringR, rCol, 0.2, 0.4, 0.9, 0, false, true);
+    }
+  }
+
+  // Ring of 15 glowing mini paper-lantern rim lights around the turntable edge!
+  for (let i = 0; i < 15; i++) {
+    const la = (i / 15) * TAU + t * 0.12 * state.armDir;
+    const lx = Math.cos(la) * 2.16, lz = Math.sin(la) * 2.16;
+    const tw = 0.65 + 0.35 * Math.sin(t * 5.0 + i * 1.1);
+    const lCol = i % 2 === 0 ? [1.0, 0.86, 0.42] : [1.0, 0.62, 0.46];
+    drawPart(I, M.sphere, lx, 0.36, lz, 0, 0, 0, 0.065, 0.065, 0.065, lCol, 0.2, 0.2, (0.55 + 0.45 * mood) * tw, 0, false, true);
+  }
+
+  // === CENTER HUB & ROTATING SERVING ARM ===
+  const armRoot = M4.create();
+  M4.translate(armRoot, I, 0, 0.46, 0);
+  // Note: in M4.rotY, +X rotated by angle r moves toward -Z (x'=cos r, z'=-sin r).
+  // Since our slotAngle uses (cos a, sin a), we rotate by -state.armAngle!
+  M4.rotY(armRoot, armRoot, -state.armAngle);
+
+  // Decorative center lacquered hub
+  drawPart(armRoot, M.cyl, 0, 0.09, 0, 0, 0, 0, 0.42, 0.09, 0.42, [0.86, 0.26, 0.22], 0.22, 0.3, 0.05, 0);
+  drawPart(armRoot, M.sphere, 0, 0.20, 0, 0, 0, 0, 0.24, 0.14, 0.24, [0.98, 0.80, 0.26], 0.18, 0.35, 0.12, 0);
+
+  // Wooden carved serving arm beam reaching out to dish (rich crimson-lacquer & gold!)
+  drawPart(armRoot, M.box, 0.56, 0.085, 0, 0, 0, 0, 0.56, 0.06, 0.15, [0.84, 0.22, 0.18], 0.30, 0.25, 0.06, 0);
+
+  // Bright golden pointer arrow at the very tip of the arm (flashes bright when aligned!)
+  const ptrEmit = inSweetSpot ? 0.95 : 0.28;
+  const ptrCol = inSweetSpot ? [1.0, 0.96, 0.38] : [0.98, 0.76, 0.18];
+  drawPart(armRoot, M.cone, 1.46, 0.11, 0, 0, 0, -PI * 0.5, 0.15, 0.22, 0.15, ptrCol, 0.18, 0.35, ptrEmit, 0);
+
+  // Scalloped serving tray/dish at radius 1.06
+  drawPart(armRoot, M.cyl, 1.04, 0.11, 0, 0, 0, 0, 0.36, 0.04, 0.36, [0.99, 0.96, 0.88], 0.2, 0.25, 0.06, 0);
+  drawPart(armRoot, M.torusThin, 1.04, 0.14, 0, 0, 0, 0, 0.35, 0.35, 0.35, ptrCol, 0.22, 0.3, ptrEmit * 0.5, 0);
+
+  // Current active Treat riding on the serving dish!
+  if (state.mode === 'playing' || state.mode === 'paused') {
+    const popSc = smoothstep(0, 1, state.treatPop) * (1 + Math.sin(Math.min(1, state.treatPop) * PI) * 0.18);
+    const dishM = M4.create();
+    M4.translate(dishM, armRoot, 1.04, 0.15, 0);
+    drawTreat(dishM, state.treatType, state.isGolden, state.isDouble, popSc, t);
+  }
+}
+
+/* ============================================================================
+   9. FLYING TREATS & FESTIVE 3D PARTICLES
+   ============================================================================ */
+const flyingTreats = [];
+const particles = [];
+
+function spawnFlyingTreat(fromX, fromZ, toX, toZ, hit, type, isGolden, isDouble, targetId) {
+  flyingTreats.push({
+    x0: fromX, z0: fromZ,
+    x1: toX, z1: toZ,
+    t: 0, dur: hit ? 0.28 : 0.36,
+    hit, type, isGolden, isDouble, targetId
+  });
+}
+
+function spawnConfetti(x, y, z, count = 24, speed = 3.6) {
+  const cols = [[0.96,0.32,0.36],[0.98,0.80,0.22],[0.30,0.78,0.84],[0.96,0.52,0.74],[0.46,0.82,0.38],[1.0,0.96,0.72]];
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * TAU;
+    const sp = speed * (0.35 + Math.random() * 0.85);
+    particles.push({
+      kind: 'confetti',
+      x, y, z,
+      vx: Math.cos(a) * sp,
+      vy: 1.8 + Math.random() * 2.8,
+      vz: Math.sin(a) * sp,
+      rot: Math.random() * TAU,
+      vrot: (Math.random() - 0.5) * 14,
+      size: 0.06 + Math.random() * 0.05,
+      col: cols[i % cols.length],
+      life: 0, maxLife: 0.75 + Math.random() * 0.65
+    });
+  }
+}
+
+function spawnBubbles(x, y, z, count = 7) {
+  for (let i = 0; i < count; i++) {
+    particles.push({
+      kind: 'bubble',
+      x: x + (Math.random() - 0.5) * 0.4,
+      y: y + Math.random() * 0.25,
+      z: z + (Math.random() - 0.5) * 0.4,
+      vx: (Math.random() - 0.5) * 0.8,
+      vy: 0.9 + Math.random() * 0.9,
+      vz: (Math.random() - 0.5) * 0.8,
+      rot: 0, vrot: 0,
+      size: 0.08 + Math.random() * 0.08,
+      col: [0.82, 0.94, 1.0],
+      life: 0, maxLife: 0.9 + Math.random() * 0.7
+    });
+  }
+}
+
+function spawnSparkles(x, y, z, count = 14) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * TAU;
+    const sp = 1.2 + Math.random() * 2.2;
+    particles.push({
+      kind: 'star',
+      x, y, z,
+      vx: Math.cos(a) * sp,
+      vy: 1.2 + Math.random() * 2.0,
+      vz: Math.sin(a) * sp,
+      rot: Math.random() * TAU,
+      vrot: (Math.random() - 0.5) * 10,
+      size: 0.09 + Math.random() * 0.06,
+      col: [1.0, 0.90, 0.34],
+      life: 0, maxLife: 0.55 + Math.random() * 0.4
+    });
+  }
+}
+
+function spawnSplat(x, y, z) {
+  for (let i = 0; i < 12; i++) {
+    const a = Math.random() * TAU;
+    const sp = 0.8 + Math.random() * 1.4;
+    particles.push({
+      kind: 'crumb',
+      x, y, z,
+      vx: Math.cos(a) * sp,
+      vy: 0.7 + Math.random() * 1.1,
+      vz: Math.sin(a) * sp,
+      rot: 0, vrot: 6,
+      size: 0.055 + Math.random() * 0.035,
+      col: [0.92, 0.72, 0.46],
+      life: 0, maxLife: 0.45 + Math.random() * 0.25
+    });
+  }
+}
+
+function updateAndDrawParticles(dt, t) {
+  const I = M4.create();
+
+  // Flying tossed treats
+  for (let i = flyingTreats.length - 1; i >= 0; i--) {
+    const ft = flyingTreats[i];
+    ft.t += dt;
+    const p = clamp(ft.t / ft.dur, 0, 1);
+    const x = lerp(ft.x0, ft.x1, p);
+    const z = lerp(ft.z0, ft.z1, p);
+    const y = lerp(0.62, ft.hit ? 0.95 : 0.16, p) + Math.sin(p * PI) * (ft.hit ? 1.55 : 0.85);
+    const fm = M4.create();
+    M4.translate(fm, I, x, y, z);
+    M4.rotY(fm, fm, p * TAU * 1.5);
+    M4.rotX(fm, fm, p * PI * (ft.hit ? 0.6 : 1.8));
+    drawTreat(fm, ft.type, ft.isGolden, ft.isDouble, 1.0 - (p > 0.82 ? (p - 0.82) * 3.5 : 0), t);
+    if (p >= 1) {
+      if (ft.hit) {
+        const b = BEAR_MAP[ft.targetId];
+        spawnConfetti(ft.x1, 1.1, ft.z1, ft.isGolden ? 30 : 18, 3.2);
+        if (ft.targetId === 'dot') spawnBubbles(b.pos[0], 1.3, b.pos[2], 9);
+      } else {
+        spawnSplat(ft.x1, 0.2, ft.z1);
+      }
+      flyingTreats.splice(i, 1);
+    }
+  }
+
+  // Particles
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const pt = particles[i];
+    pt.life += dt;
+    if (pt.life >= pt.maxLife) { particles.splice(i, 1); continue; }
+    const p = pt.life / pt.maxLife;
+    if (pt.kind === 'bubble') {
+      pt.vy += 0.25 * dt;
+      pt.x += (pt.vx + Math.sin(t * 6 + i) * 0.25) * dt;
+      pt.y += pt.vy * dt;
+      pt.z += pt.vz * dt;
+      const sc = pt.size * (1 - p * 0.25);
+      drawPart(I, M.sphere, pt.x, pt.y, pt.z, 0, 0, 0, sc, sc, sc, [0.84, 0.95, 1.0, 0.42 * (1 - p)], 0.05, 0.85, 0.25, 0, false, true);
+    } else if (pt.kind === 'star') {
+      pt.vy -= 4.2 * dt;
+      pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.z += pt.vz * dt;
+      pt.rot += pt.vrot * dt;
+      const sc = pt.size * (1 - p);
+      drawPart(I, M.star, pt.x, pt.y, pt.z, pt.rot, pt.rot, 0, sc, sc, sc, pt.col, 0.2, 0.4, 0.8, 0, false, true);
+    } else {
+      pt.vy -= 6.5 * dt;
+      pt.x += pt.vx * dt; pt.y = Math.max(0.03, pt.y + pt.vy * dt); pt.z += pt.vz * dt;
+      pt.rot += pt.vrot * dt;
+      const sc = pt.size * (1 - p * 0.55);
+      if (pt.kind === 'confetti') {
+        drawPart(I, M.box, pt.x, pt.y, pt.z, pt.rot, pt.rot * 0.7, 0, sc * 1.4, sc * 0.2, sc, pt.col, 0.5, 0.2, 0.18, 0, false, true);
+      } else {
+        drawPart(I, M.sphere, pt.x, pt.y, pt.z, 0, 0, 0, sc, sc, sc, pt.col, 0.8, 0.1, 0, 0, false, true);
+      }
+    }
+  }
+}
+
+/* ============================================================================
+   10. 2D CRISP OVERLAY: FLOATING BEAR MEDALLION & POPUP FX
+   ============================================================================ */
+const popups2D = [];
+function addPopup2D(wx, wy, wz, text, color, scale = 1) {
+  popups2D.push({ wx, wy, wz, text, color, scale, life: 0, maxLife: 0.78 });
+}
+
+function drawBearPortrait2D(ctx, id, cx, cy, r) {
+  ctx.save();
+  ctx.translate(cx, cy);
+
+  // Cute speech-bubble medallion badge
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 1.18, 0, TAU);
+  ctx.fillStyle = '#fffaf0';
+  ctx.shadowColor = 'rgba(72,38,12,0.28)';
+  ctx.shadowBlur = 10;
+  ctx.shadowOffsetY = 3;
+  ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.lineWidth = Math.max(2.5, r * 0.13);
+  ctx.strokeStyle = BEAR_MAP[id].accentHex;
+  ctx.stroke();
+
+  // Small downward pointer triangle under badge
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.30, r * 1.05);
+  ctx.lineTo( r * 0.30, r * 1.05);
+  ctx.lineTo(0, r * 1.48);
+  ctx.closePath();
+  ctx.fillStyle = BEAR_MAP[id].accentHex;
+  ctx.fill();
+
+  const drawEars = (fill, inner) => {
+    for (const s of [-1, 1]) {
+      ctx.beginPath(); ctx.arc(s * r * 0.62, -r * 0.56, r * 0.27, 0, TAU);
+      ctx.fillStyle = fill; ctx.fill();
+      if (inner) {
+        ctx.beginPath(); ctx.arc(s * r * 0.62, -r * 0.56, r * 0.14, 0, TAU);
+        ctx.fillStyle = inner; ctx.fill();
+      }
+    }
+  };
+
+  if (id === 'pop') {
+    drawEars('#dfa042', '#a86b24');
+    ctx.beginPath(); ctx.ellipse(0, 0.04*r, r*0.76, r*0.72, 0, 0, TAU); ctx.fillStyle = '#dfa042'; ctx.fill();
+    // Cream muzzle
+    ctx.beginPath(); ctx.ellipse(0, r*0.24, r*0.36, r*0.27, 0, 0, TAU); ctx.fillStyle = '#f3e1bc'; ctx.fill();
+    // Eyes with signature heavy eyelids
+    for (const s of [-1, 1]) {
+      ctx.beginPath(); ctx.arc(s*r*0.26, -r*0.08, r*0.12, 0, TAU); ctx.fillStyle = '#24160e'; ctx.fill();
+      ctx.beginPath(); ctx.ellipse(s*r*0.26, -r*0.15, r*0.16, r*0.09, s*0.2, 0, TAU); ctx.fillStyle = '#dfa042'; ctx.fill();
+      ctx.beginPath(); ctx.moveTo(s*r*0.10, -r*0.14); ctx.lineTo(s*r*0.42, -r*0.10); ctx.strokeStyle = '#6d4117'; ctx.lineWidth = r*0.08; ctx.lineCap='round'; ctx.stroke();
+    }
+    ctx.beginPath(); ctx.ellipse(0, r*0.12, r*0.16, r*0.11, 0, 0, TAU); ctx.fillStyle = '#3b2416'; ctx.fill();
+  } else if (id === 'dot') {
+    drawEars('#e2a243', '#ab6d24');
+    ctx.beginPath(); ctx.ellipse(0, -r*0.02, r*0.72, r*0.66, 0, 0, TAU); ctx.fillStyle = '#e2a243'; ctx.fill();
+    // Pink cheeks
+    for (const s of [-1, 1]) {
+      ctx.beginPath(); ctx.ellipse(s*r*0.44, r*0.10, r*0.18, r*0.12, 0, 0, TAU); ctx.fillStyle = 'rgba(238,125,130,0.75)'; ctx.fill();
+    }
+    ctx.beginPath(); ctx.ellipse(0, r*0.16, r*0.28, r*0.20, 0, 0, TAU); ctx.fillStyle = '#f5e4c2'; ctx.fill();
+    for (const s of [-1, 1]) {
+      ctx.beginPath(); ctx.arc(s*r*0.26, -r*0.10, r*0.14, 0, TAU); ctx.fillStyle = '#24160e'; ctx.fill();
+      ctx.beginPath(); ctx.arc(s*r*0.22, -r*0.14, r*0.05, 0, TAU); ctx.fillStyle = '#fff'; ctx.fill();
+    }
+    ctx.beginPath(); ctx.ellipse(0, r*0.08, r*0.11, r*0.08, 0, 0, TAU); ctx.fillStyle = '#3b2416'; ctx.fill();
+    // Iconic RED BOW TIE WITH WHITE POLKA DOTS!
+    ctx.fillStyle = '#d9262c';
+    ctx.beginPath(); ctx.moveTo(0, r*0.60); ctx.lineTo(-r*0.46, r*0.36); ctx.lineTo(-r*0.46, r*0.84); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(0, r*0.60); ctx.lineTo( r*0.46, r*0.36); ctx.lineTo( r*0.46, r*0.84); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, r*0.60, r*0.15, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#fff';
+    for (const dp of [[-0.28,0.52],[-0.34,0.68],[0.28,0.52],[0.34,0.68],[0,0.60]]) {
+      ctx.beginPath(); ctx.arc(dp[0]*r, dp[1]*r, r*0.055, 0, TAU); ctx.fill();
+    }
+  } else if (id === 'mochi') {
+    drawEars('#f3f0e8', '#efc4be');
+    ctx.beginPath(); ctx.ellipse(0, r*0.02, r*0.74, r*0.68, 0, 0, TAU);
+    ctx.fillStyle = '#f6f3ec'; ctx.fill();
+    ctx.strokeStyle = 'rgba(160,145,130,0.45)'; ctx.lineWidth = r*0.06; ctx.stroke();
+    for (const s of [-1, 1]) {
+      ctx.beginPath(); ctx.ellipse(s*r*0.42, r*0.14, r*0.16, r*0.11, 0, 0, TAU); ctx.fillStyle = 'rgba(244,150,158,0.75)'; ctx.fill();
+      ctx.beginPath(); ctx.arc(s*r*0.24, -r*0.04, r*0.10, 0, TAU); ctx.fillStyle = '#1f1612'; ctx.fill();
+      ctx.beginPath(); ctx.arc(s*r*0.21, -r*0.07, r*0.036, 0, TAU); ctx.fillStyle = '#fff'; ctx.fill();
+    }
+    ctx.beginPath(); ctx.ellipse(0, r*0.10, r*0.09, r*0.065, 0, 0, TAU); ctx.fillStyle = '#332018'; ctx.fill();
+  } else if (id === 'ink') {
+    drawEars('#232226', null);
+    ctx.beginPath(); ctx.ellipse(0, r*0.02, r*0.74, r*0.68, 0, 0, TAU); ctx.fillStyle = '#252428'; ctx.fill();
+    // Distinct tan muzzle
+    ctx.beginPath(); ctx.ellipse(0, r*0.20, r*0.34, r*0.25, 0, 0, TAU); ctx.fillStyle = '#e0c292'; ctx.fill();
+    for (const s of [-1, 1]) {
+      ctx.beginPath(); ctx.arc(s*r*0.26, -r*0.08, r*0.13, 0, TAU); ctx.fillStyle = '#fff'; ctx.fill();
+      ctx.beginPath(); ctx.arc(s*r*0.26, -r*0.08, r*0.095, 0, TAU); ctx.fillStyle = '#151210'; ctx.fill();
+      ctx.beginPath(); ctx.arc(s*r*0.23, -r*0.11, r*0.035, 0, TAU); ctx.fillStyle = '#fff'; ctx.fill();
+    }
+    ctx.beginPath(); ctx.ellipse(0, r*0.10, r*0.11, r*0.08, 0, 0, TAU); ctx.fillStyle = '#23160f'; ctx.fill();
+  } else if (id === 'bao') {
+    drawEars('#1d1d21', null);
+    ctx.beginPath(); ctx.ellipse(0, r*0.02, r*0.76, r*0.68, 0, 0, TAU);
+    ctx.fillStyle = '#f6f4ee'; ctx.fill();
+    ctx.strokeStyle = 'rgba(130,130,130,0.4)'; ctx.lineWidth = r*0.06; ctx.stroke();
+    // Iconic slanted black eye patches
+    for (const s of [-1, 1]) {
+      ctx.save(); ctx.translate(s*r*0.30, -r*0.05); ctx.rotate(s*0.32);
+      ctx.beginPath(); ctx.ellipse(0, 0, r*0.24, r*0.18, 0, 0, TAU); ctx.fillStyle = '#1b1b20'; ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, r*0.085, 0, TAU); ctx.fillStyle = '#fff'; ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, r*0.06, 0, TAU); ctx.fillStyle = '#111'; ctx.fill();
+      ctx.restore();
+    }
+    ctx.beginPath(); ctx.ellipse(0, r*0.14, r*0.12, r*0.08, 0, 0, TAU); ctx.fillStyle = '#231814'; ctx.fill();
+    // Mini orange carrot icon at chin corner
+    ctx.save(); ctx.translate(r*0.42, r*0.56); ctx.rotate(0.5);
+    ctx.beginPath(); ctx.moveTo(-r*0.10, -r*0.22); ctx.lineTo(r*0.10, -r*0.22); ctx.lineTo(0, r*0.22); ctx.closePath();
+    ctx.fillStyle = '#f27219'; ctx.fill();
+    ctx.fillStyle = '#4aa83e'; ctx.beginPath(); ctx.arc(0, -r*0.26, r*0.09, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function render2DOverlay(dt, t, vp, cssW, cssH, dpr) {
+  uiCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  uiCtx.clearRect(0, 0, cssW, cssH);
+
+  // Floating Bear Request Medallion right above the rotating serving dish!
+  if (state.mode === 'playing' || state.mode === 'paused') {
+    const dishX = Math.cos(state.armAngle) * 1.04;
+    const dishZ = Math.sin(state.armAngle) * 1.04;
+    const bob = Math.sin(t * 6.5) * 0.08;
+    const p = projectToScreen(dishX, 1.48 + bob, dishZ, vp, cssW, cssH);
+    const inSweet = Math.abs(angleDiff(state.armAngle, state.targetAngle)) <= state.hitWindow;
+    const rad = clamp(Math.min(cssW, cssH) * 0.048, 22, 34) * (inSweet ? 1.14 : 1.0);
+    const px = clamp(p.x, rad + 12, cssW - rad - 12);
+    const py = clamp(p.y, rad + 62, cssH - rad - 16);
+
+    if (inSweet) {
+      uiCtx.save();
+      uiCtx.beginPath();
+      uiCtx.arc(px, py, rad * 1.42, 0, TAU);
+      uiCtx.fillStyle = 'rgba(255, 226, 78, 0.34)';
+      uiCtx.fill();
+      uiCtx.restore();
+    }
+    drawBearPortrait2D(uiCtx, state.targetBear, px, py, rad);
+
+    // Golden star / double badge next to medallion
+    if (state.isGolden || state.isDouble) {
+      uiCtx.save();
+      uiCtx.translate(px + rad * 0.95, py - rad * 0.85);
+      uiCtx.beginPath();
+      uiCtx.arc(0, 0, rad * 0.48, 0, TAU);
+      uiCtx.fillStyle = state.isGolden ? '#f8b41c' : '#ee5b32';
+      uiCtx.fill();
+      uiCtx.lineWidth = 2; uiCtx.strokeStyle = '#fffaf0'; uiCtx.stroke();
+      uiCtx.fillStyle = '#fff';
+      uiCtx.font = `900 ${Math.round(rad * 0.52)}px system-ui,sans-serif`;
+      uiCtx.textAlign = 'center'; uiCtx.textBaseline = 'middle';
+      uiCtx.fillText(state.isGolden ? '★' : '×2', 0, 1);
+      uiCtx.restore();
+    }
+  }
+
+  // Reverse spin visual indicator ring
+  if (state.reverseFlash > 0) {
+    const c = projectToScreen(0, 0.72, 0, vp, cssW, cssH);
+    const r = clamp(Math.min(cssW, cssH) * 0.12, 42, 76) * (1.35 - state.reverseFlash * 0.35);
+    uiCtx.save();
+    uiCtx.globalAlpha = clamp(state.reverseFlash, 0, 1);
+    uiCtx.strokeStyle = '#ff9d2e';
+    uiCtx.lineWidth = 5;
+    uiCtx.lineCap = 'round';
+    uiCtx.beginPath();
+    uiCtx.arc(c.x, c.y, r, t * 4, t * 4 + PI * 1.45);
+    uiCtx.stroke();
+    uiCtx.restore();
+  }
+
+  // Floating score / star popups
+  for (let i = popups2D.length - 1; i >= 0; i--) {
+    const pp = popups2D[i];
+    pp.life += dt;
+    if (pp.life >= pp.maxLife) { popups2D.splice(i, 1); continue; }
+    const k = pp.life / pp.maxLife;
+    const scr = projectToScreen(pp.wx, pp.wy + k * 1.15, pp.wz, vp, cssW, cssH);
+    const alpha = k < 0.7 ? 1 : (1 - (k - 0.7) / 0.3);
+    const sc = (k < 0.16 ? lerp(0.5, 1.2, k / 0.16) : lerp(1.2, 0.95, (k - 0.16) / 0.84)) * pp.scale;
+    uiCtx.save();
+    uiCtx.globalAlpha = clamp(alpha, 0, 1);
+    uiCtx.translate(scr.x, scr.y);
+    uiCtx.scale(sc, sc);
+    uiCtx.font = `900 ${Math.round(clamp(Math.min(cssW, cssH) * 0.044, 22, 34))}px system-ui,sans-serif`;
+    uiCtx.textAlign = 'center'; uiCtx.textBaseline = 'middle';
+    uiCtx.lineWidth = 5;
+    uiCtx.strokeStyle = 'rgba(72,34,10,0.72)';
+    uiCtx.strokeText(pp.text, 0, 0);
+    uiCtx.fillStyle = pp.color;
+    uiCtx.fillText(pp.text, 0, 0);
+    uiCtx.restore();
+  }
+}
+
+/* ============================================================================
+   11. GAME STATE, CORE LOOP & INPUT
+   ============================================================================ */
+const state = {
+  mode: 'start', // 'start' | 'playing' | 'paused' | 'gameover'
+  score: 0,
+  best: 0,
+  combo: 0,
+  multiplier: 1,
+  lives: 3,
+  served: 0,
+  misses: 0,
+  targetBear: 'pop',
+  armAngle: -PI * 0.5 - 1.7,
+  targetAngle: -PI * 0.5,
+  armSpeed: 1.52,
+  armDir: 1, // 1 = clockwise/increasing angle, -1 = counter
+  hitWindow: 0.44, // ~25.2 deg each side (fair, snappy!)
+  perfectWindow: 0.17,
+  armEnteredTarget: false,
+  treatType: 'cupcake',
+  isGolden: false,
+  isDouble: false,
+  treatPop: 1,
+  hintSeen: false,
+  hintVisible: false,
+  audioButtonVisible: !PlayablesAdapter.isYT(),
+  mood: 0,
+  reverseFlash: 0,
+  partyTimeTimer: 0,
+  shake: 0,
+  lastHintTapCycle: false
+};
+
+// DOM references
+const elHud = document.getElementById('hud');
+const elScore = document.getElementById('scoreVal');
+const elBest = document.getElementById('bestVal');
+const elComboPill = document.getElementById('comboPill');
+const elComboVal = document.getElementById('comboVal');
+const elHearts = Array.from(document.querySelectorAll('#heartsBox .heart'));
+const elBtnAudio = document.getElementById('btnAudio');
+const elIcoSoundOn = document.getElementById('icoSoundOn');
+const elIcoSoundOff = document.getElementById('icoSoundOff');
+const elBtnPause = document.getElementById('btnPause');
+const elStart = document.getElementById('startOverlay');
+const elPause = document.getElementById('pauseOverlay');
+const elOver = document.getElementById('overOverlay');
+const elBtnPlay = document.getElementById('btnPlay');
+const elBtnResume = document.getElementById('btnResume');
+const elBtnPauseRestart = document.getElementById('btnPauseRestart');
+const elBtnReplay = document.getElementById('btnReplay');
+const elOverScore = document.getElementById('overScore');
+const elOverBest = document.getElementById('overBest');
+const elOverStars = Array.from(document.querySelectorAll('#overStars .star-big'));
+const elHint = document.getElementById('hint');
+const elFallback = document.getElementById('fallback');
+
+if (!state.audioButtonVisible) {
+  elBtnAudio.classList.add('hidden');
+}
+
+function syncAudioIcons() {
+  const m = AudioEngine.isMuted();
+  elIcoSoundOn.classList.toggle('hidden', m);
+  elIcoSoundOff.classList.toggle('hidden', !m);
+}
+syncAudioIcons();
+
+function syncHUD() {
+  elScore.textContent = String(state.score);
+  elBest.textContent = String(state.best);
+  if (state.combo >= 2) {
+    elComboVal.textContent = 'x' + state.multiplier;
+    elComboPill.classList.add('show');
+  } else {
+    elComboPill.classList.remove('show');
+  }
+  elHearts.forEach((h, idx) => {
+    h.classList.toggle('lost', idx >= state.lives);
+  });
+}
+
+function updateOverlays() {
+  elStart.classList.toggle('hidden', state.mode !== 'start');
+  elPause.classList.toggle('hidden', state.mode !== 'paused');
+  elOver.classList.toggle('hidden', state.mode !== 'gameover');
+  elHud.classList.toggle('hidden', state.mode === 'start');
+  if (!state.hintVisible || state.mode !== 'playing') {
+    elHint.classList.add('hidden');
+  }
+}
+
+function pickNextTarget(isFirst = false) {
+  // Choose a bear comfortably ahead in the current spin direction (100 deg .. 285 deg ahead)
+  const candidates = [];
+  for (const b of BEARS) {
+    if (!isFirst && b.id === state.targetBear) continue;
+    let ahead = wrapAngle(b.slotAngle - state.armAngle) * state.armDir;
+    if (ahead < 0) ahead += TAU;
+    if (ahead >= 1.35 && ahead <= 5.2) candidates.push(b);
+  }
+  const pool = candidates.length ? candidates : BEARS.filter(b => b.id !== state.targetBear);
+  const chosen = isFirst ? BEAR_MAP.dot : pool[Math.floor(Math.random() * pool.length)];
+
+  state.targetBear = chosen.id;
+  state.targetAngle = chosen.slotAngle;
+  state.armEnteredTarget = false;
+  state.treatPop = 0;
+
+  // Treat selection & escalation variety
+  state.isGolden = !isFirst && state.served > 0 && ((state.served + 1) % 5 === 0);
+  state.isDouble = !isFirst && !state.isGolden && state.served >= 6 && (state.served % 4 === 2);
+  state.treatType = TREAT_TYPES[(state.served + chosen.index) % TREAT_TYPES.length];
+
+  // Speed curve: snappy yet fair
+  state.armSpeed = 1.52 + Math.min(state.served * 0.068, 2.05);
+}
+
+function startGame() {
+  AudioEngine.unlock();
+  AudioEngine.playClick();
+  AudioEngine.startBgm();
+
+  state.mode = 'playing';
+  state.score = 0;
+  state.combo = 0;
+  state.multiplier = 1;
+  state.lives = 3;
+  state.served = 0;
+  state.misses = 0;
+  state.armDir = 1;
+  state.armSpeed = 1.52;
+  state.mood = 0;
+  state.partyTimeTimer = 0;
+  state.reverseFlash = 0;
+  flyingTreats.length = 0;
+  popups2D.length = 0;
+  for (const bl of BALLOONS) bl.pop = 0;
+  for (const k in bearAnim) { bearAnim[k].celeb = 0; bearAnim[k].oops = 0; bearAnim[k].dance = 0; }
+
+  // Start arm ~1.55 rad (~1.0s) before the first target so first treat is snappy!
+  state.targetBear = 'dot';
+  state.targetAngle = BEAR_MAP.dot.slotAngle;
+  state.armAngle = wrapAngle(state.targetAngle - 1.55);
+  pickNextTarget(true);
+
+  state.hintVisible = !state.hintSeen;
+  syncHUD();
+  updateOverlays();
+}
+
+function pauseGame() {
+  if (state.mode !== 'playing') return;
+  state.mode = 'paused';
+  AudioEngine.stopBgm();
+  updateOverlays();
+}
+
+function resumeGame() {
+  if (state.mode !== 'paused') return;
+  AudioEngine.unlock();
+  AudioEngine.playClick();
+  state.mode = 'playing';
+  AudioEngine.startBgm();
+  updateOverlays();
+}
+
+function triggerGameOver() {
+  state.mode = 'gameover';
+  state.hintVisible = false;
+  AudioEngine.stopBgm();
+  AudioEngine.playGameOver();
+
+  if (state.score > state.best) {
+    state.best = state.score;
+    PlayablesAdapter.saveData({ best: state.best, hintSeen: state.hintSeen });
+  }
+  PlayablesAdapter.sendScore(state.score);
+
+  elOverScore.textContent = String(state.score);
+  elOverBest.textContent = String(state.best);
+  const stars = state.score >= 800 ? 3 : (state.score >= 250 ? 2 : (state.score > 0 ? 1 : 0));
+  elOverStars.forEach((el, i) => {
+    el.classList.toggle('lit', i < stars);
+    el.classList.toggle('dim', i >= stars);
+  });
+  syncHUD();
+  updateOverlays();
+}
+
+function triggerMiss(splatX, splatZ) {
+  state.misses++;
+  state.lives = Math.max(0, state.lives - 1);
+  state.combo = 0;
+  state.multiplier = 1;
+  state.shake = 0.25;
+
+  const lostHeart = elHearts[state.lives];
+  if (lostHeart) {
+    lostHeart.classList.remove('shake');
+    void lostHeart.offsetWidth;
+    lostHeart.classList.add('shake');
+  }
+
+  for (const k in bearAnim) bearAnim[k].oops = 1.0;
+  AudioEngine.playMiss();
+
+  const dishX = Math.cos(state.armAngle) * 1.04;
+  const dishZ = Math.sin(state.armAngle) * 1.04;
+  spawnFlyingTreat(dishX, dishZ, splatX, splatZ, false, state.treatType, state.isGolden, state.isDouble, state.targetBear);
+  syncHUD();
+
+  if (state.lives <= 0) {
+    triggerGameOver();
+  } else {
+    pickNextTarget(false);
+  }
+}
+
+function performToss() {
+  if (state.mode !== 'playing') return false;
+  AudioEngine.unlock();
+
+  // Dismiss first-move hint on first tap
+  if (state.hintVisible) {
+    state.hintVisible = false;
+    state.hintSeen = true;
+    elHint.classList.add('hidden');
+    PlayablesAdapter.saveData({ best: state.best, hintSeen: true });
+  }
+
+  const diff = Math.abs(angleDiff(state.armAngle, state.targetAngle));
+  const dishX = Math.cos(state.armAngle) * 1.04;
+  const dishZ = Math.sin(state.armAngle) * 1.04;
+
+  if (diff <= state.hitWindow) {
+    // === SUCCESSFUL SERVE! ===
+    const isPerfect = diff <= state.perfectWindow;
+    const b = BEAR_MAP[state.targetBear];
+    state.served++;
+    state.combo++;
+    state.multiplier = 1 + Math.floor(state.combo / 3);
+
+    const basePts = state.isGolden ? 100 : (state.isDouble ? 80 : 50);
+    const perfectBonus = isPerfect ? 25 : 0;
+    const gained = (basePts + perfectBonus) * state.multiplier;
+    state.score += gained;
+    if (state.score > state.best) {
+      state.best = state.score;
+      PlayablesAdapter.saveData({ best: state.best, hintSeen: state.hintSeen });
+    }
+
+    // Bear celebration + flying treat arc!
+    bearAnim[b.id].celeb = 1.0;
+    spawnFlyingTreat(dishX, dishZ, b.pos[0], b.pos[2], true, state.treatType, state.isGolden, state.isDouble, b.id);
+    if (isPerfect || state.isGolden) {
+      spawnSparkles(b.pos[0], 1.4, b.pos[2], 16);
+    }
+    addPopup2D(b.pos[0], b.headHeight + 0.35, b.pos[2], '+' + gained, (isPerfect || state.isGolden) ? '#ffe046' : '#fff8e2', isPerfect ? 1.2 : 1.0);
+
+    AudioEngine.playToss();
+    AudioEngine.playCatch(state.combo, isPerfect, state.isGolden);
+    AudioEngine.playBearFoley(b.id);
+
+    // Combo pill pop animation
+    if (state.combo >= 2) {
+      elComboPill.classList.remove('pop');
+      void elComboPill.offsetWidth;
+      elComboPill.classList.add('pop');
+    }
+
+    // PARTY TIME milestone every 5 combo!
+    if (state.combo > 0 && state.combo % 5 === 0) {
+      state.partyTimeTimer = 2.6;
+      AudioEngine.playPartyTime();
+      spawnConfetti(0, 1.8, 0, 55, 5.4);
+      spawnSparkles(0, 1.5, 0, 22);
+      for (const k in bearAnim) bearAnim[k].dance = 1.0;
+      for (const bl of BALLOONS) {
+        if (bl.pop <= 0) {
+          bl.pop = 3.2; // Pop balloon with confetti burst, then respawn!
+          spawnConfetti(bl.x, bl.y, bl.z, 12, 2.8);
+        }
+      }
+      addPopup2D(0, 2.5, 0, '★ ×' + state.multiplier + ' ★', '#ffde3a', 1.45);
+    }
+
+    // Occasional direction reversal after combos (every 4 serves starting at served >= 4)
+    if (state.served >= 4 && state.served % 4 === 0) {
+      state.armDir = -state.armDir;
+      state.reverseFlash = 1.0;
+      AudioEngine.playReverse();
+    }
+
+    syncHUD();
+    pickNextTarget(false);
+    return true;
+  } else {
+    // === MISS (wrong bear / wrong timing) ===
+    const missX = Math.cos(state.armAngle) * 2.35;
+    const missZ = Math.sin(state.armAngle) * 2.35;
+    AudioEngine.playToss();
+    triggerMiss(missX, missZ);
+    return false;
+  }
+}
+
+function toggleAudio() {
+  AudioEngine.unlock();
+  AudioEngine.setMuted(!AudioEngine.isMuted());
+  syncAudioIcons();
+  if (!AudioEngine.isMuted()) {
+    AudioEngine.playClick();
+    if (state.mode === 'playing') AudioEngine.startBgm();
+  }
+}
+
+// Wire UI button events
+elBtnPlay.addEventListener('click', (e) => { e.stopPropagation(); startGame(); });
+elBtnPause.addEventListener('click', (e) => { e.stopPropagation(); AudioEngine.playClick(); pauseGame(); });
+elBtnResume.addEventListener('click', (e) => { e.stopPropagation(); resumeGame(); });
+elBtnPauseRestart.addEventListener('click', (e) => { e.stopPropagation(); startGame(); });
+elBtnReplay.addEventListener('click', (e) => { e.stopPropagation(); startGame(); });
+elBtnAudio.addEventListener('click', (e) => { e.stopPropagation(); toggleAudio(); });
+
+// Single-tap / single-click play area input
+let lastPointerDownTime = 0;
+function onPlayPointer(e) {
+  if (e.target && e.target.closest && e.target.closest('button')) return;
+  if (state.mode !== 'playing') return;
+  const now = performance.now();
+  if (now - lastPointerDownTime < 65) return; // debounce synthetic mouse after touch
+  lastPointerDownTime = now;
+  e.preventDefault();
+  performToss();
+}
+glCanvas.addEventListener('pointerdown', onPlayPointer, { passive: false });
+
+// Keyboard controls
+window.addEventListener('keydown', (e) => {
+  const code = e.code;
+  if (code === 'Space' || code === 'Enter' || code === 'ArrowUp' || code === 'ArrowDown' || code === 'ArrowLeft' || code === 'ArrowRight') {
+    e.preventDefault();
+    if (state.mode === 'playing') performToss();
+    else if (state.mode === 'start') startGame();
+    else if (state.mode === 'gameover' && (code === 'Space' || code === 'Enter')) startGame();
+  } else if (code === 'KeyP' || code === 'Escape') {
+    if (state.mode === 'playing') pauseGame();
+    else if (state.mode === 'paused') resumeGame();
+  } else if (code === 'KeyM') {
+    if (state.audioButtonVisible) toggleAudio();
+  } else if (code === 'KeyR') {
+    if (state.mode === 'gameover' || state.mode === 'paused') startGame();
+  }
+});
+
+// Auto-pause on tab hidden / window blur + YT Playables hooks
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && state.mode === 'playing') pauseGame();
+});
+window.addEventListener('blur', () => {
+  if (state.mode === 'playing') pauseGame();
+});
+PlayablesAdapter.onPause(() => { if (state.mode === 'playing') pauseGame(); });
+PlayablesAdapter.onResume(() => { /* keep paused overlay or allow immediate resume; state stays clean */ });
+PlayablesAdapter.onAudioChange((enabled) => {
+  AudioEngine.setMuted(!enabled);
+  syncAudioIcons();
+});
+
+// Load persisted best score & hint-seen flag
+PlayablesAdapter.loadData((saved) => {
+  if (saved && typeof saved.best === 'number') state.best = Math.max(state.best, saved.best);
+  if (saved && typeof saved.hintSeen === 'boolean') state.hintSeen = saved.hintSeen;
+  syncHUD();
+});
+
+/* ============================================================================
+   12. RESPONSIVE CAMERA, RENDER LOOP & DEBUG HOOK (window.__game)
+   ============================================================================ */
+let cssW = window.innerWidth || 1280;
+let cssH = window.innerHeight || 720;
+let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+const matProj = M4.create();
+const matView = M4.create();
+const matVP = M4.create();
+const matLightProj = M4.create();
+const matLightView = M4.create();
+const matLightVP = M4.create();
+let camPos = [0, 7.6, 11.2];
+
+// Precompute static light VP for warm window sunlight
+M4.ortho(matLightProj, -7.8, 7.8, -7.5, 7.5, 1.0, 26.0);
+M4.lookAt(matLightView, 6.2, 11.5, 6.8, 0, 0.5, -0.4, 0, 1, 0);
+M4.mul(matLightVP, matLightProj, matLightView);
+
+function resize() {
+  cssW = Math.max(1, window.innerWidth);
+  cssH = Math.max(1, window.innerHeight);
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const bw = Math.floor(cssW * dpr), bh = Math.floor(cssH * dpr);
+  if (glCanvas.width !== bw || glCanvas.height !== bh) {
+    glCanvas.width = bw; glCanvas.height = bh;
+    uiCanvas.width = bw; uiCanvas.height = bh;
+  }
+  updateCamera(0);
+}
+
+function updateCamera(shakeAmt) {
+  const aspect = cssW / cssH;
+  const isPortrait = aspect < 0.88;
+  const fovY = (isPortrait ? 44 : 38) * (PI / 180);
+  const tanY = Math.tan(fovY * 0.5);
+  const tanX = tanY * aspect;
+
+  // Guarantee all 5 bears (width ~8.2, depth ~6.8) + turntable fit comfortably in EVERY viewport!
+  const distW = (isPortrait ? 4.28 : 4.50) / Math.max(tanX, 0.12);
+  const distH = (isPortrait ? 4.30 : 4.32) / tanY;
+  const dist = Math.max(distW, distH, 10.8);
+
+  const elev = isPortrait ? 0.68 : 0.57; // radians above XZ plane
+  const lookY = isPortrait ? 0.50 : 0.68;
+  const lookZ = isPortrait ? -0.35 : -0.32;
+
+  const shX = shakeAmt > 0 ? (Math.random() - 0.5) * shakeAmt * 0.35 : 0;
+  const shY = shakeAmt > 0 ? (Math.random() - 0.5) * shakeAmt * 0.25 : 0;
+
+  camPos[0] = shX;
+  camPos[1] = lookY + Math.sin(elev) * dist + shY;
+  camPos[2] = lookZ + Math.cos(elev) * dist;
+
+  M4.persp(matProj, fovY, aspect, 0.5, 70.0);
+  M4.lookAt(matView, camPos[0], camPos[1], camPos[2], 0, lookY, lookZ, 0, 1, 0);
+  M4.mul(matVP, matProj, matView);
+}
+
+window.addEventListener('resize', resize);
+resize();
+
+function render3D(t) {
+  if (!hasWebGL2) return;
+  opaqueQueue.length = 0;
+  alphaQueue.length = 0;
+  matPoolIdx = 0;
+
+  drawPopsHouse(t, state.mood);
+  drawTurntableAndArm(t, state.mood);
+  for (const b of BEARS) {
+    drawBear(b, t, b.id === state.targetBear, state.mood);
+  }
+  updateAndDrawParticles(lastDt, t);
+
+  // 1. Shadow Pass
+  gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFBO);
+  gl.viewport(0, 0, SHADOW_SIZE, SHADOW_SIZE);
+  gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(progShadow);
+  gl.uniformMatrix4fv(uShad.uLightVP, false, matLightVP);
+  gl.cullFace(gl.FRONT);
+  for (let i = 0; i < opaqueQueue.length; i++) {
+    const it = opaqueQueue[i];
+    if (!it.castShadow) continue;
+    gl.uniformMatrix4fv(uShad.uModel, false, it.mat);
+    gl.bindVertexArray(it.mesh.vao);
+    gl.drawElements(gl.TRIANGLES, it.mesh.count, gl.UNSIGNED_SHORT, 0);
+  }
+  gl.cullFace(gl.BACK);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+  // 2. Main Pass
+  gl.viewport(0, 0, glCanvas.width, glCanvas.height);
+  gl.clearColor(0.84, 0.91, 0.96, 1.0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(progMain);
+
+  gl.uniformMatrix4fv(uMain.uVP, false, matVP);
+  gl.uniformMatrix4fv(uMain.uLightVP, false, matLightVP);
+  gl.uniform3f(uMain.uCamPos, camPos[0], camPos[1], camPos[2]);
+  gl.uniform3f(uMain.uLightDir, 0.45, 0.80, 0.40);
+  gl.uniform1f(uMain.uMood, state.mood);
+  gl.uniform1f(uMain.uTime, t);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+  gl.uniform1i(uMain.uShadowMap, 0);
+
+  gl.disable(gl.BLEND);
+  gl.depthMask(true);
+  for (let i = 0; i < opaqueQueue.length; i++) {
+    const it = opaqueQueue[i];
+    gl.uniformMatrix4fv(uMain.uModel, false, it.mat);
+    gl.uniform4f(uMain.uColor, it.r, it.g, it.b, 1.0);
+    gl.uniform4f(uMain.uMat, it.rough, it.rim, it.emit, it.pat);
+    gl.uniform1f(uMain.uNoShadow, it.noShadow ? 1.0 : 0.0);
+    gl.bindVertexArray(it.mesh.vao);
+    gl.drawElements(gl.TRIANGLES, it.mesh.count, gl.UNSIGNED_SHORT, 0);
+  }
+
+  // 3. Alpha Pass (glowing rings, sector highlight, bubbles, contact shadows)
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  gl.depthMask(false);
+  for (let i = 0; i < alphaQueue.length; i++) {
+    const it = alphaQueue[i];
+    gl.uniformMatrix4fv(uMain.uModel, false, it.mat);
+    gl.uniform4f(uMain.uColor, it.r, it.g, it.b, it.a);
+    gl.uniform4f(uMain.uMat, it.rough, it.rim, it.emit, it.pat);
+    gl.uniform1f(uMain.uNoShadow, 1.0);
+    gl.bindVertexArray(it.mesh.vao);
+    gl.drawElements(gl.TRIANGLES, it.mesh.count, gl.UNSIGNED_SHORT, 0);
+  }
+  gl.depthMask(true);
+  gl.disable(gl.BLEND);
+  gl.bindVertexArray(null);
+}
+
+// Update ghost hand hint position & timed tap pulse
+function updateHintUI() {
+  if (!state.hintVisible || state.mode !== 'playing') {
+    elHint.classList.add('hidden');
+    return;
+  }
+  elHint.classList.remove('hidden');
+  const px = Math.cos(state.targetAngle) * 1.72;
+  const pz = Math.sin(state.targetAngle) * 1.72;
+  const sp = projectToScreen(px, 0.56, pz, matVP, cssW, cssH);
+  elHint.style.left = clamp(sp.x + 14, 48, cssW - 48) + 'px';
+  elHint.style.top  = clamp(sp.y + 22, 92, cssH - 52) + 'px';
+
+  const aligned = Math.abs(angleDiff(state.armAngle, state.targetAngle)) <= state.hitWindow;
+  if (aligned && !state.lastHintTapCycle) {
+    elHint.classList.remove('tap');
+    void elHint.offsetWidth;
+    elHint.classList.add('tap');
+  } else if (!aligned) {
+    elHint.classList.remove('tap');
+  }
+  state.lastHintTapCycle = aligned;
+}
+
+let lastTime = performance.now();
+let lastDt = 0.016;
+let simTime = 0;
+let idleBubbleTimer = 0;
+
+function tick(now) {
+  const rawDt = (now - lastTime) * 0.001;
+  lastTime = now;
+  const dt = clamp(rawDt, 0.001, 0.05);
+  lastDt = state.mode === 'paused' ? 0 : dt;
+
+  if (state.mode !== 'paused') {
+    simTime += dt;
+
+    // Gentle mood interpolation (warms up lanterns & party atmosphere with combos!)
+    const targetMood = state.mode === 'playing'
+      ? clamp(state.combo / 10 + (state.partyTimeTimer > 0 ? 0.45 : 0), 0, 1)
+      : 0.25;
+    state.mood = lerp(state.mood, targetMood, dt * 3.0);
+
+    if (state.partyTimeTimer > 0) state.partyTimeTimer = Math.max(0, state.partyTimeTimer - dt);
+    if (state.reverseFlash > 0) state.reverseFlash = Math.max(0, state.reverseFlash - dt * 1.4);
+    if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 1.5);
+    if (state.treatPop < 1) state.treatPop = Math.min(1, state.treatPop + dt * 4.5);
+
+    // Respawn popped balloons after a pause
+    for (const bl of BALLOONS) {
+      if (bl.pop > 0) bl.pop = Math.max(0, bl.pop - dt);
+    }
+
+    // Bear blinking & reaction timers
+    for (const b of BEARS) {
+      const st = bearAnim[b.id];
+      if (st.celeb > 0) st.celeb = Math.max(0, st.celeb - dt * 1.45);
+      if (st.oops > 0) st.oops = Math.max(0, st.oops - dt * 1.7);
+      if (st.dance > 0) st.dance = Math.max(0, st.dance - dt * 0.42);
+      st.nextBlink -= dt;
+      if (st.nextBlink <= 0) {
+        st.blink = 1.0;
+        st.nextBlink = 2.4 + Math.random() * 3.2;
+      }
+      if (st.blink > 0) st.blink = Math.max(0, st.blink - dt * 6.5);
+    }
+
+    // Dot playfully blows occasional idle bubbles!
+    idleBubbleTimer -= dt;
+    if (idleBubbleTimer <= 0) {
+      idleBubbleTimer = 2.6 + Math.random() * 2.2;
+      const db = BEAR_MAP.dot;
+      spawnBubbles(db.pos[0] - 0.15, 1.25, db.pos[2] - 0.1, 2);
+    }
+
+    if (state.mode === 'start') {
+      // Gentle showcase rotation on start screen
+      state.armAngle = wrapAngle(state.armAngle + dt * 0.72);
+    } else if (state.mode === 'playing') {
+      // Advance serving arm
+      state.armAngle = wrapAngle(state.armAngle + state.armSpeed * state.armDir * dt);
+      const diff = Math.abs(angleDiff(state.armAngle, state.targetAngle));
+      if (diff <= state.hitWindow) {
+        state.armEnteredTarget = true;
+      } else if (state.armEnteredTarget && diff > state.hitWindow + 0.10) {
+        // Arm swept completely past target bear without a toss!
+        const b = BEAR_MAP[state.targetBear];
+        triggerMiss(b.pos[0] * 0.78, b.pos[2] * 0.78);
+      }
+    }
+  }
+
+  updateCamera(state.shake);
+  render3D(simTime);
+  render2DOverlay(lastDt, simTime, matVP, cssW, cssH, dpr);
+  updateHintUI();
+
+  PlayablesAdapter.firstFrameReady();
+  requestAnimationFrame(tick);
+}
+
+/* ============================================================================
+   13. AUTOMATED PLAYTEST DEBUG HOOK (window.__game)
+   ============================================================================ */
+function btnCenter(el) {
+  if (!el || el.classList.contains('hidden')) return null;
+  const r = el.getBoundingClientRect();
+  if (r.width <= 0 || r.height <= 0) return null;
+  return { x: Math.round(r.left + r.width * 0.5), y: Math.round(r.top + r.height * 0.5) };
+}
+
+function getBearScreenPositions() {
+  const out = {};
+  for (const b of BEARS) {
+    const p = projectToScreen(b.pos[0], b.headHeight * 0.55, b.pos[2], matVP, cssW, cssH);
+    out[b.id] = { x: Math.round(p.x), y: Math.round(p.y) };
+  }
+  return out;
+}
+
+window.__game = {
+  getState() {
+    return {
+      mode: state.mode,
+      score: state.score,
+      best: state.best,
+      combo: state.combo,
+      multiplier: state.multiplier,
+      lives: state.lives,
+      served: state.served,
+      misses: state.misses,
+      targetBear: state.targetBear,
+      armAngle: state.armAngle,
+      targetAngle: state.targetAngle,
+      armSpeed: state.armSpeed,
+      hintVisible: state.hintVisible,
+      audioButtonVisible: state.audioButtonVisible,
+      muted: AudioEngine.isMuted(),
+      webgl2: hasWebGL2
+    };
+  },
+  start() { startGame(); },
+  restart() { startGame(); },
+  pause() { pauseGame(); },
+  resume() { resumeGame(); },
+  toggleAudio() { toggleAudio(); },
+  toss() { return performToss(); },
+  alignArmToTarget() {
+    state.armAngle = state.targetAngle;
+    state.armEnteredTarget = true;
+  },
+  getBearScreenPositions,
+  getLayout() {
+    const restartBtn = state.mode === 'gameover'
+      ? btnCenter(elBtnReplay)
+      : (state.mode === 'paused' ? btnCenter(elBtnPauseRestart) : null);
+    return {
+      playArea: { x: Math.round(cssW * 0.5), y: Math.round(cssH * 0.55) },
+      buttons: {
+        pause: state.mode === 'playing' ? btnCenter(elBtnPause) : null,
+        audio: (state.mode !== 'start' && state.audioButtonVisible) ? btnCenter(elBtnAudio) : null,
+        restart: restartBtn,
+        play: state.mode === 'start' ? btnCenter(elBtnPlay) : (state.mode === 'paused' ? btnCenter(elBtnResume) : null)
+      },
+      bears: getBearScreenPositions()
+    };
+  }
+};
+
+/* ============================================================================
+   14. BOOTSTRAP
+   ============================================================================ */
+if (hasWebGL2) {
+  try {
+    initWebGL();
+    syncHUD();
+    updateOverlays();
+    render3D(0);
+    PlayablesAdapter.firstFrameReady();
+    PlayablesAdapter.gameReady();
+    requestAnimationFrame(tick);
+  } catch (err) {
+    hasWebGL2 = false;
+    elFallback.classList.remove('hidden');
+    PlayablesAdapter.firstFrameReady();
+    PlayablesAdapter.gameReady();
+  }
+} else {
+  elFallback.classList.remove('hidden');
+  PlayablesAdapter.firstFrameReady();
+  PlayablesAdapter.gameReady();
+}
+})();
+</script>
+</body>
+</html>
