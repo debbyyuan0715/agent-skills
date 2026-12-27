@@ -1,0 +1,404 @@
+/* game.js - state machine, input, persistence, PlayablesAdapter and the window.__game test hook
+
+   window.__game (automation hook; every action goes through the same code as the UI):
+     state    getState()  getLayout()  getMutator()
+     run      startRun({difficulty,ng,seed,wave})  startNGPlus()  unlockNGPlus()  restart()  continueRun('secret'|'endless')
+              jumpToWave(n)  startWave()  setSpeed(1|2|3)  pause()  resume()  stepForTest(seconds)  setDifficulty(id)
+     wheel    spin()  setNextSpin([outer,middle,inner])  toggleAutoSpin()  giveCoins(n)
+     bears    addBear(type, star, 'bench'|'grid'|{col,row})  placeBear(slot,col,row)  merge(idA,idB)  chooseEvolution(0|1)
+     charms   offerDraft([ids])  chooseDraft(0..2)  skipDraft()  addRelic(id)
+     combat   damageEnemy(id,n)  killAllEnemies()  setHouseHp(n)
+     menus    openSettings()  openAchievements()  openTeaHouse()  openCharms()  closeModal()  setVolume(key,0..1)  giveLeaves(n)  buyUpgrade(id)
+   getState().modal is null or 'evolve' | 'draft' | 'settings' | 'trophies' | 'teahouse' | 'charms'; an open modal freezes the battle. */
+(function () {
+  'use strict';
+  const FB = window.FB, STEP = 1 / 60;
+
+  /* ---------- YouTube Playables SDK adapter (no-op everywhere else) ---------- */
+  class PlayablesAdapter {
+    constructor() { this.yt = typeof window.ytgame === 'object' && window.ytgame ? window.ytgame : null; this.first = false; this.ready = false; }
+    get detected() { return !!this.yt; }
+    call(path, ...args) {
+      try { let o = this.yt; const ks = path.split('.'), fn = ks.pop(); for (const k of ks) o = o && o[k]; if (o && typeof o[fn] === 'function') return o[fn](...args); } catch (e) { /* the host SDK must never break the game */ }
+      return undefined;
+    }
+    firstFrame() { if (!this.first) { this.first = true; this.call('game.firstFrameReady'); } }
+    gameReady() { if (!this.ready) { this.ready = true; this.call('game.gameReady'); } }
+    audioEnabled() { const v = this.call('system.isAudioEnabled'); return v === undefined ? true : !!v; }
+    onAudio(fn) { this.call('system.onAudioEnabledChange', fn); }
+    onPause(fn) { this.call('system.onPause', fn); }
+    onResume(fn) { this.call('system.onResume', fn); }
+    score(value) { const r = this.call('engagement.sendScore', { value }); if (r && r.catch) r.catch(() => {}); }
+    async load() {
+      let raw = null;
+      if (this.yt) { try { raw = await this.call('game.loadData'); } catch (e) { raw = null; } }
+      if (!raw) { try { raw = window.localStorage.getItem(SAVE_KEY); } catch (e) { raw = null; } }
+      try { const o = raw ? JSON.parse(raw) : null; return o && typeof o === 'object' ? o : null; } catch (e) { return null; }
+    }
+    save(obj) {
+      const raw = JSON.stringify(obj);
+      if (this.yt) { const r = this.call('game.saveData', raw); if (r && r.catch) r.catch(() => {}); }
+      try { window.localStorage.setItem(SAVE_KEY, raw); } catch (e) { /* storage may be blocked */ }
+    }
+  }
+  const SAVE_KEY = 'fivebears_teawheel_v1';
+  const freshSave = () => ({ v: 2, bestWave: 0, wins: 0, finale: 0, runs: 0, leaves: 0, muted: false, speed: 1, auto: false, autoSpin: false, difficulty: 'normal', ngUnlocked: false, achievements: [], meta: {}, settings: { master: 0.8, bgm: 0.6, sfx: 0.9, gfx: 'high' }, run: null });
+
+  class Game {
+    constructor() {
+      this.canvas = document.getElementById('game'); this.bg = document.getElementById('bg');
+      // Without a real GPU, accelerated canvas is emulated and far slower than plain CPU rasterising.
+      this.soft = FB.softwareGL;
+      this.c = this.canvas.getContext('2d', { willReadFrequently: this.soft }); this.b = this.bg.getContext('2d', { alpha: false, willReadFrequently: this.soft });
+      this.yt = new PlayablesAdapter(); this.audio = new FB.Audio(); this.music = new FB.Music(this.audio); this.save = freshSave(); this.focus = null; this.usingPad = false; this.autoSpin = false; this.spinT = 0; this.draftT = 0; this.earned = 0; this.lowFx = false; this.nav = new FB.Nav(this); this.menus = new FB.Menus(this);
+      this.mode = 'title'; this.prevMode = 'prep'; this.speed = 1; this.auto = false; this.autoT = 0; this.sim = null;
+      this.selected = null; this.drag = null; this.pressed = null; this.hoverKey = null; this.hoverCell = null; this.overlayT = 0; this.frames = 0; this.fps = 60; this.fpsN = 0; this.fpsT = 0; this.acc = 0; this.dropPoint = null; this.saveT = 0;
+      this.wheel = new FB.Wheel((ring, k, stop) => this.audio.play(stop ? 'stop' : 'tick', ring)); this.titleWheel = new FB.Wheel();
+      this.view = new FB.View(this); this.ui = new FB.UI(this);
+      this.ach = new FB.AchievementTracker([], (a) => { this.menus.toast(a); this.persist(); });
+      this.quality = 1; this.slowFor = 0;
+      this.resize(); this.bindInput();
+      this.yt.onPause(() => { this.hostPaused = true; this.pause(); this.audio.suspend(); });
+      this.yt.onResume(() => { this.hostPaused = false; this.audio.unlock(); });
+      this.audio.setSystem(this.yt.audioEnabled()); this.yt.onAudio((v) => this.audio.setSystem(!!v));
+      this.boot();
+      this.last = performance.now(); this.loop = this.loop.bind(this); requestAnimationFrame(this.loop);
+    }
+    async boot() {
+      const d = await this.yt.load();
+      if (d) { const f = freshSave(); for (const k in f) if (d[k] !== undefined && (f[k] === null || typeof d[k] === typeof f[k])) f[k] = k === 'settings' ? Object.assign(f[k], d[k]) : d[k]; if (!FB.DIFFICULTY[f.difficulty]) f.difficulty = 'normal'; this.save = f; }
+      for (const k of ['master', 'bgm', 'sfx']) { const v = +this.save.settings[k]; this.audio.vol[k] = this.save.settings[k] = Number.isFinite(v) ? FB.clamp(v, 0, 1) : 0.7; } this.autoSpin = !!this.save.autoSpin; this.applyGfx();
+      this.audio.setUser(!this.save.muted); this.speed = [1, 2, 3].includes(this.save.speed) ? this.save.speed : 1; this.auto = !!this.save.auto;
+      this.ach.unlocked = new Set(this.save.achievements); this.loaded = true;
+    }
+    /** What is underneath a pause overlay. */
+    get baseMode() { return this.mode === 'paused' ? this.prevMode : this.mode; }
+
+    get live() { return this.mode === 'prep' || this.mode === 'battle'; }
+
+    /** Button row under a pause, victory, finale or defeat card. */
+    get overlayBtns() {
+      const L = this.layout, s = this.sim; if (this.mode !== 'victory' && this.mode !== 'defeat') return L.overlayButtons;
+      if (this.mode === 'defeat') return L.row(['main', 'teahouse', 'home']);
+      return s && s.final ? L.row(['endless', 'ng', 'home'], L.H - L.btnSize - (L.portrait ? 40 : 24) * L.s) : L.row(['secret', 'endless', 'ng', 'home']);
+    }
+
+    /* ---------- settings ---------- */
+    applyGfx() { this.lowFx = this.save.settings.gfx === 'perf'; FB.MAX_P = this.lowFx ? 130 : 340; if (this.layout) this.resize(); }
+    setVolume(k, v) { this.save.settings[k] = FB.clamp(v, 0, 1); this.audio.unlock(); this.audio.setVol(k, this.save.settings[k]); }
+    fullscreen() { try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else document.documentElement.requestFullscreen().catch(() => {}); } catch (e) { /* not allowed inside some hosts */ } }
+
+    /* ---------- layout ---------- */
+    resize() {
+      const W = Math.max(240, window.innerWidth), H = Math.max(240, window.innerHeight);
+      const dpr = Math.min(window.devicePixelRatio || 1, this.lowFx ? 1 : 2) * this.quality, bench = this.sim ? this.sim.benchSize : FB.BENCH_SIZE;
+      if (this.layout && this.layout.W === W && this.layout.H === H && this.dpr === dpr && this.benchN === bench) return; // spurious resize must not cancel a drag
+      this.dpr = dpr;
+      for (const k of [this.canvas, this.bg]) { k.width = Math.round(W * this.dpr); k.height = Math.round(H * this.dpr); k.style.width = W + 'px'; k.style.height = H + 'px'; }
+      const moved = !this.layout || this.layout.W !== W || this.layout.H !== H;
+      this.benchN = bench; this.layout = FB.computeLayout(W, H, bench); this.ui.logo = null; this.menus.layout();
+      if (moved) { this.drag = null; this.hoverCell = null; this.view.fx.list.length = 0; } // a pure resolution change keeps the drag alive
+      this.paintBg();
+    }
+    paintBg() {
+      const c = this.b; c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      if (this.mode === 'title') FB.paintTitle(c, this.layout); else { FB.paintCourtyard(c, this.layout); this.ui.paintStatic(c); }
+    }
+
+    /* ---------- run lifecycle ---------- */
+    startRun(o, snap) {
+      o = o || {};
+      this.menus.stack.length = 0; this.sim = new FB.Sim({ difficulty: (snap && snap.diff) || o.difficulty || this.save.difficulty, ng: snap ? snap.ng : o.ng, wave: o.wave, seed: o.seed, meta: this.save.meta });
+      if (snap) this.sim.restore(snap);
+      this.resize(); this.view.reset(); this.view.attach(this.sim); this.ach.attach(this.sim); this.wheel.spin = null; this.wheel.preview = null; this.wheel.setRings(this.sim.rings, []); this.earned = 0; this.draftT = 0.2;
+      if (this.sim.mutator && !(snap && snap.draft)) this.view.mut = { m: this.sim.mutator, t: 0 };
+      const bus = this.sim.bus;
+      bus.on('waveClear', (d) => { if (this.sim.outcome) return; this.setMode('prep'); this.draftT = 1.1; this.autoT = FB.ECON.autoStartSec; this.save.bestWave = Math.max(this.save.bestWave, d.wave); this.persist(true); });
+      bus.on('victory', ({ final }) => { if (final) this.save.finale++; else this.save.wins++; this.save.ngUnlocked = true; this.endRun('victory'); });
+      bus.on('defeat', () => this.endRun('defeat'));
+      for (const e of ['spinEnd', 'place', 'merge', 'sell', 'evolve']) bus.on(e, () => { if (this.mode === 'prep') this.saveT = 0.6; });
+      this.wheel.spin = null; this.wheel.result = null; this.wheel.idle = true; this.wheel.glow = 0;
+      this.selected = null; this.drag = null; this.acc = 0; this.autoT = FB.ECON.autoStartSec; this.ui.shown.coins = this.sim.coins; this.ui.shown.hp = this.sim.houseHp;
+      if (!snap) this.save.runs++;
+      this.setMode('prep'); this.persist(true);
+    }
+    endRun(mode) {
+      const s = this.sim; this.selected = null; this.drag = null; this.wheel.spin = null;
+      this.earned = s.teaLeaves - s.banked; s.banked = s.teaLeaves; this.save.leaves += this.earned; this.menus.stack.length = 0; if (mode === 'victory') this.save.bestWave = Math.max(this.save.bestWave, s.wave);
+      // after wave 20 the door to the secret stage stays open even if the player leaves now
+      if (mode === 'victory' && !s.final) { const q = s.snapshot(); q.wave = FB.SECRET_WAVE; q.hp = Math.min(s.houseMaxHp, q.hp + 5); this.save.run = q; } else this.save.run = null;
+      this.setMode(mode); this.audio.play(mode); this.persist();
+      this.yt.score((mode === 'victory' ? s.wave : s.wave - 1) * 1000 + s.houseHp * 10 + s.stats.kills);
+    }
+    /** From the victory card: 'secret' or 'endless'. */
+    continueRun(kind) {
+      const s = this.sim; if (!s || this.mode !== 'victory' || !s.continueRun(kind)) return false; this.audio.play('click'); this.draftT = 0.5; this.autoT = FB.ECON.autoStartSec; this.setMode('prep'); this.persist(true); return true;
+    }
+    setMode(m) {
+      const wasTitle = this.mode === 'title'; if (m === 'paused') this.prevMode = this.mode;
+      this.mode = m; this.overlayT = 0; this.hoverKey = null; this.pressed = null;
+      this.focus = null; if (this.usingPad) this.nav.focusFirst(); if (m === 'victory') { this.view.confetti(60, this.layout.W / 2, this.layout.H * 0.3); this.view.shake = 0; }
+      if (wasTitle !== (m === 'title')) { this.view.fx.list.length = 0; this.paintBg(); }
+    }
+    /** Checkpoint is always a prep-phase state, so leaving mid-battle resumes at the start of that wave. */
+    persist(checkpoint) {
+      const s = this.save; s.achievements = [...this.ach.unlocked]; s.muted = !this.audio.user; s.speed = this.speed; s.auto = this.auto; s.autoSpin = this.autoSpin;
+      if (checkpoint && this.sim && !this.sim.outcome && !this.sim.inBattle) s.run = this.sim.snapshot();
+      if (this.loaded) this.yt.save(s);
+    }
+    toTitle() { this.persist(this.baseMode === 'prep'); this.sim = null; this.selected = null; this.drag = null; this.menus.stack.length = 0; this.resize(); this.view.reset(); this.setMode('title'); }
+
+    /* ---------- player actions (shared by mouse, touch, keyboard and gamepad) ---------- */
+    act(name, arg) {
+      const m = this.mode, live = m === 'prep' || m === 'battle';
+      switch (name) {
+        case 'play': if (m === 'title') { this.audio.play('click'); this.startRun(); } return true;
+        case 'ng': if (this.save.ngUnlocked && (m === 'title' || m === 'victory')) { this.audio.play('click'); this.startRun({ ng: true }); return true; } return false;
+        case 'diff': this.save.difficulty = FB.DIFF_IDS[arg] || 'normal'; this.audio.play('click'); this.persist(); return true;
+        case 'autoSpin': if (!live) return false; this.autoSpin = !this.autoSpin; this.spinT = 0; this.audio.play('click'); this.persist(); return true;
+        case 'settings': case 'trophies': case 'teahouse': this.menus.open(name); return true;
+        case 'charms': if (live) this.menus.open('charms'); return live;
+        case 'secret': case 'endless': return this.continueRun(name);
+        case 'continue': if (m === 'title' && this.save.run) { this.audio.play('click'); this.startRun({}, this.save.run); } return true;
+        case 'spin': return live && this.spin();
+        case 'start': return m === 'prep' && this.startWave();
+        case 'speed': return this.setSpeed(arg);
+        case 'auto': this.auto = !this.auto; this.autoT = FB.ECON.autoStartSec; this.audio.play('click'); this.persist(); return true;
+        case 'mute': this.audio.setUser(!this.audio.user); this.audio.play('click'); this.persist(); return true;
+        case 'pause': return m === 'paused' ? this.resume() : this.pause();
+        case 'restart': { this.audio.play('click'); const s = this.sim; this.startRun(s ? { ng: s.ng, difficulty: s.difficulty } : {}); return true; }
+        case 'home': this.audio.play('click'); this.toTitle(); return true;
+        case 'sell': { const id = arg || this.selected; if (!live || !id) return false; this.selected = null; return this.sim.sell(id); }
+      }
+      return false;
+    }
+    spin() {
+      const s = this.sim;
+      if (!s || this.menus.top || this.wheel.spinning || !(this.mode === 'prep' || this.mode === 'battle')) return false;
+      const r = s.beginSpin(); if (!r) { this.audio.play('deny'); return false; }
+      this.audio.play('spin'); this.wheel.start(r, () => { const o = s.settleSpin(); if (o && o.matches >= 2) this.celebrate(o); });
+      return true;
+    }
+    celebrate(o) {
+      const w = this.layout.wheel, fx = this.view.fx, big = o.matches >= 3;
+      this.audio.play('jackpot', o.matches);
+      fx.add({ kind: 'glow', x: w.x, y: w.y, size: w.r * 1.7, life: 0.9, a: 0.9, ui: true }); fx.add({ kind: 'ring', x: w.x, y: w.y, r0: w.r * 0.4, size: w.r * 1.5, col: '#ffe04a', life: 0.6, lw: 12, ui: true });
+      fx.burst('star', w.x, w.y, big ? 26 : 13, big ? 420 : 300, { ui: true, size: 11 * this.layout.s, life: 1, drag: 1.8 });
+      this.view.confetti(big ? 48 : 16, w.x, w.y); fx.text(w.x, w.y + w.r * 0.52, big ? '★ ★ ★' : '★ ★', '#ffe04a', w.r * 0.34, { ui: true, life: 1.3, vy: -26, g: 10, edge: '#8a3a08' });
+      if (big) this.view.shake = 7;
+    }
+    startWave() { if (this.mode !== 'prep' || !this.sim || this.menus.top || this.sim.draft || this.sim.evoQueue.length) return false; this.persist(true); if (!this.sim.startWave()) return false; this.setMode('battle'); return true; }
+    setSpeed(n) { n = n | 0; if (![1, 2, 3].includes(n)) return false; this.speed = n; this.audio.play('click'); this.persist(); return true; }
+    pause() { if (this.mode !== 'prep' && this.mode !== 'battle') return false; this.drag = null; this.setMode('paused'); this.persist(this.prevMode === 'prep'); return true; }
+    resume() { if (this.mode !== 'paused') return false; this.mode = this.prevMode; this.overlayT = 0; this.hoverKey = null; this.audio.play('click'); return true; }
+
+    /* ---------- input ---------- */
+    bindInput() {
+      const cv = this.canvas, pos = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+      cv.addEventListener('pointerdown', (e) => { if (e.button > 0 || (this.pid != null && this.pid !== e.pointerId)) return; e.preventDefault(); this.pid = e.pointerId; try { cv.setPointerCapture(e.pointerId); } catch (x) { /* synthetic events */ } this.usingPad = false; this.focus = null; this.audio.unlock(); this.down(...pos(e), e.pointerType === 'touch'); });
+      cv.addEventListener('pointermove', (e) => { if (this.pid != null && this.pid !== e.pointerId) return; this.move(...pos(e), e.pointerType === 'touch'); });
+      const up = (cancel) => (e) => { if (this.pid !== e.pointerId) return; this.pid = null; this.up(...pos(e), cancel); if (e.pointerType === 'touch') this.hoverKey = null; };
+      cv.addEventListener('pointerup', up(false)); cv.addEventListener('pointercancel', up(true));
+      cv.addEventListener('contextmenu', (e) => { e.preventDefault(); this.selected = null; });
+      window.addEventListener('resize', () => this.resize());
+      window.addEventListener('blur', () => { this.drag = null; this.pressed = null; });
+      document.addEventListener('visibilitychange', () => { if (document.hidden) { if (this.mode === 'battle') this.pause(); this.audio.suspend(); } else if (this.audio.ctx && !this.hostPaused) this.audio.unlock(); });
+      window.addEventListener('keydown', (e) => {
+        if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; this.audio.unlock();
+        const k = e.code, over = this.mode === 'victory' || this.mode === 'defeat', M = this.menus, num = /^(Digit|Numpad)[1-9]$/.test(k) ? +k.slice(-1) : 0;
+        if (k === 'F11') { e.preventDefault(); return this.fullscreen(); }
+        if (/^Arrow/.test(k)) { e.preventDefault(); const d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[k]; return this.nav.move(d[0], d[1]); }
+        if ((k === 'Enter' || k === 'Space') && this.usingPad && this.focus && (k === 'Enter' || M.top || !this.live)) { e.preventDefault(); return this.nav.activate(); }
+        if (M.top) { // number keys pick a card
+          if (k === 'Space' || k === 'Enter') { e.preventDefault(); if (!['draft', 'evolve'].includes(M.kind)) M.back(); } else if (k === 'Escape') M.back(); else if (num && M.kind === 'draft') M.press('draft' + (num - 1)); else if (num && M.kind === 'evolve') M.press('evo' + (num - 1)); else if (k === 'KeyR' && M.kind === 'draft') M.press('reroll'); return;
+        }
+        if (k === 'Space' || k === 'Enter') { e.preventDefault(); if (this.mode === 'title') this.act('play'); else if (this.mode === 'paused') this.resume(); else if (over) { if (this.overlayT > 0.8) this.press('o_' + Object.keys(this.overlayBtns)[0]); } else this.act(k === 'Space' ? 'spin' : 'start'); }
+        else if (num >= 1 && num <= 3) { if (this.mode === 'title') this.act('diff', num - 1); else this.act('speed', num); }
+        else if (k === 'Escape' && this.selected && this.mode !== 'paused') this.selected = null;
+        else if (k === 'Escape' || k === 'KeyP') { if (this.mode !== 'title' && !over) this.act('pause'); }
+        else if (k === 'KeyM') this.act('mute');
+        else if (k === 'KeyA') this.act('autoSpin');
+        else if (k === 'KeyC') this.act('charms');
+        else if (k === 'KeyO') { if (this.mode === 'title' || this.mode === 'paused') this.act('settings'); }
+        else if (k === 'KeyX' || k === 'Delete') this.act('sell');
+      });
+    }
+    /** Every pressable thing on screen right now, as [{key, x, y, w, h}]. Shared by pointer hit tests and focus navigation. */
+    buttons() {
+      const L = this.layout, m = this.mode, l = [], add = (key, r) => { if (r) l.push({ key, x: r.x, y: r.y, w: r.w, h: r.h }); };
+      if (this.menus.top) { for (const b of this.menus.btns) add('m_' + b.key, b); return l; }
+      if (m === 'title') { add('play', L.playButton); if (this.save.run) add('continue', L.continueButton); if (this.save.ngUnlocked) add('ng', L.ngButton); L.diffButtons.forEach((r, i) => add('diff' + i, r)); ['teahouse', 'trophies', 'settings'].forEach((k, i) => add(k, L.titleIcons[L.portrait ? i : 2 - i])); add('titleMute', L.titleMute); return l; }
+      if (!this.live) { const O = this.overlayBtns; for (const k in O) add('o_' + k, O[k]); return l; }
+      add('spin', L.spinButton); add('autoSpin', L.autoSpinButton); add('start', L.startWaveButton); add('auto', L.autoButton); add('pause', L.pauseButton); add('mute', L.muteButton);
+      L.speedButtons.forEach((r, i) => add('speed' + i, r)); L.benchSlots.forEach((r, i) => add('bench' + i, r)); add('sell', L.sellButton); if (this.sim && this.sim.relics.length) add('charms', L.charmStrip); return l;
+    }
+    /** Name of the interactive element at a point. */
+    hit(x, y) {
+      const L = this.layout, b = this.buttons().find((r) => FB.inRect(r, x, y, 2)); if (b) return b.key;
+      return !this.menus.top && this.live && Math.hypot(x - L.wheel.x, y - L.wheel.y) < L.wheel.r * 0.3 ? 'spin' : null;
+    }
+    cellAt(x, y) { const q = this.layout.cells.find((r) => FB.inRect(r, x, y)); return q ? { col: q.col, row: q.row } : null; }
+    bearAt(x, y) {
+      const k = this.hit(x, y); if (k && k.startsWith('bench')) return this.sim.bench[+k.slice(5)]; if (k) return null;
+      const q = this.cellAt(x, y); if (q && this.sim.at(q.col, q.row)) return this.sim.at(q.col, q.row);
+      if (q && this.selected) return null; // an empty tile is a destination while something is selected
+      const below = this.cellAt(x, y + this.layout.u * 0.45); // heads poke into the tile above
+      return below ? this.sim.at(below.col, below.row) : null;
+    }
+    down(x, y, touch) {
+      const k = this.hit(x, y), live = this.live && !this.menus.top; this.move(x, y, touch);
+      if (k && k.startsWith('m_sl_')) { this.menus.drag = k.slice(2); this.menus.slide(this.menus.drag, x); }
+      this.pressed = k && !k.startsWith('bench') ? k : null;
+      if (!live) return;
+      const b = this.bearAt(x, y);
+      this.downAt = { x, y };
+      if (b && !this.view.hidden.has(b.id)) this.drag = { bear: b, x, y, sx: x, sy: y, moved: false, lift: touch ? 34 * this.layout.s : 0 };
+    }
+    move(x, y, touch) {
+      if (this.menus.drag) { this.menus.slide(this.menus.drag, x); return; }
+      const d = this.drag;
+      if (d) {
+        if (!d.moved && Math.hypot(x - d.sx, y - d.sy) > (touch ? 9 : 5)) { d.moved = true; this.selected = null; this.audio.play('pick'); FB.Anim.express(this.view.anim(d.bear), 'happy', 30); }
+        d.x = x; d.y = y - d.lift; // on touch the bear floats above the finger so it stays visible
+      }
+      const ty = d && d.moved ? y - d.lift : y; let k = this.hit(x, y); if (d && d.moved && !k) k = this.hit(x, ty);
+      this.hoverKey = k; this.hoverCell = this.sim && !(k && this.hit(x, ty)) ? this.cellAt(x, ty) : null;
+      this.canvas.style.cursor = d && d.moved ? 'grabbing' : k && !(k === 'sell' && !this.selected) ? 'pointer' : this.live && !this.menus.top && (this.bearAt(x, y) || (this.selected && this.hoverCell)) ? 'pointer' : 'default';
+    }
+    up(x, y, cancel) {
+      if (this.menus.drag) { this.menus.drag = null; this.pressed = null; this.audio.play('coin'); this.persist(); return; }
+      const d = this.drag, k = this.hit(x, y), was = this.pressed; this.drag = null; this.pressed = null;
+      if (d) FB.Anim.express(this.view.anim(d.bear), null, 0);
+      if (cancel) return;
+      if (d && d.moved) { if (this.sim) this.dropBear(d, x, y); this.hoverCell = null; return; }
+      if (was && was === k) return this.press(k);
+      if (this.live && !this.menus.top && !was) this.clickBoard(x, y, d && d.bear);
+    }
+    press(k) {
+      if (k.startsWith('m_')) return this.menus.press(k.slice(2));
+      if (k === 'titleMute') return this.act('mute'); if (k.startsWith('diff')) return this.act('diff', +k.slice(4));
+      if (k.startsWith('o_') && k !== 'o_main') return this.act(k.slice(2));
+      if (k === 'o_main') return this.mode === 'paused' ? this.resume() : this.act('restart');
+      if (k.startsWith('speed')) return this.act('speed', +k.slice(5) + 1);
+      if (k === 'start' && this.mode !== 'prep') return false;
+      return this.act(k);
+    }
+    dropBear(d, x, y) {
+      const s = this.sim, b = d.bear; if (!s.find(b.id)) return;
+      const k = this.hit(x, y) || this.hit(x, d.y); this.dropPoint = { x: d.x, y: d.y + this.layout.u * 0.36 };
+      let ok = false;
+      if (k === 'sell') ok = s.sell(b.id); else if (k && k.startsWith('bench')) ok = s.moveToBench(b.id, +k.slice(5));
+      else { const q = this.cellAt(x, d.y) || this.cellAt(x, y); if (q) ok = s.moveToCell(b.id, q.col, q.row); }
+      this.dropPoint = null; if (!ok) FB.Anim.squash(this.view.anim(b), -3);
+    }
+    clickBoard(x, y, b) {
+      const s = this.sim, sel = this.selected ? s.find(this.selected) : null, k = this.hit(x, y);
+      if (sel && b && b !== sel && s.canMerge(sel, b)) { s.merge(sel.id, b.id); this.selected = null; return; }
+      if (b) { this.selected = sel === b ? null : b.id; this.audio.play('pick'); const a = this.view.anim(b); FB.Anim.hop(a, 110); FB.Anim.express(a, 'happy', 0.6); return; }
+      if (sel) { let ok = false; if (k && k.startsWith('bench')) ok = s.moveToBench(sel.id, +k.slice(5)); else { const q = this.cellAt(x, y); if (q) ok = s.moveToCell(sel.id, q.col, q.row); } void ok; this.selected = null; }
+    }
+
+    /* ---------- frame ---------- */
+    /** Advance everything by real seconds dt. rate = battle speed multiplier. */
+    update(dt, rate) {
+      this.ui.update(dt); this.menus.update(dt); this.music.setMood(this.mode === 'title' ? 'title' : this.mode === 'victory' ? 'finale' : this.mode === 'battle' ? (this.sim.boss ? 'boss' : 'battle') : this.mode === 'paused' ? this.music.mood || 'calm' : 'calm');
+      if (this.mode === 'title') { this.titleWheel.update(dt); this.view.update(dt, dt); return; }
+      this.overlayT += dt;
+      if (this.mode === 'paused') return;
+      if (this.live && !this.menus.top) { // choices waiting for the player open as soon as the animation before them has been seen
+        const s = this.sim; if (s.evoQueue.length) { const b = s.find(s.evoQueue[0]); if (!b || b.evo) s.evoQueue.shift(); else if (!this.view.anim(b).mergeHide && (this.evoT = (this.evoT || 0) + dt) > 0.4) { this.evoT = 0; this.drag = null; this.selected = null; this.menus.open('evolve', { id: b.id, bear: b.bear }); } }
+        else if (s.draft && this.mode === 'prep' && !this.wheel.spinning && !(this.drag && this.drag.moved) && (this.draftT -= dt) <= 0) { this.drag = null; this.selected = null; this.menus.open('draft'); }
+      }
+      if (this.menus.top) { this.wheel.update(dt); this.view.update(dt, dt); return; }
+      const live = this.mode === 'prep' || this.mode === 'battle', sp = this.mode === 'battle' ? rate : 1;
+      if (live) {
+        this.wheel.update(dt * (1 + (rate - 1) * 0.35));
+        if (this.mode === 'battle') { this.acc += dt * sp; let n = 0; while (this.acc >= STEP && n++ < 24 && this.mode === 'battle') { this.acc -= STEP; this.sim.step(STEP); } if (n >= 24) this.acc = 0; }
+        else if (this.auto && this.sim.grid.size && !this.sim.draft && !this.wheel.spinning && !this.drag && (this.autoT -= dt) <= 0) this.startWave();
+        if (this.autoSpin && !this.wheel.spinning && !this.drag && (this.spinT -= dt) <= 0) { this.spinT = 0.35; if (this.sim.canSpin()) this.spin(); }
+        if (this.saveT > 0 && (this.saveT -= dt) <= 0 && this.mode === 'prep' && !this.sim.pending) this.persist(true);
+      } else this.wheel.update(dt);
+      this.view.update(dt, dt * sp);
+    }
+    render() {
+      const c = this.c, L = this.layout; c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, L.W, L.H);
+      if (this.mode === 'title') this.ui.drawTitle(c);
+      else { this.view.drawWorld(c); this.ui.draw(c); if (this.mode === 'paused' || this.mode === 'victory' || this.mode === 'defeat') this.ui.overlay(c); }
+      this.menus.draw(c); this.menus.drawToast(c); this.nav.draw(c);
+    }
+    loop(now) {
+      const raw = (now - this.last) / 1000; this.last = now;
+      const dt = Math.min(0.1, Math.max(0, raw));
+      this.fpsN++; this.fpsT += raw; if (this.fpsT >= 0.5) { this.fps = this.fpsN / this.fpsT; this.fpsN = 0; this.fpsT = 0; }
+      if (!this.hostPaused) { this.nav.poll(dt); this.wheel.rainbow = !!(this.sim && this.sim.mutator && this.sim.mutator.id === 'rainbow'); this.update(dt, this.speed); this.music.tick(); this.render(); this.adapt(dt); }
+      this.frames++; this.yt.firstFrame(); if (this.loaded) this.yt.gameReady();
+      requestAnimationFrame(this.loop);
+    }
+    /** Lower the internal resolution once on weak high-DPI devices. */
+    adapt(dt) { if (document.hidden || this.dpr <= 1.05 || this.drag) return; this.slowFor = this.fps < 36 ? this.slowFor + dt : 0; if (this.slowFor > 3) { this.slowFor = 0; this.quality *= 0.75; this.resize(); } }
+  }
+
+  const start = () => { const g = new Game(); window.__game = makeHook(g); Object.defineProperty(window.__game, '_g', { value: g }); };
+
+  /* ---------- test hook ---------- */
+  function makeHook(g) {
+    const S = () => g.sim, rect = (r, extra) => Object.assign({ x: r.x, y: r.y, w: r.w, h: r.h, cx: r.x + r.w / 2, cy: r.y + r.h / 2 }, extra);
+    const live = () => !!g.sim && g.live;
+    return {
+      getState() {
+        const s = S(), b = s && s.boss, lb = s && s.lastBoss;
+        return {
+          mode: g.mode, modal: g.menus.kind, ng: !!(s && s.ng), endless: !!(s && s.endless), final: !!(s && s.final), mutator: s && s.mutator ? s.mutator.id : null, draft: s && s.draft ? s.draft.slice() : null, evoPending: s ? s.evoQueue.length : 0, rings: s ? s.rings.map((r) => r.slice()) : null, ngUnlocked: g.save.ngUnlocked, settings: Object.assign({}, g.save.settings), meta: Object.assign({}, g.save.meta), autoSpin: g.autoSpin, focus: g.focus, benchSize: s ? s.benchSize : 0, heartsLost: s ? s.stats.lost : 0, wave: s ? s.wave : 0, maxWave: FB.MAX_WAVE, speed: g.speed, coins: s ? s.coins : 0, teaLeaves: g.save.leaves + (s && !s.outcome ? s.teaLeaves : 0), houseHp: s ? s.houseHp : 0, houseMaxHp: s ? s.houseMaxHp : 0,
+          spinning: g.wheel.spinning, wheelResult: s && s.wheelResult ? s.wheelResult.slice() : null, jackpot: !!(s && s.jackpot), spinCost: s ? s.spinCost : 0, deployCap: s ? s.deployCap : 0,
+          bench: s ? s.bench.filter(Boolean).map((x) => ({ id: x.id, bear: x.bear, star: x.star, slot: x.slot })) : [],
+          grid: s ? [...s.grid.values()].map((x) => ({ id: x.id, bear: x.bear, star: x.star, col: x.col, row: x.row, evo: x.evo })) : [],
+          enemies: s ? s.enemies.filter((e) => !e.dead).map((e) => ({ id: e.id, type: e.type, hp: e.hp, maxHp: e.maxHp, progress: Math.max(0, e.d / FB.PATH_LEN), slowed: e.slowT > 0, boss: e.boss })) : [],
+          enemiesKilled: s ? s.stats.kills : 0, totalDamageDealt: s ? Math.round(s.stats.damage) : 0,
+          boss: b ? { type: b.type, hp: b.hp, maxHp: b.maxHp, phase: b.phase, defeated: false } : lb ? Object.assign({}, lb) : null,
+          relics: s ? s.relics.slice() : [], difficulty: s ? s.difficulty : 'normal', achievements: [...g.ach.unlocked], audioEnabled: g.audio.enabled, ytgameDetected: g.yt.detected, frames: g.frames, fps: Math.round(g.fps * 10) / 10,
+          spins: s ? s.stats.spins : 0, merges: s ? s.stats.merges : 0, summons: s ? s.stats.summons : 0,
+        };
+      },
+      startRun(o) { g.startRun(o); return true; },
+      spin: () => g.spin(),
+      setNextSpin(r) { if (!S() || !Array.isArray(r) || r.length !== 3 || !r.every((x, i) => S().rings[i].includes(x))) return false; S().forced = r.slice(); return true; },
+      giveCoins(n) { if (!S()) return false; S().coins += n | 0; return S().coins; },
+      placeBear(i, col, row) { if (!live()) return false; const b = S().bench[i]; return b ? S().moveToCell(b.id, col, row) : false; },
+      /** where: 'bench' | 'grid' | {col,row}. Ignores the deploy cap on purpose. Returns the bear id or false. */
+      addBear(type, star, where) {
+        const s = S(); if (!s || !FB.BEARS[type]) return false; const b = s.makeBear(type, star || 1);
+        if (!where || where === 'bench') { const i = s.freeBench(); if (i < 0) return false; s.toBench(b, i); }
+        else { let q = typeof where === 'object' ? where : null; if (!q) for (const c of [1, 2, 3, 0, 4, 5]) for (const r of [2, 1, 3, 0, 4]) if (!q && !s.at(c, r)) q = { col: c, row: r }; if (!q || !s.validCell(q.col, q.row) || s.at(q.col, q.row)) return false; s.toGrid(b, q.col, q.row); }
+        FB.Anim.spawn(g.view.anim(b)); return b.id;
+      },
+      merge: (a, b) => (live() ? S().merge(a, b) : false),
+      startWave: () => g.startWave(),
+      setSpeed: (n) => g.setSpeed(n), pause: () => g.pause(), resume: () => g.resume(), restart() { g.startRun(); return true; },
+      jumpToWave(n) { if (!S()) g.startRun(); g.menus.stack.length = 0; S().gotoWave(n); g.setMode('prep'); return S().wave; },
+      damageEnemy(id, n) { const e = S() && S().enemies.find((x) => x.id === id && !x.dead); if (!e) return false; S().hurt(e, n, { force: true }); return true; },
+      killAllEnemies() { const s = S(); if (!s) return 0; let n = 0; for (let k = 0; k < 4; k++) for (const e of s.enemies.slice()) if (!e.dead) { s.hurt(e, 1e12, { force: true }); n++; } return n; },
+      getLayout() {
+        const L = g.layout, O = g.overlayBtns;
+        return { portrait: L.portrait, width: L.W, height: L.H, spinButton: rect(L.spinButton), speedButtons: L.speedButtons.map((r) => rect(r)), pauseButton: rect(L.pauseButton), muteButton: rect(L.muteButton), autoButton: rect(L.autoButton), startWaveButton: rect(L.startWaveButton), sellButton: rect(L.sellButton),
+          benchSlots: L.benchSlots.map((r, slot) => rect(r, { slot })), gridCells: L.cells.map((q) => rect(q, { col: q.col, row: q.row })), wheel: Object.assign({}, L.wheel), board: rect(L.board),
+          autoSpinButton: rect(L.autoSpinButton), charmStrip: rect(L.charmStrip), diffButtons: L.diffButtons.map((r) => rect(r)), ngButton: g.save.ngUnlocked ? rect(L.ngButton) : null, buttons: Object.fromEntries(g.buttons().map((r) => [r.key, rect(r)])), playButton: rect(L.playButton), continueButton: g.save.run ? rect(L.continueButton) : null, overlayButtons: { restart: O.restart ? rect(O.restart) : null, main: O.main ? rect(O.main) : null, home: rect(O.home) } };
+      },
+      stepForTest(sec) { const n = Math.round(sec * 60); for (let i = 0; i < n; i++) g.update(STEP, 1); return n; },
+      chooseEvolution(i) { const s = S(); if (!s || !s.evoQueue.length) return false; if (g.menus.kind === 'evolve') return g.menus.evolve(i); return s.evolve(s.evoQueue[0], i); },
+      chooseDraft(i) { const s = S(); if (!s || !s.draft) return false; return g.menus.kind === 'draft' ? g.menus.draft(i) : s.chooseDraft(i); },
+      skipDraft() { const s = S(); if (!s || !s.draft) return false; if (g.menus.kind === 'draft') g.menus.close(); return s.skipDraft(); },
+      offerDraft(ids) { const s = S(); if (!s) return false; s.draft = ids && ids.length ? ids.filter((x) => FB.Relics.get(x)) : FB.Relics.roll(s, 3, false); g.draftT = 0; return s.draft.slice(); },
+      addRelic: (id) => (S() ? S().addRelic(id) : false),
+      startNGPlus() { g.save.ngUnlocked = true; g.startRun({ ng: true }); return true; },
+      unlockNGPlus() { g.save.ngUnlocked = true; g.persist(); return true; },
+      getMutator() { const m = S() && S().mutator; return m ? { id: m.id, name: m.name, tag: m.tag } : null; },
+      continueRun: (kind) => g.continueRun(kind),
+      openSettings() { g.menus.open('settings'); return true; }, openAchievements() { g.menus.open('trophies'); return true; }, openTeaHouse() { g.menus.open('teahouse'); return true; }, openCharms() { g.menus.open('charms'); return true; },
+      closeModal: () => g.menus.back(), giveLeaves(n) { g.save.leaves += n | 0; g.persist(); return g.save.leaves; }, buyUpgrade: (id) => g.menus.buy(id),
+      setDifficulty(id) { if (!FB.DIFFICULTY[id]) return false; g.save.difficulty = id; g.persist(); return true; }, setVolume(k, v) { g.setVolume(k, v); g.persist(); return true; }, toggleAutoSpin: () => g.act('autoSpin'),
+      setHouseHp(n) { if (!S()) return false; S().houseHp = FB.clamp(n | 0, 1, S().houseMaxHp); return true; },
+    };
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
