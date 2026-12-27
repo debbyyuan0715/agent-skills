@@ -49,6 +49,7 @@
       x.beginPath(); x.moveTo(64, 108); x.bezierCurveTo(-8, 62, 26, 8, 64, 40); x.bezierCurveTo(102, 8, 136, 62, 64, 108); x.closePath(); outlined(x, '#ff4d6d');
       x.strokeStyle = '#fff'; x.lineWidth = 8; x.beginPath(); x.moveTo(66, 36); x.lineTo(54, 58); x.lineTo(74, 68); x.lineTo(60, 94); x.stroke();
     },
+    heart: function (x) { x.beginPath(); x.moveTo(64, 108); x.bezierCurveTo(-8, 62, 26, 8, 64, 40); x.bezierCurveTo(102, 8, 136, 62, 64, 108); x.closePath(); outlined(x, '#ff5f86'); x.fillStyle = 'rgba(255,255,255,0.8)'; x.beginPath(); x.ellipse(40, 46, 10, 7, -0.7, 0, 7); x.fill(); },
     check: function (x) { x.strokeStyle = 'rgba(20,50,20,0.9)'; x.lineCap = x.lineJoin = 'round'; x.lineWidth = 34; x.beginPath(); x.moveTo(28, 68); x.lineTo(54, 94); x.lineTo(102, 36); x.stroke(); x.strokeStyle = '#7dff8a'; x.lineWidth = 18; x.stroke(); }
   };
 

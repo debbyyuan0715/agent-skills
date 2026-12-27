@@ -388,6 +388,24 @@
         tone(1568, 0.7, 'sine', 0.22, sfxGain, 0, 0); tone(2349, 0.9, 'sine', 0.14, sfxGain, 0, 0.02);
         noise(0.06, 5200, 0.20, 2.0);
         break;
+      case 'bell':         // big temple bell: hum, tierce and a bright strike
+        tone(262, 1.9, 'sine', 0.30, sfxGain); tone(524, 1.5, 'sine', 0.22, sfxGain); tone(628, 1.1, 'sine', 0.13, sfxGain); tone(1412, 0.5, 'sine', 0.12, sfxGain);
+        tone(524, 1.2, 'sine', 0.10, echo, 0, 0.02);
+        break;
+      case 'honeypot':     // springy lid, then a sweet drip
+        tone(170, 0.30, 'sine', 0.34, sfxGain, 620); tone(880, 0.10, 'triangle', 0.16, sfxGain, 1320, 0.14); tone(1175, 0.18, 'sine', 0.16, sfxGain, 1568, 0.22);
+        break;
+      case 'secret':       // discovery fanfare
+        duck(1.6);
+        chime([72, 76, 79, 83, 86, 91, 96], 0.085, 0.60, 0.22);
+        noise(0.7, 7600, 0.06, 1.4, 0.45);
+        break;
+      case 'hint':
+        chime([91, 96], 0.16, 0.7, 0.07, 'sine');
+        break;
+      case 'boing':
+        tone(150, 0.26, 'triangle', 0.22, sfxGain, 420); tone(420, 0.20, 'sine', 0.12, sfxGain, 210, 0.10);
+        break;
       case 'combo':
         tone(660, 0.10, 'square', 0.07, sfxGain, 990); tone(990, 0.16, 'triangle', 0.18, sfxGain, 1320, 0.05);
         break;

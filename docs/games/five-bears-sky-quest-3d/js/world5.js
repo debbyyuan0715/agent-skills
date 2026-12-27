@@ -56,6 +56,20 @@
     return Mesh.merge(p);
   }
 
+  // Four-storey pagoda, about 12 tall: distant skyline only
+  function pagodaGeo() {
+    var p = [], y = 0, q = Math.PI / 4;
+    for (var i = 0; i < 4; i++) {
+      var s = 1 - i * 0.17;
+      p.push(T(Mesh.box(3.4 * s, 1.7, 3.4 * s), 0, y + 0.85, 0, 0, 0, 0, [0.86, 0.40, 0.42]));
+      p.push(T(Mesh.box(3.5 * s, 0.5, 3.5 * s), 0, y + 0.95, 0, 0, 0, 0, [1.0, 0.82, 0.50]));
+      p.push(T(Mesh.cylinder(1.5 * s, 4.1 * s, 0.95, 4), 0, y + 2.1, 0, 0, q, 0, ROOF));
+      y += 2.45;
+    }
+    p.push(T(Mesh.cylinder(0.05, 0.16, 2.2, 8), 0, y + 1.0, 0, 0, 0, 0, GOLD));
+    return Mesh.merge(p);
+  }
+
   function buildWorld5(engine) {
     var a = H.ensureAssets(engine);
     var w = H.createBaseWorld(5, 'Bonus Sky Shrine Challenge');
@@ -132,7 +146,7 @@
     slab(0, 1.8, -55.4, 3.4, 5.0); slab(0, 1.8, -61.5, 3.4, 6.0); slab(0, 1.8, -67.4, 3.4, 4.0);
     w.checkpoints.push({ id: 'w5_cp2', x: -4.4, y: 1.8, z: -54.8, active: false });
     w.visuals.push({ gpu: a.arch, mat: M.m4TRS(M.mat4(), 0, 1.8, -61.0, 0, 0, 0, 1, 1, 1), tex: 'stone', tint: [0.86, 0.80, 1.0, 1], baseTint: [0.86, 0.80, 1.0, 1], plush: 0.08, spec: 0.1, seeBox: [0, 4.3, -61.0, 7.0, 5.0, 3.7] });
-    H.addBoxSolid(w, { x: 0, y: 3.78, z: -61.0, w: 6.2, h: 1.72, d: 3.0, invisible: true, camSolid: true });
+    H.addBoxSolid(w, { x: 0, y: 3.78, z: -61.0, w: 6.2, h: 1.72, d: 3.0, invisible: true });   // the arch dissolves (seeBox), so the camera need not dive in
     H.addBoxSolid(w, { x: -2.48, y: 3.2, z: -61.0, w: 1.0, h: 2.8, d: 3.0, invisible: true });
     H.addBoxSolid(w, { x: 2.48, y: 3.2, z: -61.0, w: 1.0, h: 2.8, d: 3.0, invisible: true });
     [-1, 1].forEach(function (s) {
@@ -146,10 +160,26 @@
     H.addLantern(engine, w, 3.6, 1.8, -57.6, false, glow);
     H.addSakura(engine, w, 7.8, 1.8, -68.0, 1.1, 1.4, 1);
 
-    H.addBoxSolid(w, { x: 0, y: 4.0, z: -73.6, w: 11.6, h: 4.6, d: 5.0, tex: 'stone', tint: [0.72, 0.66, 0.90, 1] });   // top at 6.3
+    // Ink's ledge: one solid collider (top at 6.3) dressed as an open stilted shrine stage, so sky shows through it
+    H.addBoxSolid(w, { x: 0, y: 4.0, z: -73.6, w: 11.6, h: 4.6, d: 5.0, invisible: true });
+    function prop(x, y, z, sw, sh, sd, tint, tex) { H.addBoxSolid(w, { x: x, y: y, z: z, w: sw, h: sh, d: sd, tex: tex || 'wood', tint: tint, solid: false }); }
+    prop(0, 6.02, -73.6, 11.8, 0.54, 5.1, pave, 'stone');
+    prop(0, 5.62, -73.6, 10.9, 0.28, 4.5, [0.30, 0.26, 0.44, 1]);
+    prop(0, 1.98, -73.6, 11.7, 0.42, 5.1, [0.62, 0.58, 0.84, 1], 'stone');
+    [-71.6, -75.7].forEach(function (z, zi) {
+      [-5.3, -2.7, 2.7, 5.3].forEach(function (x) { prop(x, 3.8, z, 0.42, 3.5, 0.42, verm); });
+      prop(0, 3.05, z, 11.0, 0.22, 0.24, zi ? [0.62, 0.24, 0.26, 1] : verm);
+      prop(0, 4.95, z, 11.0, 0.22, 0.24, zi ? [0.62, 0.24, 0.26, 1] : verm);
+    });
+    [-4.0, -1.35, 1.35, 4.0].forEach(function (x) { w.paper.push({ x: x, y: 4.42, z: -71.45, i: w.paper.length }); });
+    w.camZones.push({ x: 0, w: 21, z0: -56.5, z1: -72.4, yMax: 6.0, pitch: 0.11, lift: 0.75 });
     H.addBoxSolid(w, { x: 0, y: 6.24, z: -71.36, w: 11.58, h: 0.24, d: 0.5, tex: 'white', tint: [1.0, 0.78, 0.32, 1], emissive: [0.24, 0.14, 0.02] });
     w.woodBarriers.push({ id: 'w5_bar', x: 0, y: 7.7, z: -74.4, w: 5.3, h: 2.8, d: 0.85, broken: false });
-    [-1, 1].forEach(function (s) { H.addBoxSolid(w, { x: s * 4.3, y: 7.7, z: -74.4, w: 3.2, h: 2.8, d: 0.6, tex: 'wood', tint: verm }); });
+    [-1, 1].forEach(function (s) { 
+      H.addBoxSolid(w, { x: s * 4.3, y: 7.7, z: -74.4, w: 3.2, h: 2.8, d: 0.6, invisible: true });     // open railing beside the barrier
+      [2.85, 4.35, 5.75].forEach(function (x) { prop(s * x, 7.35, -74.4, 0.26, 2.1, 0.26, verm); });
+      prop(s * 4.3, 8.32, -74.4, 3.4, 0.20, 0.34, [0.30, 0.26, 0.44, 1]); prop(s * 4.3, 7.30, -74.4, 3.0, 0.16, 0.18, verm);
+    });
     w.cues.push({ bear: 'ink', x: 0, y: 10.0, z: -72.4, doneFn: function () { return w.seals.ink; } });
     w.stars.push({ id: 'w5_s5', x: 0, y: 9.0, z: -80.6, collected: false, bob: 3.8 });
 
@@ -183,6 +213,14 @@
       w.visuals.push({ gpu: engine.uploadMesh(geo.top), mat: m, tex: 'grass', castShadow: false });
       w.visuals.push({ gpu: engine.uploadMesh(geo.rock), mat: m, tex: 'rock', castShadow: false });
       addTorii(b[0], b[1], b[2], 0.95, true);
+    });
+    // Lantern-lit pagodas on the horizon
+    var pag = engine.uploadMesh(pagodaGeo());
+    [[-25, -3, -112, 1.25], [27, 1, -124, 1.5], [-43, 3, -142, 2.1], [46, -2, -96, 1.7], [-44, -4, -72, 1.5]].forEach(function (b, i) {
+      var geo = Mesh.island(5.4, 5.0, 8.0, g, r, 90 + i), m = M.m4TRS(M.mat4(), b[0], b[1], b[2], 0, i * 0.8, 0, b[3], b[3], b[3]);
+      w.visuals.push({ gpu: engine.uploadMesh(geo.top), mat: m, tex: 'grass', castShadow: false });
+      w.visuals.push({ gpu: engine.uploadMesh(geo.rock), mat: m, tex: 'rock', castShadow: false });
+      w.visuals.push({ gpu: pag, mat: m, tex: 'white', plush: 0.1, emissive: [0.16, 0.09, 0.10], castShadow: false });
     });
     for (var s = 0; s < 18; s++) {
       w.skyStars.push({ x: (s % 2 ? 1 : -1) * (12 + (s * 7) % 13), y: 7 + (s * 5) % 9, z: 6 - s * 6.6, sc: 0.8 + (s % 3) * 0.35, i: s });

@@ -218,6 +218,7 @@
       return out;
     },
     m3NormalFromM4: function (out, a) {
+      // inverse-transpose, column-major: without the transpose every turned object is lit mirror-wise
       var a00 = a[0], a01 = a[1], a02 = a[2],
           a10 = a[4], a11 = a[5], a12 = a[6],
           a20 = a[8], a21 = a[9], a22 = a[10];
@@ -233,13 +234,13 @@
       }
       det = 1.0 / det;
       out[0] = b01 * det;
-      out[1] = (-a22 * a01 + a02 * a21) * det;
-      out[2] = (a12 * a01 - a02 * a11) * det;
-      out[3] = b11 * det;
+      out[3] = (-a22 * a01 + a02 * a21) * det;
+      out[6] = (a12 * a01 - a02 * a11) * det;
+      out[1] = b11 * det;
       out[4] = (a22 * a00 - a02 * a20) * det;
-      out[5] = (-a12 * a00 + a02 * a10) * det;
-      out[6] = b21 * det;
-      out[7] = (-a21 * a00 + a01 * a20) * det;
+      out[7] = (-a12 * a00 + a02 * a10) * det;
+      out[2] = b21 * det;
+      out[5] = (-a21 * a00 + a01 * a20) * det;
       out[8] = (a11 * a00 - a01 * a10) * det;
       return out;
     }
@@ -1108,9 +1109,9 @@
     upload('telegraphRing', radial(128, [[0, 'rgba(255,80,20,0.38)'], [0.72, 'rgba(255,55,15,0.58)'],
       [0.88, 'rgba(255,210,60,0.95)'], [1, 'rgba(255,60,15,0)']]), { clamp: true });
 
-    // Particle atlas (4 columns): soft dot | sakura petal | streak | 4-point sparkle
+    // Particle atlas (6 columns): soft dot | sakura petal | streak | 4-point sparkle | chubby star | confetti
     (function () {
-      var c = makeCanvas(256, 64), x = c.getContext('2d');
+      var c = makeCanvas(384, 64), x = c.getContext('2d');
       x.drawImage(radial(64, [[0, 'rgba(255,255,255,1)'], [0.55, 'rgba(255,255,255,0.82)'], [1, 'rgba(255,255,255,0)']]), 0, 0);
       x.fillStyle = '#fff';
       x.beginPath(); x.moveTo(68, 32);
@@ -1127,6 +1128,14 @@
         x.lineTo(224 + Math.cos(a) * r, 32 + Math.sin(a) * r);
       }
       x.fill();
+      // Rounded star with a bright heart, then a rounded paper strip
+      x.lineJoin = 'round'; x.lineWidth = 7; x.strokeStyle = 'rgba(214,190,170,1)'; x.beginPath();
+      for (var k = 0; k < 10; k++) {
+        var sr = k % 2 ? 12.5 : 24, sa = -Math.PI / 2 + k * Math.PI / 5;
+        x.lineTo(288 + Math.cos(sa) * sr, 34 - Math.sin(sa) * sr);
+      }
+      x.closePath(); x.stroke(); x.fill();
+      x.fillRect(338, 18, 28, 28); x.fillStyle = 'rgba(200,190,200,1)'; x.fillRect(338, 33, 28, 13);
       upload('particleAtlas', c, { clamp: true, noMip: true });
     })();
 
@@ -1484,7 +1493,7 @@
     vec2 sc = aCorner * aAspect.xy * aSizeRot.x;
     vec2 r = vec2(sc.x * c - sc.y * s, sc.x * s + sc.y * c);
     vec3 wp = aCenter + uCamRight * r.x + uCamUp * r.y;
-    vUV = vec2((aCorner.x + 0.5 + aAspect.z) * 0.25, aCorner.y + 0.5);
+    vUV = vec2((aCorner.x + 0.5 + aAspect.z) / 6.0, aCorner.y + 0.5);
     vColor = aColor;
     gl_Position = uVP * vec4(wp, 1.0);
   }`;
@@ -1603,7 +1612,16 @@
     // Clamp target Y safely above platform floor so camera NEVER sinks below islands during a fall!
     var minFloorY = (world && world.checkpoint) ? world.checkpoint[1] - 0.6 : -0.6;
     var safeFocusY = Math.max(focusPos[1], minFloorY);
-    var tx = focusPos[0], ty = safeFocusY + 1.45 + ((world && world.lookUp) || 0), tz = focusPos[2];
+    // Scenic camera zones (bonus shrine ledge): ease the lens up and aim higher while the bear is inside
+    var zones = (world && world.camZones) || [], inZone = null;
+    for (var zi = 0; zi < zones.length; zi++) {
+      var zn = zones[zi];
+      if (focusPos[2] < zn.z0 && focusPos[2] > zn.z1 && Math.abs(focusPos[0] - zn.x) < zn.w / 2 && focusPos[1] < zn.yMax) inZone = zn;
+    }
+    this.zonePitch = M.damp(this.zonePitch || 0, inZone ? inZone.pitch : 0, 2.6, dt);
+    this.zoneLift = M.damp(this.zoneLift || 0, inZone ? inZone.lift : 0, 2.6, dt);
+    basePitch += this.zonePitch;
+    var tx = focusPos[0], ty = safeFocusY + 1.45 + ((world && world.lookUp) || 0) + this.zoneLift, tz = focusPos[2];
     this.target[0] = M.damp(this.target[0], tx, 11, dt);
     this.target[1] = M.damp(this.target[1], ty, 8.5, dt);
     this.target[2] = M.damp(this.target[2], tz, 11, dt);
@@ -1724,7 +1742,7 @@
       gr: opts.gr === undefined ? 1 : opts.gr,
       b: opts.b === undefined ? 1 : opts.b,
       a: opts.a === undefined ? 1 : opts.a,
-      shape: opts.shape || 0,   // 0 soft dot, 1 sakura petal, 2 streak, 3 sparkle
+      shape: opts.shape || 0,   // 0 soft dot, 1 sakura petal, 2 streak, 3 sparkle, 4 star, 5 confetti
       life: 0,
       maxLife: opts.life || 0.8,
       sway: opts.sway || 0,
@@ -2171,7 +2189,7 @@
     });
   };
 
-  Engine.prototype.drawBillboard = function (x, y, z, size, texName, alpha, overlay, aspect) {
+  Engine.prototype.drawBillboard = function (x, y, z, size, texName, alpha, overlay, aspect, rgb) {
     var c = this.camera;
     var m = M.mat4();
     var sx = size * (aspect || 1);
@@ -2181,7 +2199,7 @@
     m[12] = x; m[13] = y; m[14] = z; m[15] = 1;
     this.draw(this.gpuQuad, m, {
       tex: texName,
-      tint: [1, 1, 1, alpha === undefined ? 1 : alpha],
+      tint: [rgb ? rgb[0] : 1, rgb ? rgb[1] : 1, rgb ? rgb[2] : 1, alpha === undefined ? 1 : alpha],
       unlit: true, transparent: true, noDepthWrite: true, noCull: true, castShadow: false,
       overlay: !!overlay
     });

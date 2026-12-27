@@ -30,13 +30,14 @@
     { id: 'boss_rush', name: 'Boss Rush', icon: 'flame' },
     { id: 'no_damage', name: 'Untouched', icon: 'shield' },
     { id: 'shrine', name: 'Shrine Star', icon: 'torii' },
-    { id: 'encore', name: 'Encore Hero', icon: 'encore' }
+    { id: 'encore', name: 'Encore Hero', icon: 'encore' },
+    { id: 'secrets', name: 'Secret Keeper', icon: 'bell' }
   ];
   var ACH_IDS = ACHIEVEMENTS.map(function (a) { return a.id; });
 
   function fresh() {
     return {
-      v: 2, bestStars: {}, golden: {}, relics: {}, bestTimes: {}, medals: {}, cleared: {}, ach: {},
+      v: 2, bestStars: {}, golden: {}, relics: {}, secrets: {}, bestTimes: {}, medals: {}, cleared: {}, ach: {},
       ngTimes: {}, ngMedals: {},      // Encore keeps its own records: its rules change how fast a stage can be
       hardMode: false, ngPlus: false,
       settings: { master: 0.8, bgm: 0.7, sfx: 0.85, sens: 1, quality: 'high', muted: false },
@@ -59,6 +60,7 @@
         for (var i = 1; i <= 3; i++) { var id = 'g' + n + '_' + i; if (g.indexOf(id) >= 0 && have.indexOf(id) < 0) have.push(id); }
       }
       if (get('relics')) d.relics[n] = 1;
+      if (get('secrets')) d.secrets[n] = 1;
       if (get('cleared')) d.cleared[n] = 1;
       ['bestTimes', 'ngTimes'].forEach(function (k) {
         var bt = get(k);
@@ -70,6 +72,7 @@
       });
     });
     if (src.ach && typeof src.ach === 'object') ACH_IDS.forEach(function (a) { if (src.ach[a]) d.ach[a] = 1; });
+    if (WORLDS.every(function (n) { return d.secrets[n]; })) d.ach.secrets = 1;   // two devices may each hold a part of the set
     var ts = num(src.settingsTs, 0, 1e15) ? src.settingsTs : 0;
     if (src.settings && typeof src.settings === 'object' && ts >= d.settingsTs) {
       ['master', 'bgm', 'sfx'].forEach(function (k) { if (num(src.settings[k], 0, 1)) d.settings[k] = src.settings[k]; });
@@ -124,6 +127,17 @@
       if (this.data.relics[n]) return false;
       this.data.relics[n] = 1;
       if (this.relicTotal() >= WORLDS.length) this.award('all_relics');
+      this.save();
+      return true;
+    },
+
+    // Hidden toys (js/secrets.js): one per stage. True only for a first-ever find.
+    hasSecret: function (n) { return !!this.data.secrets[n]; },
+    secretTotal: function () { var s = this; return WORLDS.filter(function (n) { return s.data.secrets[n]; }).length; },
+    addSecret: function (n) {
+      if (WORLDS.indexOf(n) < 0 || this.data.secrets[n]) return false;
+      this.data.secrets[n] = 1;
+      if (this.secretTotal() >= WORLDS.length) this.award('secrets');
       this.save();
       return true;
     },

@@ -4,7 +4,8 @@
  * state machine (title, playing, paused, clear, gameover), desktop & mobile
  * controls, PlayablesAdapter (window.ytgame), and window.__game QA hook.
  * Progress lives in meta.js, gamepad in input.js, DOM in ui.js, foes and
- * collectibles in extras.js, floating icons in fx.js.
+ * collectibles in extras.js, floating icons in fx.js, hidden toys in secrets.js,
+ * atmosphere, celebrations and Encore costumes in flair.js.
  * ========================================================================== */
 (function () {
   'use strict';
@@ -123,6 +124,10 @@
     this.engine = new SQ.Engine(this.canvas);
     this.bearModels = SQ.Bears.createModels(this.engine);
     this.popups = new SQ.Popups(this.engine);
+    this.rings = [];              // expanding floor rings (flair.js)
+    this.trailT = 0;              // seconds of rainbow trail left
+    SQ.Flair.init(this.engine);
+    SQ.Secrets.init(this.engine);
 
     this.mode = 'title'; // 'title' | 'playing' | 'paused' | 'clear' | 'gameover'
     this.worldNum = 1;
@@ -224,6 +229,9 @@
     SQ.Boss.init(this.world, this.engine, this.hardMode, this.mut.boss);
     this.clearPos = null;
     this.popups.list.length = 0;
+    this.rings.length = 0;
+    this.trailT = 0;
+    this._fwT = 0;
     this.freeze = 0;
     this.combo = 0;
     this.accumulator = 0;
@@ -251,6 +259,8 @@
     p.ridingMover = null;
     p.squash = 1.0;
     p.squashV = 0;
+    p.land = 0;
+    p.float = 0;
     p.joy = 0;
     p.jumpHeld = false;
 
@@ -297,6 +307,7 @@
     var w = this.world, n = this.worldNum;
     w.goldenStars.forEach(function (g) { g.ghost = SQ.Meta.hasGolden(n, g.id); });
     w.relics.forEach(function (r) { r.ghost = !!SQ.Meta.data.relics[n]; });
+    if (w.secret) w.secret.found = SQ.Meta.hasSecret(n);
   };
 
   Game.prototype.applyMeta = function () {
@@ -350,7 +361,7 @@
   // Bonus shrine: one of the five bear trials was just completed
   Game.prototype.onSeal = function (bear) {
     var p = this.player;
-    this.popup(p.x, p.y + 2.4, p.z, 'check', 1.1);
+    this.popup(p.x, p.y + 1.6, p.z, 'check', 0.9, 1.5);
     p.joy = 1.4;
     SQ.Audio.play('checkpoint');
     this.engine.particles.burst([p.x, p.y + 1.6, p.z], 30, { r: 1, gr: 0.88, b: 0.45, speed: 6, upBias: 0.9, size: 0.42, life: 0.9, shape: 3 });
@@ -385,9 +396,10 @@
     var top = p.y + SQ.BEAR_SPECS[p.bear].height * 0.85, off = SQ.BEAR_SPECS[p.bear].radius + 0.85;
     this.popup(p.x, top, p.z, key, key === 'star' ? 0.62 : 0.85, -off);
     if (this.combo > 1) {
-      this.popup(p.x, top, p.z, 'combo' + this.combo, 0.8, off);
+      this.popup(p.x, top, p.z, 'combo' + this.combo, 0.8 + this.combo * 0.04, off);
       SQ.Audio.play('combo');
     }
+    SQ.Flair.collect(this, key, this.combo);
   };
 
   Game.prototype.onCollect = function (type, item) {
@@ -395,9 +407,6 @@
     SQ.Audio.play(type);
     this._collectFx(item, type);
     this.hitStop(0.05);
-    this.engine.particles.burst([item.x, item.y, item.z], 40, gold
-      ? { r: 1, gr: 0.72, b: 0.14, speed: 7, upBias: 0.8, size: 0.5, life: 1.0, shape: 3 }
-      : { r: 0.6, gr: 0.85, b: 1, speed: 7, upBias: 0.8, size: 0.5, life: 1.2, shape: 3 });
     SQ.UI.flash(gold ? 'rgba(255,200,70,.42)' : 'rgba(150,200,255,.5)');
     if (gold) SQ.Meta.addGolden(this.worldNum, item.id); else SQ.Meta.addRelic(this.worldNum);
     this.input.rumble(0.4, 180);
@@ -962,8 +971,18 @@
     this._resolveVertical(prevY, colR, colH);
 
     if (p.grounded && !wasGrounded) {
-      p.squash = p.landVy < -14 ? 0.62 : 0.74;
+      // Harder falls squash deeper; the spring below snaps back past 1 for a crisp stretch
+      var fall = M.clamp(-p.landVy / 20, 0.15, 1);
+      p.squash = M.lerp(0.86, 0.60, fall);
+      p.squashV = 0;
+      p.land = Math.max(0.35, fall);
       SQ.Audio.play('land');
+      if (mut.head > 1.2 && fall > 0.5) {               // Big Heads: springy wobble with a cartoon boing
+        SQ.Audio.play('boing');
+        p.squashV = -3;
+        SQ.Flair.starRing(this, 7, [[1, 0.90, 0.36], [0.6, 0.94, 1]], { speed: 4.2, size: 0.36, shape: 4 });
+      }
+      if (fall > 0.55) SQ.Flair.ring(this, p.x, p.y, p.z, 2.4 + fall, [1, 1, 1], 0.32);
       if (p.bear === 'pop' && p.abilityHitActive) {      // air smash connects on touchdown
         this.engine.camera.shake(0.42, 0.26);
         this.hitStop(0.05);
@@ -971,20 +990,25 @@
         this.input.rumble(0.8, 160);
         this._popSmashImpact();
       }
-      this.engine.particles.burst([p.x, p.y + 0.08, p.z], 7, {
-        r: 0.92, gr: 0.90, b: 0.84, speed: 2.4, upBias: 0.15, g: -2, size: 0.26, life: 0.35
-      });
+      for (var du = 0, dn = Math.round(6 + fall * 6); du < dn; du++) {      // dust skirt rolls outward, off the feet
+        var da = du / dn * 6.283, ds = 2.2 + fall * 2.6;
+        this.engine.particles.spawn({ x: p.x + Math.cos(da) * colR * 0.9, y: p.y + 0.10, z: p.z + Math.sin(da) * colR * 0.9, vx: Math.cos(da) * ds, vy: 0.5, vz: Math.sin(da) * ds,
+          g: -0.5, drag: 0.90, size: 0.22 + fall * 0.14, sizeEnd: 0.42, r: 0.95, gr: 0.93, b: 0.90, a: 0.55, life: 0.38 });
+      }
     }
+    if (p.land > 0) p.land = Math.max(0, p.land - dt * 3.6);
 
     // Update push-blocks, plates, crystal crates, stars, checkpoints, goal, boss
     if (w.onStep) w.onStep(p, this);
     this._updateInteractables(dt, colR, colH);
     if (this.mode !== 'playing') return;
     SQ.Extras.update(this, dt, colH);
+    SQ.Secrets.update(this, dt);
+    SQ.Flair.update(this, dt);
     if (this.mode !== 'playing') return;
 
     // Squash recovery & footsteps
-    p.squashV += ((1 - p.squash) * 300 - p.squashV * 17) * dt;   // springy: overshoots once, then settles
+    p.squashV += ((1 - p.squash) * 420 - p.squashV * 18) * dt;   // springy: overshoots once, then settles
     p.squash = M.clamp(p.squash + p.squashV * dt, 0.58, 1.42);
     var hSpd = Math.hypot(p.vx, p.vz);
     if (p.grounded && hSpd > 1.2 && !p.rolling && !p.dashing) {
@@ -1233,9 +1257,6 @@
           p.squash = 1.34;
           SQ.Audio.play('bounce');
         }
-        this.engine.particles.burst([st.x, st.y, st.z], 24, {
-          r: 1.0, gr: 0.88, b: 0.22, speed: 5.5, upBias: 0.7, size: 0.42, life: 0.75
-        });
         this.syncHUD();
       }
     }
@@ -1394,6 +1415,7 @@
       SQ.Worlds.update(this.world, rawDt, this.simTime);
       SQ.Boss.update(rawDt, null, this);
       this.popups.update(rawDt);
+      SQ.Flair.clearShow(this, rawDt);
       // Frame the 5 celebrating bears clearly from the front (and defeated Boss behind them in World 4!)
       var pClr = this.engine.aspect < 1.0 ? M.clamp((1.0 - this.engine.aspect) / 0.55, 0, 1) : 0;
       var clrAng = Math.sin(this.simTime * 0.35) * 0.22;
@@ -1409,6 +1431,7 @@
 
     // Queue & Render 3D Scene
     this.engine.beginFrame(rawDt);
+    if (this.mode !== 'title') SQ.Flair.lights(this.engine, this.world, this.simTime, [this.player.x, this.player.y, this.player.z]);
     SQ.Worlds.render(this.engine, this.world, this.simTime, [this.player.x, this.player.y, this.player.z]);
     SQ.Boss.render(this.engine);
 
@@ -1439,9 +1462,11 @@
         var bx = p0.x + (ci - 2) * 1.65;
         var bz = p0.z + Math.abs(ci - 2) * 0.25;
         SQ.Bears.renderBear(this.engine, this.bearModels[celeb[ci]], {
-          x: bx, y: p0.y, z: bz, yaw: 0, anim: 'victory', time: this.simTime + ci * 0.35, squash: 1, head: 1 + (this.mut.head - 1) * 0.6
+          x: bx, y: p0.y, z: bz, yaw: 0, anim: 'victory', time: this.simTime, slot: ci, squash: 1,
+          costume: this.mut.id, head: 1 + (this.mut.head - 1) * 0.6
         });
-        this.engine.drawBlobShadow(bx, p0.y, bz, SQ.BEAR_SPECS[celeb[ci]].radius * 1.2, 0.5);
+        var dn2 = SQ.Bears.dance(celeb[ci], ci, this.simTime), up2 = Math.min(1, dn2.y);
+        this.engine.drawBlobShadow(bx + dn2.x, p0.y, bz, SQ.BEAR_SPECS[celeb[ci]].radius * (1.3 - up2 * 0.5), 0.62 - up2 * 0.34);
       }
       this.engine.render([p0.x, p0.y, p0.z]);
     } else {
@@ -1455,14 +1480,20 @@
         vy: p.vy,
         joy: p.joy,
         hurtTimer: p.hurtTimer,
-        head: this.mut.head
+        head: this.mut.head,
+        land: p.land,
+        costume: this.mut.id,
+        float: p.float
       });
+      SQ.Secrets.renderCheer(this);
+      SQ.Flair.rings(this.engine, this);
       // Soft contact / landing indicator shadow directly beneath active bear!
       if (p.groundY > -100) {
         var hAbove = Math.max(0, p.y - p.groundY);
-        var shR = SQ.BEAR_SPECS[p.bear].radius * (1.28 - Math.min(0.45, hAbove * 0.06));
-        var shA = Math.max(0.18, 0.68 - hAbove * 0.07);
-        this.engine.drawBlobShadow(p.x, p.groundY, p.z, shR, shA);
+        // Wide soft shadow shrinks and pales with height; a dark contact core glues standing feet to the floor
+        var shK = 1 - Math.exp(-hAbove * 0.34), wide = 1 / Math.sqrt(M.clamp(p.squash, 0.6, 1.4)), shB = SQ.BEAR_SPECS[p.bear].radius;
+        this.engine.drawBlobShadow(p.x, p.groundY, p.z, shB * wide * M.lerp(1.42, 0.62, shK), M.lerp(0.62, 0.30, shK));
+        if (hAbove < 0.9) this.engine.drawBlobShadow(p.x, p.groundY + 0.01, p.z, shB * wide * 0.86, 0.55 * (1 - hAbove / 0.9));
       }
       this.popups.render();
       this.engine.render([p.x, p.y, p.z]);
@@ -1695,6 +1726,8 @@
     var lootG = document.getElementById('hud-golden-num'), lootR = document.getElementById('hud-relic-num');
     if (lootG) lootG.textContent = SQ.Meta.goldenCount(this.worldNum) + '/3';
     if (lootR) lootR.textContent = (SQ.Meta.data.relics[this.worldNum] ? 1 : 0) + '/1';
+    var bell = document.getElementById('hud-secret'), sec = this.world && this.world.secret;
+    if (bell && sec) bell.classList.toggle('hidden', !sec.found);
     document.getElementById('hud-root').classList.toggle('low', p.hearts === 1);
 
     // Bear switcher active highlight
@@ -1790,6 +1823,9 @@
           relics: SQ.Meta.data.relics[self.worldNum] ? 1 : 0,
           goldenTotal: SQ.Meta.goldenTotal(),
           relicTotal: SQ.Meta.relicTotal(),
+          secretsFound: SQ.Meta.secretTotal(),
+          secretHere: !!(self.world && self.world.secret && self.world.secret.found),
+          secretUsed: !!(self.world && self.world.secret && self.world.secret.used),
           medals: JSON.parse(JSON.stringify(SQ.Meta.data.medals)),
           bestTimes: JSON.parse(JSON.stringify(SQ.Meta.data.bestTimes)),
           achievements: SQ.Meta.achievementList(),
@@ -1837,6 +1873,7 @@
         w.stars.forEach(function (s) { out.push({ type: 'star', pos: [s.x, s.y, s.z], bear: 'any', done: !!s.collected }); });
         w.goldenStars.forEach(function (g) { if (!g.hidden) out.push({ type: 'goldenStar', id: g.id, pos: [g.x, g.y, g.z], bear: 'any', done: !!g.collected || !!g.ghost }); });
         w.relics.forEach(function (r) { if (!r.hidden) out.push({ type: 'relic', id: r.id, pos: [r.x, r.y, r.z], bear: 'any', done: !!r.collected || !!r.ghost }); });
+        if (w.secret) out.push({ type: 'secret', id: w.secret.id, kind: w.secret.kind, pos: [w.secret.x, w.secret.y, w.secret.z], bear: 'any', done: !!w.secret.found });
         w.pushBlocks.forEach(function (b) { out.push({ type: 'pushBlock', pos: [b.x, b.y, b.z], bear: 'pop', done: !!b.onPlate }); });
         w.plates.forEach(function (pt) { out.push({ type: 'pressurePlate', pos: [pt.x, pt.y, pt.z], bear: 'pop', done: !!pt.pressed }); });
         w.crackedSlabs.forEach(function (sl) { out.push({ type: 'crackedSlab', pos: [sl.x, sl.y, sl.z], bear: 'pop', done: !!sl.broken }); });
@@ -1851,6 +1888,7 @@
         }
         return out;
       },
+      getSecrets: function () { return SQ.Secrets.describe(); },
       openSettings: function () { SQ.UI.open('settings'); },
       openAchievements: function () { SQ.UI.open('trophies'); },
       closeModal: function () { SQ.UI.close(); },

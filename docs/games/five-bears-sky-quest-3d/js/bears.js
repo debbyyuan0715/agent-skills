@@ -460,22 +460,69 @@
     return d > 0 && d < 0.55 ? Math.sin(d * 34) * Math.exp(-d * 6) : 0;
   }
 
+  /* ----------------------------- Victory Dance ---------------------------- */
+  // All five share one clock. Four sections of four beats: own signature move, sway together,
+  // signature again, then a jump wave rolling down the line. Sections cross-fade, so no pose ever snaps.
+  var TAU = Math.PI * 2, BEAT = 2.15;
+  var DKEYS = ['x', 'y', 'sq', 'tX', 'tZ', 'spin', 'aLX', 'aLZ', 'aRX', 'aRZ', 'lLX', 'lRX', 'lLZ', 'lRZ', 'hX', 'hZ'];
+  function danceSection(id, slot, sec, f) {
+    var hop = Math.abs(Math.sin(f * Math.PI)), sw = Math.sin(f * Math.PI + Math.PI / 2), D = { x: 0, y: hop * 0.14, sq: 1 + 0.05 * Math.cos(f * TAU + Math.PI), tX: 0, tZ: 0, spin: 0,
+      aLX: -0.25, aLZ: -2.35, aRX: -0.25, aRZ: 2.35, lLX: 0, lRX: 0, lLZ: 0, lRZ: 0, hX: -0.05, hZ: 0 };
+    if (sec === 1) {                              // everyone sways with both paws up
+      D.x = sw * 0.10; D.tZ = -sw * 0.15; D.hZ = -sw * 0.16; D.aLZ = -2.35 - sw * 0.35; D.aRZ = 2.35 - sw * 0.35;
+      D.lLX = Math.max(0, sw) * -0.35; D.lRX = Math.max(0, -sw) * -0.35;
+    } else if (sec === 3) {                       // jump wave, left to right, then a big ta-da
+      var u = f - 0.25 - slot * 0.42;
+      if (u > -0.3 && u < 0) { D.y = 0; D.sq = 1 - 0.16 * Math.sin((u + 0.3) / 0.3 * Math.PI); D.aLZ = -0.9; D.aRZ = 0.9; }
+      else if (u >= 0 && u < 1.15) { var j = Math.sin(u / 1.15 * Math.PI); D.y = j * 0.85; D.sq = 1 + 0.09 * j; D.aLZ = -1.2 - j * 1.35; D.aRZ = 1.2 + j * 1.35; D.lLZ = -0.5 * j; D.lRZ = 0.5 * j; D.hX = -0.22 * j; }
+      else { D.y = hop * 0.05; D.aLZ = u < 0 ? -0.8 - hop * 0.3 : -2.5; D.aRZ = u < 0 ? 0.8 + hop * 0.3 : 2.5; }
+    } else if (id === 'pop') {                    // strongman pumps with a belly bounce
+      var pm = Math.sin(f * TAU);
+      D.y = hop * 0.20; D.sq = 1 + 0.08 * pm; D.tZ = sw * 0.10; D.aLX = D.aRX = -0.5; D.aLZ = -1.75 - pm * 0.45; D.aRZ = 1.75 + pm * 0.45; D.hZ = sw * 0.08;
+    } else if (id === 'dot') {                    // ballerina twirl, wand high
+      D.spin = TAU * M.smoothstep(0.7, 2.3, f); D.aLX = -0.2; D.aLZ = -1.55; D.aRX = -0.3; D.aRZ = 2.75; D.lRX = -0.5 * Math.sin(M.clamp((f - 0.6) / 1.8, 0, 1) * Math.PI); D.y = 0.05 + hop * 0.12; D.hZ = 0.12;
+    } else if (id === 'mochi') {                  // star jumps
+      D.y = hop * 0.46; D.aLZ = -0.7 - hop * 1.7; D.aRZ = 0.7 + hop * 1.7; D.lLZ = -0.55 * hop; D.lRZ = 0.55 * hop; D.sq = 0.92 + 0.15 * hop;
+    } else if (id === 'ink') {                    // flying spin kick, then a proud pose
+      var kk = Math.sin(M.clamp((f - 0.8) / 1.2, 0, 1) * Math.PI);
+      D.y = kk * 0.60; D.spin = TAU * M.smoothstep(0.8, 2.0, f); D.tZ = kk * 0.28; D.lRX = -1.45 * kk; D.lRZ = 0.24 + 0.2 * kk; D.lLZ = -0.24;
+      D.aLX = -0.55; D.aLZ = -0.95 - kk * 0.6; D.aRX = -0.6; D.aRZ = kk > 0.02 ? 1.4 : 2.45; D.hZ = kk > 0.02 ? 0 : -0.12;
+    } else if (id === 'bao') {                    // carrot hip-wiggle, free paw waving
+      var hw = Math.sin(f * TAU);
+      D.x = hw * 0.09; D.tZ = hw * 0.17; D.y = hop * 0.08; D.aLZ = -2.35 + Math.sin(f * TAU * 1.5) * 0.35; D.hZ = -hw * 0.14; D.lLX = Math.max(0, hw) * -0.4; D.lRX = Math.max(0, -hw) * -0.4;
+    }
+    return D;
+  }
+  function dance(id, slot, t) {
+    var b = t * BEAT, sec = Math.floor(b / 4), f = b - sec * 4, D = danceSection(id, slot, sec % 4, f);
+    if (f < 0.4) {
+      var P = danceSection(id, slot, (sec + 3) % 4, f + 4), k = M.smoothstep(0, 0.4, f);
+      P.spin = 0;                                 // every twirl has already come full circle
+      DKEYS.forEach(function (n) { D[n] = M.lerp(P[n], D[n], k); });
+    }
+    D.wave = sec % 4 === 3;
+    return D;
+  }
+
   /* ----------------------- Hierarchical Bear Renderer --------------------- */
   // state: x,y,z,yaw,time,anim,speed,abilityTime,squash,hurtTimer,vy,joy(seconds of ^^),face(override),head(size)
+  //        land(0..1 landing impact), slot(place in the victory line), costume(Encore rule id), float(parasol 0..1)
   function renderBear(engine, rig, state) {
     var cfg = rig.cfg, id = rig.id;
     var t = state.time || 0, spd = state.speed || 0;
     var anim = state.anim || 'idle';
     var abT = state.abilityTime || 0;
     var seed = id.charCodeAt(0) + id.charCodeAt(1) * 0.37;
-    var joy = state.joy > 0, hs = state.head || 1;
+    var joy = state.joy > 0, hs = state.head || 1, land = state.land || 0;
+    var D = anim === 'victory' ? dance(id, state.slot || 0, t) : null;
 
     // Volume-preserving squash & stretch, plus velocity stretch in the air and idle breathing
     var squash = state.squash || 1;
     if (anim === 'jump' || anim === 'fall') squash *= 1 + M.clamp((state.vy || 0) * 0.010, -0.07, 0.13);
     if (anim === 'idle') squash *= 1 + Math.sin(t * 2.6) * 0.014;
+    if (D) squash *= D.sq;
     var invSq = 1 / Math.sqrt(Math.max(0.45, squash));
-    var rootM = M.m4TRS(M.mat4(), state.x, state.y, state.z, 0, state.yaw || 0, 0, invSq, squash, invSq);
+    var rootM = M.m4TRS(M.mat4(), state.x + (D ? D.x : 0), state.y, state.z, 0, state.yaw || 0, 0, invSq, squash, invSq);
 
     var flash = state.hurtTimer > 0 && Math.floor(t * 14) % 2 === 0;
     var em = flash ? [0.42, 0.10, 0.10] : null;
@@ -502,6 +549,7 @@
     if (anim === 'hurt') { eyes = 'wide'; mouth = 'oh'; browLift = 0.07; browTilt = -0.45; }
     else if (joy || anim === 'victory') {
       var beam = anim !== 'victory' || Math.sin(t * 1.9 + seed) > -0.9;
+      if (D && D.wave) beam = false;                      // big bright eyes for the jump wave
       eyes = beam ? 'happy' : (blink === 2 ? 'closed' : 'open'); mouth = 'open'; browLift = 0.045; browTilt = -0.25;
     } else if (anim === 'ability') { eyes = 'focus'; mouth = 'firm'; browLift = -0.035; browTilt = 0.46;
       if (id === 'dot') { eyes = 'open'; mouth = 'oh'; browLift = 0.02; browTilt = 0.1; } }
@@ -515,13 +563,16 @@
         if (cyc > 6.1) { eyes = 'happy'; mouth = 'open'; browLift = 0.03; }
         else { var g = glance(t, seed); if (g) eyes = g < 0 ? 'lookL' : 'lookR'; if (cyc > 3 && cyc < 3.6) browLift = 0.03; }
       }
-      if (eyes !== 'happy' && blink) eyes = 'closed';   // a half-lidded frame reads as grumpy, so snap shut
+      if (eyes !== 'happy' && (blink || land > 0.62)) eyes = 'closed';   // a half-lidded frame reads as grumpy, so snap shut
     }
     if (state.face) { eyes = state.face.eyes || eyes; mouth = state.face.mouth || mouth; }
 
     /* --- head (shared by the standing rig and Mochi's cloud roll) --- */
     function drawHead(hm, k) {
-      if (k !== 1) M.m4Scale(hm, hm, k, k, k);
+      if (k > 1.2) {                                     // Big Heads wobble like jelly
+        var jy = M.clamp(1 + (squash - 1) * 0.9 + (anim === 'run' ? Math.sin(t * 25) * 0.035 : 0), 0.72, 1.3), jx = 1 / Math.sqrt(jy);
+        M.m4Scale(hm, hm, k * jx, k * jy, k * jx);
+      } else if (k !== 1) M.m4Scale(hm, hm, k, k, k);
       draw(rig.headFur, hm, faceFur);
       draw(rig.nose, hm, { tex: 'white', plush: 0.1, spec: 1.1, shininess: 60 });
       var decal = { unlit: true, transparent: true, noDepthWrite: true, castShadow: false };
@@ -530,7 +581,7 @@
       engine.draw(rig.eyes, hm, decal);
       engine.draw(rig.mouth, hm, { tex: 'mouth_' + mouth, unlit: true, transparent: true, noDepthWrite: true, castShadow: false, bias: 0.03 });
       var r = cfg.head, ex = cfg.ear.x * r * cfg.headS[0], ey = cfg.ear.y * r * cfg.headS[1];
-      var flop = M.clamp((state.vy || 0) * -0.018, -0.25, 0.3);
+      var flop = M.clamp((state.vy || 0) * -0.018, -0.25, 0.3) + land * 0.30;
       for (var s = -1; s <= 1; s += 2) {
         var tw = twitch(t, seed + s) * 0.30 + (anim === 'run' ? Math.sin(t * 12.5 + s) * 0.10 : 0);
         draw(rig.ear, child(hm, s * ex, ey, -r * 0.04, tw * 0.6 - 0.05, s * 0.20, -s * (0.52 + flop) + tw), faceFur);
@@ -538,8 +589,10 @@
         draw(rig.brow, child(hm, s * bp[0], bp[1] + browLift, bp[2], -cfg.brow.y * 0.8, s * cfg.eye.yaw, s * browTilt),
           { tex: 'white', plush: 0.3, spec: 0.02, castShadow: false });
       }
+      if (state.costume) SQ.Flair.costume(engine, state.costume, cfg, hm, bodyM, child, state);
     }
 
+    var bodyM = null;
     if (id === 'mochi' && anim === 'ability') {
       // Cloud-Roll: Mochi tucks into a fluffy ball, happy face tumbling round and round
       eyes = 'happy'; mouth = 'open';
@@ -554,7 +607,6 @@
     var armLX = -0.06 + sway * 0.06, armLZ = -0.34, armRX = -0.06 - sway * 0.06, armRZ = 0.34;
     var legLX = 0, legRX = 0, legLZ = 0, legRZ = 0;
     var headX = Math.sin(t * 1.9) * 0.035, headY = Math.sin(t * 0.9 + seed) * 0.09, headZ = Math.sin(t * 1.3 + seed) * 0.05;
-    var hop = 0;
 
     if (cfg.stance === 'martial') {
       legLZ = -0.24; legRZ = 0.24;
@@ -586,16 +638,18 @@
     } else if (anim === 'hurt') {
       tiltX = -0.30; tiltZ = Math.sin(t * 26) * 0.16; armLX = armRX = -0.6; armLZ = -1.7; armRZ = 1.7; headX = -0.10;
     } else if (anim === 'victory') {
-      hop = Math.abs(Math.sin(t * 5.4 + seed)); bobY = hop * 0.34;
-      var wv = Math.sin(t * 11) * 0.28;
-      armLX = armRX = -0.25; armLZ = -2.45 + wv; armRZ = 2.45 - wv;
-      headZ = Math.sin(t * 5.4 + seed) * 0.14; legLX = hop * 0.3; legRX = -hop * 0.3;
+      bobY = D.y; tiltX = D.tX; tiltZ = D.tZ; spinY = D.spin;
+      armLX = D.aLX; armLZ = D.aLZ; armRX = D.aRX; armRZ = D.aRZ;
+      legLX = D.lLX; legRX = D.lRX; legLZ = D.lLZ; legRZ = D.lRZ; headX = D.hX; headZ = D.hZ; headY *= 0.5;
+    }
+    if (land > 0 && (anim === 'idle' || anim === 'run')) {   // soft "oof": knees bend, paws fly out, head nods
+      bobY -= 0.06 * land; headX += 0.20 * land; armLZ -= 0.85 * land; armRZ += 0.85 * land; legLZ -= 0.22 * land; legRZ += 0.22 * land;
     }
     if (joy && anim === 'idle') { bobY += Math.abs(Math.sin(t * 9)) * 0.09; armLZ = -2.2; armRZ = 2.2; armLX = armRX = -0.2; }
     // Bao never lets go of the carrot, whatever happens
     if (id === 'bao' && (joy || anim === 'victory' || anim === 'hurt' || anim === 'jump' || anim === 'fall')) { armRX = -0.92; armRZ = -0.46; }
 
-    var bodyM = child(rootM, 0, cfg.bodyY + bobY, 0, tiltX, spinY, tiltZ);
+    bodyM = child(rootM, 0, cfg.bodyY + bobY, 0, tiltX, spinY, tiltZ);
     draw(rig.torso, bodyM, fur);
     var T = cfg.torso;
     var wag = Math.sin(t * (anim === 'victory' || joy ? 16 : 4.2)) * (anim === 'victory' || joy ? 0.5 : 0.22);
@@ -695,6 +749,7 @@
     SPECS: BEAR_SPECS,
     createModels: createBearModels,
     renderBear: renderBear,
+    dance: dance,
     drawPortrait: drawBearPortrait,
     paintEye: paintEye,
     paintMouth: paintMouth

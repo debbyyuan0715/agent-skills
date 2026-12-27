@@ -30,6 +30,8 @@
     crown: svg(path('M2 7l5 4 5-8 5 8 5-4-2.200 12H4.200z', '#ff7a2a', 'stroke="#8a2408" stroke-width="1.200" stroke-linejoin="round"') + path('M4 18.500h16V22H4z', '#ffcf40') + '<circle cx="12" cy="14" r="1.900" fill="#fff0a8"/>'),
     party: svg(path('M12 2l2.600 5.400 5.900.8-4.300 4.100 1 5.900L12 15.400l-5.200 2.800 1-5.900L3.500 8.200l5.900-.8z', '#ffd94a', 'stroke="#b3700a" stroke-width="1"') + '<circle cx="3" cy="3.500" r="1.600" fill="#ff6f9f"/><circle cx="21" cy="3" r="1.600" fill="#62d0ff"/><circle cx="3.500" cy="20" r="1.600" fill="#7ee08a"/><circle cx="20.500" cy="20.500" r="1.600" fill="#c18bff"/>'),
     flag: svg(path('M5 2h2v20H5zM8 3h11l-3 4 3 4H8z')),
+    bell: svg(path('M12 1.6a1.9 1.9 0 0 1 1.900 2.200C17.400 4.700 19 7.700 19 11v4l2.200 3.200H2.800L5 15v-4c0-3.300 1.600-6.300 5.100-7.200A1.900 1.900 0 0 1 12 1.600z', '#ffc83a', 'stroke="#8f5406" stroke-width="1.300" stroke-linejoin="round"') + path('M7.700 13v-2.200c0-2 .9-3.700 2.600-4.500', 'none', 'stroke="#fff3c0" stroke-width="1.700" stroke-linecap="round"') + '<circle cx="12" cy="20.600" r="2.300" fill="#e8891a" stroke="#8f5406" stroke-width="1.100"/>'),
+    pot: svg(path('M6 6.500h12c3 2 4 4.700 4 7.500 0 4.800-4 8-10 8S2 18.800 2 14c0-2.800 1-5.500 4-7.500z', '#ffc83a', 'stroke="#8f5406" stroke-width="1.300" stroke-linejoin="round"') + path('M5.600 3h12.800a1.700 1.700 0 0 1 0 3.900c-.2 0-.2 4.600-1.700 4.600S15.400 8.200 14.300 8.200s-.8 5.300-2.500 5.300-1.200-4.600-2.500-4.600-.8 2-1.900 2S6.200 6.900 5.600 6.900a1.900 1.900 0 0 1 0-3.900z', '#ff8f1f', 'stroke="#8f5406" stroke-width="1.100" stroke-linejoin="round"') + '<circle cx="8.500" cy="16" r="1.200" fill="#5a2c0c"/><circle cx="15.500" cy="16" r="1.200" fill="#5a2c0c"/>'),
     paw: svg('<ellipse cx="12" cy="16" rx="5" ry="4.200" fill="currentColor"/><ellipse cx="5" cy="11" rx="2" ry="2.700" fill="currentColor"/><ellipse cx="9.300" cy="6.500" rx="2" ry="2.900" fill="currentColor"/><ellipse cx="14.700" cy="6.500" rx="2" ry="2.900" fill="currentColor"/><ellipse cx="19" cy="11" rx="2" ry="2.700" fill="currentColor"/>'),
     medal: svg(path('M7 1h4l1.500 5H8.500zM17 1h-4l-1.500 5h4z', '#e8505f') + '<circle cx="12" cy="14.500" r="7.500" fill="currentColor" stroke="rgba(60,30,0,.45)" stroke-width="1.200"/>' + path('M12 10l1.400 2.900 3.100.4-2.300 2.200.6 3.100-2.800-1.500-2.800 1.500.6-3.100-2.300-2.200 3.100-.4z', 'rgba(255,255,255,.85)')),
     shield: svg(path('M12 1.500l8.500 3v7c0 5-3.500 8.800-8.500 11-5-2.200-8.500-6-8.500-11v-7zM11 16l6-6.500-1.700-1.500L11 12.700 8.700 10.500 7 12z')),
@@ -178,11 +180,12 @@
       document.querySelectorAll('.trophy').forEach(function (t) { t.classList.toggle('got', !!d.ach[t.getAttribute('data-ach')]); });
       $('trophy-count').textContent = SQ.Meta.achievementList().length + '/' + SQ.Meta.ACHIEVEMENTS.length;
       $('trophy-golden').textContent = SQ.Meta.goldenTotal() + '/' + SQ.Meta.WORLDS.length * 3;
+      $('trophy-secrets').textContent = SQ.Meta.secretTotal() + '/' + SQ.Meta.WORLDS.length;
       $('trophy-relics').textContent = SQ.Meta.relicTotal() + '/' + SQ.Meta.WORLDS.length;
     },
 
     /* ------------------------------ Toasts -------------------------------- */
-    toast: function (a) { this.toastQueue.push(a); this._nextToast(); },
+    toast: function (a, quiet) { if (quiet) a.quiet = true; this.toastQueue.push(a); this._nextToast(); },
     _nextToast: function () {
       if (this.toastBusy || !this.toastQueue.length) return;
       this.toastBusy = true;
@@ -192,7 +195,7 @@
       el.classList.remove('hidden');
       void el.offsetWidth;
       el.classList.add('show');
-      SQ.Audio.play('achievement');
+      if (!a.quiet) SQ.Audio.play('achievement');
       window.setTimeout(function () {
         el.classList.remove('show');
         window.setTimeout(function () { el.classList.add('hidden'); self.toastBusy = false; self._nextToast(); }, 350);
@@ -215,6 +218,8 @@
       pill.classList.toggle('hidden', !mut.id);
       if (!mut.id) return;
       pill.innerHTML = ICONS[mut.icon];
+      [el, pill].forEach(function (n) { n.style.setProperty('--m1', mut.color[0]); n.style.setProperty('--m2', mut.color[1]); });
+      pill.classList.remove('pop'); void pill.offsetWidth; pill.classList.add('pop');
       el.innerHTML = '<span>' + ICONS[mut.icon] + '</span><b>' + mut.name + '</b><span>' + ICONS.encore + '</span>';
       el.classList.remove('hidden', 'show'); void el.offsetWidth; el.classList.add('show');
       this._encT = window.setTimeout(function () { el.classList.add('hidden'); }, 3000);
@@ -239,6 +244,7 @@
         var got = M.goldenCount(n), dots = '';
         for (var i = 0; i < 3; i++) dots += '<i class="' + (i < got ? 'on' : '') + '">' + ICONS.honey + '</i>';
         c.querySelector('.card-loot').innerHTML = dots + '<i class="' + (d.relics[n] ? 'on' : '') + '">' + ICONS.relic + '</i>';
+        c.querySelector('.card-secret').classList.toggle('hidden', !M.hasSecret(n));
       });
       $('btn-hard').classList.toggle('on', !!d.hardMode);
       $('btn-hard').setAttribute('aria-pressed', !!d.hardMode);
@@ -256,6 +262,7 @@
       $('clear-best').classList.toggle('hidden', !sum.newBest);
       $('clear-golden').textContent = sum.golden + '/3';
       $('clear-relic').textContent = sum.relic + '/1';
+      $('clear-secret').classList.toggle('on', SQ.Meta.hasSecret(sum.world));
       // Next goal hint: which time earns the next medal up
       var T = SQ.Meta.MEDAL_TIMES[sum.world], next = sum.medal === 'gold' ? null : sum.medal === 'silver' ? 'gold' : sum.medal === 'bronze' ? 'silver' : 'bronze';
       $('clear-next').className = 'clear-next ' + (next || 'hidden');

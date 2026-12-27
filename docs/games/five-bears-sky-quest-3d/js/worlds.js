@@ -83,6 +83,8 @@
       bubbles: [],
       clouds: [],
       lanternLights: [],
+      lanternSpots: [],   // every lantern, for drifting sparkles (js/flair.js)
+      camZones: [],       // { x, w, z0, z1, yMax, pitch, lift } -> camera eases up inside
       customUpdate: null
     };
   }
@@ -125,6 +127,7 @@
       gpu: a.lantern.glow, mat: m, tex: 'white',
       emissive: tintGlow || [0.95, 0.72, 0.25], castShadow: false
     });
+    w.lanternSpots.push([x, y + 1.9, z]);
     if (withLight) w.lanternLights.push([x, y + 1.9, z]);
   }
 
@@ -683,7 +686,14 @@
       var bar = w.woodBarriers[wb];
       if (bar.broken) continue;
       var barm = M.m4TRS(M.mat4(), bar.x, bar.y, bar.z, 0, 0, 0, bar.w, bar.h, bar.d);
-      engine.draw(a.box, barm, { tex: 'wood', tint: withAlpha([0.88, 0.62, 0.38, 1], seeThrough(engine, bar, bar.x, bar.y, bar.z, bar.w, bar.h, bar.d)), uvScale: [2, 1.5] });
+      var barA = seeThrough(engine, bar, bar.x, bar.y, bar.z, bar.w, bar.h, bar.d);
+      if (w.id === 5) {
+        // Bonus Shrine: while the bear is still below Ink's ledge, the barrier turns glassy so the skyline stays open
+        var below = playerPos ? M.smoothstep(5.6, 4.2, playerPos[1]) * M.smoothstep(-80, -76.5, playerPos[2]) : 0;
+        bar.vista = M.lerp(bar.vista === undefined ? 1 : bar.vista, 1 - 0.62 * below, 0.08);
+        barA *= bar.vista;
+      }
+      engine.draw(a.box, barm, { tex: 'wood', tint: withAlpha([0.88, 0.62, 0.38, 1], barA), transparent: barA < 0.97, uvScale: [2, 1.5] });
     }
 
     // Kick Gongs
@@ -790,6 +800,8 @@
 
     if (w.customRender) w.customRender(engine, w, time, function (x, y, z) { return nearScale(engine, x, y, z); });
     SQ.Extras.render(engine, w, time, playerPos);
+    SQ.Secrets.render(engine, w, time);
+    SQ.Flair.renderAmbience(engine, w, time);
   }
 
   SQ.WorldHelpers = {
@@ -819,6 +831,8 @@
       try {
         w = fn(engine);
         SQ.Extras.populate(engine, w);
+        SQ.Secrets.populate(engine, w);
+        SQ.Flair.decorate(w);
       } finally { delete engine.uploadMesh; }
       return w;
     },

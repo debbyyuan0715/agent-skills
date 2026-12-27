@@ -9,7 +9,7 @@
   var SQ = (window.SQ = window.SQ || {});
 
   var BASE = {
-    id: null, icon: null, name: '',
+    id: null, icon: null, name: '', color: null,
     gravity: 1,       // world gravity
     speed: 1,         // running speed
     dash: 1,          // Bao dash, Mochi roll and Ink kick speed
@@ -22,11 +22,11 @@
   };
 
   var LIST = {
-    1: { id: 'float', icon: 'petal', name: 'Blossom Float', gravity: 0.5, weatherBoost: 2 },
-    2: { id: 'dash', icon: 'dash', name: 'Super Dash', speed: 1.3, dash: 1.35, cooldown: 0.55, weather: 'goldrain' },
-    3: { id: 'bighead', icon: 'bighead', name: 'Big Heads', head: 1.5, bounce: 1.3 },
-    4: { id: 'crown', icon: 'crown', name: 'Magma Crown', boss: true, weatherBoost: 1.8 },
-    5: { id: 'party', icon: 'party', name: 'Star Party', starBounce: 13.5, bounce: 1.2, weather: 'starparty', weatherBoost: 2 }
+    1: { id: 'float', icon: 'petal', name: 'Blossom Float', color: ['#ff9cc6', '#c2417e'], gravity: 0.5, weatherBoost: 2 },
+    2: { id: 'dash', icon: 'dash', name: 'Super Dash', color: ['#ffc93a', '#c26a08'], speed: 1.3, dash: 1.35, cooldown: 0.55, weather: 'goldrain' },
+    3: { id: 'bighead', icon: 'bighead', name: 'Big Heads', color: ['#5fd0ff', '#2465c4'], head: 1.5, bounce: 1.3 },
+    4: { id: 'crown', icon: 'crown', name: 'Magma Crown', color: ['#ff7a3c', '#a81f14'], boss: true, weatherBoost: 1.8 },
+    5: { id: 'party', icon: 'party', name: 'Star Party', color: ['#c07bff', '#5a2cc8'], starBounce: 13.5, bounce: 1.2, weather: 'starparty', weatherBoost: 2 }
   };
 
   // Extra bounce pads that exist only in Encore, always beside the route and never on it
