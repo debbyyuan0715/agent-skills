@@ -5,6 +5,8 @@
  * expressive horned Oni face (glowing eyes, heavy brow, open mouth with 4
  * sharp ivory fangs, two sweeping golden-ivory horns), muscular arms, sturdy
  * stomping legs, gold-trimmed battle sash, and pulsing chest/back weakpoint.
+ * Attacks: sweeping fire breath (sector warning), meteor rain (ring warnings),
+ * shockwave stomp (jump over the ring). Phase changes roar, flash and knock back.
  * ========================================================================== */
 (function () {
   'use strict';
@@ -80,11 +82,44 @@
     // Sleek angled flame jet starting forward of his jaw so it NEVER obscures his face/torso!
     m.fireBeam = engine.uploadMesh(Mesh.transform(Mesh.cylinder(0.24, 1.05, 11.5, 10), 0, 0, 6.8, Math.PI * 0.5 + 0.18, 0, 0, 1, 1, 1));
     m.frostBeam = engine.uploadMesh(Mesh.transform(Mesh.cylinder(0.28, 0.28, 1.0, 8), 0, 0, 0.5, Math.PI * 0.5, 0, 0, 1, 1, 1));
+    // Encore only: magma crown (gold band, molten spikes, ruby)
+    m.crownBand = engine.uploadMesh(Mesh.merge([
+      Mesh.transform(Mesh.cylinder(0.98, 0.86, 0.34, 16), 0, 1.20, 0, 0, 0, 0, 1, 1, 1, gold),
+      Mesh.transform(Mesh.torus(0.98, 0.09, 20, 8), 0, 1.36, 0, 0, 0, 0, 1, 1, 1, [1, 0.9, 0.5]),
+      Mesh.transform(Mesh.sphere(0.20, 10, 8), 0, 1.22, 0.93, 0, 0, 0, 1, 1.2, 0.7, [0.5, 0.95, 1])
+    ]));
+    var spikes = [];
+    for (var ci = 0; ci < 8; ci++) {
+      var ca = ci / 8 * Math.PI * 2, tall = ci % 2 ? 0.75 : 1.15;
+      spikes.push(Mesh.transform(Mesh.cylinder(0.02, 0.24, tall, 6), Math.sin(ca) * 0.86, 1.36 + tall / 2, Math.cos(ca) * 0.86, 0, 0, 0, 1, 1, 1));
+    }
+    m.crownSpikes = engine.uploadMesh(Mesh.merge(spikes));
     return m;
+  }
+
+  var SWEEP = 1.85;               // radians covered by one fire breath
+  var WAVE_SPEED = 9.5, WAVE_MAX = 17;
+  var ENCORE_WAVE = 1.35, ENCORE_GAP = 0.95;   // faster ring, and an echo ring this many seconds later
+
+  // Flat fan (sector) for the breath warning: spans yaw 0..SWEEP from the boss
+  function sectorGeo(r0, r1, span) {
+    var g = { pos: [], norm: [], uv: [], col: [], idx: [] }, n = 28;
+    for (var i = 0; i <= n; i++) {
+      var a = span * i / n;
+      [r0, r1].forEach(function (r, k) {
+        g.pos.push(Math.sin(a) * r, 0, Math.cos(a) * r); g.norm.push(0, 1, 0);
+        g.uv.push(i / n * 6, k); g.col.push(1, 1, 1);
+      });
+      if (i < n) { var b = i * 2; g.idx.push(b, b + 1, b + 2, b + 2, b + 1, b + 3); }
+    }
+    return g;
   }
 
   var Boss = {
     active: false,
+    hard: false,
+    encore: false,
+    wave: null,
     hp: 0,
     maxHp: 9,
     phase: 1,
@@ -103,9 +138,13 @@
     attackCycle: 0,
     _meshes: null,
 
-    init: function (worldData, engine) {
-      this.active = (worldData && worldData.id === 4);
-      this.maxHp = 9;
+    init: function (worldData, engine, hard, encore) {
+      this.active = !!(worldData && worldData.id === 4);
+      this.hard = !!hard;
+      this.encore = !!encore;
+      this.maxHp = this.hard ? 12 : 9;
+      this.wave = null;
+
       this.hp = this.active ? this.maxHp : 0;
       this.phase = 1;
       this.pos = [0, 2.75, -5.8];
@@ -117,6 +156,9 @@
       this.defeatDrop = 0;
       this.boulders = [];
       this.attackCycle = 0;
+      this.wave2 = null;
+      this.waveQueue = 0;
+      if (SQ.Audio && SQ.Audio.setIntensity) SQ.Audio.setIntensity(0);
 
       // 3 Cooling Crystal Pedestals arranged around colosseum rim with open center sightline
       this.crystals = [];
@@ -134,6 +176,8 @@
 
       if (engine && !this._meshes) {
         this._meshes = buildOniMeshes(engine);
+        this._meshes.sector = engine.uploadMesh(sectorGeo(2.2, 13.5, SWEEP));
+        this._meshes.waveRing = engine.uploadMesh(Mesh.torus(1, 0.055, 48, 8));
       }
     },
 
@@ -146,6 +190,8 @@
       this.hurtTimer = 0;
       this.defeatDrop = 0;
       this.boulders = [];
+      this.wave = this.wave2 = null;
+      this.waveQueue = 0;
       for (var i = 0; i < this.crystals.length; i++) {
         this.crystals[i].ready = true;
         this.crystals[i].cooldown = 0;
@@ -153,23 +199,30 @@
       }
     },
 
-    _updatePhase: function () {
+    _updatePhase: function (game) {
       var prev = this.phase;
-      this.phase = this.hp <= 3 ? 3 : this.hp <= 6 ? 2 : 1;
-      if (this.phase > prev) {
+      this.phase = this.hp <= this.maxHp / 3 ? 3 : this.hp <= this.maxHp * 2 / 3 ? 2 : 1;
+      if (this.phase > prev && this.hp > 0) {
+        // Transition: brief invulnerable roar with flash, shake, knock-back and a golden star drop
+        this.state = 'phaseShift';
+        this.stateTimer = 1.7;
+        this.boulders.length = 0;
+        this.wave = null;
+        if (SQ.Audio) { SQ.Audio.play('bossRoar'); SQ.Audio.setIntensity(this.phase - 1); }
+        if (game && game.onBossPhase) game.onBossPhase(this.phase, this.pos);
         for (var i = 0; i < this.crystals.length; i++) {
           this.crystals[i].ready = true;
           this.crystals[i].cooldown = 0;
         }
-        if (SQ.Audio) SQ.Audio.play('bossRumble');
       }
     },
 
     stun: function (crystal, game) {
-      if (!this.active || this.hp <= 0) return;
+      if (!this.active || this.hp <= 0 || this.state === 'phaseShift') return;
       this.state = 'stunned';
-      this.stateTimer = 6.2;
+      this.stateTimer = this.hard ? 4.6 : 6.2;
       this.boulders.length = 0;
+      this.wave = null;
       if (crystal) {
         crystal.ready = false;
         crystal.cooldown = 11.0;
@@ -187,8 +240,10 @@
       var amt = Math.max(1, n || 1);
       this.hp = Math.max(0, this.hp - amt);
       this.hurtTimer = 0.55;
-      this._updatePhase();
+      this._updatePhase(game);
       if (game && game.engine) {
+        if (game.hitStop) game.hitStop(this.hp <= 0 ? 0.22 : 0.09);
+        if (game.popup) game.popup(this.pos[0], this.pos[1] + 3.0, this.pos[2] + 1.6, 'dmg' + Math.min(9, amt));
         game.engine.camera.shake(0.45, 0.32);
         game.engine.particles.burst(this.pos, 32, { r: 1.0, gr: 0.78, b: 0.22, speed: 7.0, upBias: 0.8, size: 0.45, life: 0.85 });
       }
@@ -197,7 +252,8 @@
         this.state = 'defeat';
         this.stateTimer = 2.0;
         this.boulders.length = 0;
-        if (SQ.Audio) SQ.Audio.play('bossRumble');
+        this.wave = this.wave2 = null;
+        if (SQ.Audio) SQ.Audio.play('bossRoar');
         if (game && game.onWorldClear) game.onWorldClear();
       } else if (this.state === 'stunned' && this.stateTimer > 1.2) {
         this.stateTimer = Math.min(this.stateTimer, 1.5);
@@ -226,7 +282,7 @@
         if (!cr.ready) {
           cr.cooldown -= dt;
           if (cr.cooldown <= 0) cr.ready = true;
-        } else if (player && this.state !== 'stunned') {
+        } else if (player && this.state !== 'stunned' && this.state !== 'phaseShift') {
           var dc = Math.hypot(player.x - cr.x, player.z - cr.z);
           if (dc < 2.5 && (player.abilityHitActive || player.rolling || player.abilityTimer > 0)) {
             this.stun(cr, game);
@@ -235,21 +291,28 @@
       }
 
       this.stateTimer -= dt;
-      var speedMul = this.phase === 3 ? 1.35 : this.phase === 2 ? 1.15 : 1.0;
+      var speedMul = (this.phase === 3 ? 1.35 : this.phase === 2 ? 1.15 : 1.0) * (this.hard ? 1.22 : 1);
+      this._updateWave(dt, player, game);
 
       if (this.state === 'idle') {
         this.yaw = M.dampAngle(this.yaw, playerYaw, 3.2, dt);
         this.pos[1] = 2.75 + Math.sin(this.time * 2.6 * speedMul) * 0.14;
         if (this.stateTimer <= 0) {
           this.attackCycle++;
-          if (this.phase >= 2 && (this.attackCycle % 2 === 0)) {
+          var tier = this.phase + (this.hard ? 1 : 0), turn = this.attackCycle % 3;
+          if ((tier >= 3 && turn === 0) || (this.encore && this.attackCycle % 2 === 1)) {   // Encore: every other move is a shockwave
+            this.state = 'stompTelegraph';
+            this.stateTimer = 1.15 / speedMul;
+            if (SQ.Audio) SQ.Audio.play('warn');
+          } else if (tier >= 2 && (this.attackCycle % 2 === 0)) {
             this.state = 'boulderTelegraph';
             this.stateTimer = 1.25 / speedMul;
-            this._spawnBoulders(player, this.phase === 3 ? 7 : 5);
+            this.telegraphTotal = this.stateTimer;
+            this._spawnBoulders(player, (this.phase === 3 ? 7 : 5) + (this.hard ? 2 : 0));
             if (SQ.Audio) SQ.Audio.play('bossRumble');
           } else {
             this.state = 'breathTelegraph';
-            this.stateTimer = 1.2 / speedMul;
+            this.stateTimer = this.telegraphTotal = 1.25 / speedMul;
             this.sweepDir = (this.attackCycle % 2 === 0) ? 1 : -1;
             this.sweepStartYaw = playerYaw - this.sweepDir * 0.85;
             this.sweepYaw = this.sweepStartYaw;
@@ -267,7 +330,7 @@
         }
       } else if (this.state === 'breathSweep') {
         var frac = 1 - Math.max(0, this.stateTimer / (1.9 / speedMul));
-        this.sweepYaw = this.sweepStartYaw + this.sweepDir * frac * 1.85;
+        this.sweepYaw = this.sweepStartYaw + this.sweepDir * frac * SWEEP;
         this.yaw = this.sweepYaw;
         var fx = Math.sin(this.sweepYaw), fz = Math.cos(this.sweepYaw);
         if (game && game.engine && Math.random() < 0.75) {
@@ -290,6 +353,32 @@
           this.state = 'idle';
           this.stateTimer = 2.1 / speedMul;
         }
+      } else if (this.state === 'stompTelegraph') {
+        // Crouches, leaps, then slams down: the expanding ring must be jumped
+        this.pos[1] = this.stateTimer > 0.45 ? 2.45 + Math.sin(this.time * 30) * 0.05 : 2.75 + Math.sin((0.45 - this.stateTimer) / 0.45 * Math.PI) * 3.0;
+        if (this.stateTimer <= 0) {
+          this.pos[1] = 2.75;
+          this.state = 'stomp';
+          this.stateTimer = 1.5;
+          this.wave = { r: 1.6, hit: false };
+          this.waveQueue = this.encore ? ENCORE_GAP : this.phase === 3 && this.hard ? 0.55 : 0;
+          if (SQ.Audio) SQ.Audio.play('stomp');
+          if (game && game.engine) {
+            game.engine.camera.shake(0.55, 0.35);
+            game.engine.particles.burst([this.pos[0], 0.4, this.pos[2]], 34, { r: 1, gr: 0.6, b: 0.2, speed: 9, upBias: 0.25, size: 0.5, life: 0.7 });
+          }
+        }
+      } else if (this.state === 'stomp') {
+        this.pos[1] = 2.75;
+        if (this.stateTimer <= 0) { this.state = 'idle'; this.stateTimer = 2.0 / speedMul; }
+      } else if (this.state === 'phaseShift') {
+        this.yaw = M.dampAngle(this.yaw, playerYaw, 5, dt);
+        this.pos[1] = 3.1 + Math.sin(this.time * 34) * 0.10;
+        if (game && game.engine && Math.random() < 0.8) {
+          var pa = Math.random() * 6.28;
+          game.engine.particles.spawn({ x: this.pos[0] + Math.cos(pa) * 2.4, y: 0.4, z: this.pos[2] + Math.sin(pa) * 2.4, vy: 7, g: 0, shape: 3, r: 1, gr: 0.6, b: 0.2, size: 0.6, life: 0.7 });
+        }
+        if (this.stateTimer <= 0) { this.state = 'idle'; this.stateTimer = 1.0; }
       } else if (this.state === 'boulderTelegraph') {
         this.pos[1] = 3.1 + Math.sin(this.time * 12) * 0.12;
         if (this.stateTimer <= 0) {
@@ -339,10 +428,28 @@
           } else if (game && game.engine) {
             game.engine.particles.burst([player.x, player.y + 1.1, player.z], 10, { r: 1, gr: 0.5, b: 0.2, speed: 4, life: 0.35 });
           }
-        } else if (dBoss < 2.35 && player.hurtTimer <= 0 && this.state !== 'stunned' && player.y < 3.6) {
+        } else if (dBoss < 2.35 && player.hurtTimer <= 0 && this.state !== 'stunned' && this.state !== 'phaseShift' && player.y < 3.6) {
           game.damagePlayerFromBoss(this.pos[0], this.pos[2]);
         }
       }
+    },
+
+    _updateWave: function (dt, player, game) {
+      if (this.waveQueue > 0) {
+        this.waveQueue -= dt;
+        if (this.waveQueue <= 0) this.wave2 = { r: 1.6, hit: false };
+      }
+      var self = this;
+      ['wave', 'wave2'].forEach(function (key) {
+        var wv = self[key];
+        if (!wv) return;
+        wv.r += WAVE_SPEED * (self.hard ? 1.15 : 1) * (self.encore ? ENCORE_WAVE : 1) * dt;
+        if (player && !wv.hit && player.hurtTimer <= 0) {
+          var d = Math.hypot(player.x - self.pos[0], player.z - self.pos[2]);
+          if (Math.abs(d - wv.r) < 0.55 && player.y < 0.75) { wv.hit = true; game.damagePlayerFromBoss(self.pos[0], self.pos[2]); }
+        }
+        if (wv.r > WAVE_MAX) self[key] = null;
+      });
     },
 
     _spawnBoulders: function (player, count) {
@@ -395,11 +502,14 @@
       // 2. Render Boss Ground Telegraphs & Active Attacks
       if (this.hp > 0 && (this.state === 'breathTelegraph' || this.state === 'breathSweep')) {
         var bYaw = this.state === 'breathSweep' ? this.sweepYaw : this.sweepStartYaw;
-        var fx = Math.sin(bYaw), fz = Math.cos(bYaw);
-        for (var d = 3.5; d <= 12.5; d += 3.0) {
-          engine.drawTelegraphCircle(this.pos[0] + fx * d, 0.08, this.pos[2] + fz * d, 1.65,
-            this.state === 'breathSweep' ? 0.90 : 0.55 + 0.35 * Math.sin(t * 18));
-        }
+        var sweeping = this.state === 'breathSweep';
+        var blink = 0.5 + 0.5 * Math.sin(t * 18);
+        // Whole danger sector glows first (chevrons show the sweep direction), then fills as the breath nears
+        var secM = M.m4TRS(M.mat4(), this.pos[0], 0.17, this.pos[2], 0, this.sweepStartYaw, 0, this.sweepDir, 1, 1);
+        engine.draw(m.sector, secM, {
+          tex: 'warnLane', tint: sweeping ? [1.0, 0.36, 0.10, 0.42] : [1.0, 0.72, 0.16, 0.45 + 0.40 * blink],
+          uvOffset: [-t * 1.6, 0], unlit: true, transparent: true, noDepthWrite: true, noCull: true, castShadow: false
+        });
         if (this.state === 'breathSweep') {
           var fireM = M.m4TRS(M.mat4(), this.pos[0], 3.3, this.pos[2], 0, bYaw, 0, 1, 1, 1);
           engine.draw(m.fireBeam, fireM, {
@@ -411,12 +521,26 @@
 
       for (var bi = 0; bi < this.boulders.length; bi++) {
         var bl = this.boulders[bi];
-        engine.drawTelegraphCircle(bl.x, 0.08, bl.z, bl.r, 0.6 + 0.35 * Math.sin(t * 16));
+        var bk = this.state === 'boulderTelegraph' ? 1 - Math.max(0, this.stateTimer) / (this.telegraphTotal || 1) : 1;
+        engine.drawDecal('warnRing', bl.x, 0.18, bl.z, bl.r * 2.2, bl.r * 2.2, t, [1.0, 0.34, 0.12, 0.70 + 0.30 * Math.sin(t * 16)]);
+        engine.drawDecal('warnFill', bl.x, 0.17, bl.z, bl.r * 2.2 * bk, bl.r * 2.2 * bk, 0, [1.0, 0.40, 0.10, 0.50]);
         if (this.state === 'boulderFall') {
           var blm = M.m4TRS(M.mat4(), bl.x, bl.y, bl.z, t * 4, t * 3, 0, bl.r * 0.55, bl.r * 0.55, bl.r * 0.55);
           engine.draw(m.boulder, blm, { tex: 'lava', tint: [1, 0.9, 0.7, 1], emissive: [0.95, 0.35, 0.05] });
         }
       }
+
+      // Shockwave stomp: violet warning ring, then the travelling wave itself
+      if (this.state === 'stompTelegraph') {
+        engine.drawDecal('warnRing', this.pos[0], 0.18, this.pos[2], 9, 9, t * 2, [0.85, 0.40, 1.0, 0.6 + 0.4 * Math.sin(t * 20)]);
+        engine.drawDecal('warnRing', this.pos[0], 0.18, this.pos[2], 17, 17, -t, [0.85, 0.40, 1.0, 0.35]);
+      }
+      [this.wave, this.wave2].forEach(function (wv) {
+        if (!wv) return;
+        var fade = 1 - M.smoothstep(12, WAVE_MAX, wv.r);
+        engine.draw(m.waveRing, M.m4TRS(M.mat4(), Boss.pos[0], 0.42, Boss.pos[2], 0, t, 0, wv.r, 7, wv.r), {
+          tex: 'white', tint: [0.95, 0.55, 1.0, 0.80 * fade], emissive: [0.3, 0.1, 0.35], unlit: true, transparent: true, noDepthWrite: true, castShadow: false });
+      });
 
       // 3. Render Characterful Articulated 3D Magma Oni King!
       var fl = (this.hurtTimer > 0 && Math.floor(t * 20) % 2 === 0);
@@ -426,7 +550,9 @@
       var bodyTint = fl ? [1, 1, 1, 1] : isStun ? [0.62, 0.84, 1.0, 1] : isDefeat ? [0.55, 0.52, 0.58, 1] : isEnraged ? [1.0, 0.76, 0.64, 1] : [1, 0.96, 0.94, 1];
       var bodyEm = fl ? [0.9, 0.5, 0.2] : isStun ? [0.12, 0.30, 0.48] : isDefeat ? [0.04, 0.03, 0.05] : isEnraged ? [0.46, 0.14, 0.04] : [0.22, 0.08, 0.04];
 
-      var pitchTilt = isDefeat ? 1.15 : isStun ? 0.30 : (this.state === 'breathTelegraph' ? -0.20 : 0.04);
+      var isRoar = (this.state === 'phaseShift');
+      if (isRoar) { bodyEm = [0.62 + 0.3 * Math.sin(t * 24), 0.20, 0.06]; }
+      var pitchTilt = isDefeat ? 1.15 : isRoar ? -0.28 : isStun ? 0.30 : (this.state === 'breathTelegraph' ? -0.20 : 0.04);
       var rootM = M.m4TRS(M.mat4(), this.pos[0], this.pos[1] - this.defeatDrop, this.pos[2],
         pitchTilt, isDefeat ? 0 : this.yaw, isDefeat ? 0.25 : 0, 1, 1, 1);
 
@@ -444,6 +570,15 @@
         emissive: isDefeat ? [0, 0, 0] : isStun ? [0.4, 0.85, 1.0] : [1.0, 0.58, 0.06],
         unlit: true
       });
+
+      if (this.encore) {
+        var cy = Math.sin(t * 5) * 0.12;
+        engine.draw(m.crownBand, headM, { tex: 'white', emissive: [0.36, 0.20, 0.03], spec: 0.9, shininess: 60 });
+        engine.draw(m.crownSpikes, headM, { tex: 'lava', tint: [1, 0.92, 0.72, 1], emissive: [0.80 + cy, 0.34 + cy * 0.5, 0.05], uvOffset: [0, -t * 0.7], castShadow: false });
+        if (!isDefeat && Math.random() < 0.35 * engine.particles.density) engine.particles.spawn({
+          x: headM[12] + (Math.random() - 0.5) * 1.6, y: headM[13] + 2.0, z: headM[14] + (Math.random() - 0.5) * 1.6,
+          vy: 2.4, g: 0, shape: 3, r: 1, gr: 0.62, b: 0.18, size: 0.42, life: 0.8 });
+      }
 
       // Chest & Back Weakpoint Crystal Core
       var wpOpen = !isDefeat && (isStun || (this.phase < 3 && this.state === 'idle' && this.stateTimer < 1.1));
@@ -474,7 +609,7 @@
 
       // Massive Articulated Arms
       var armRaise = isDefeat ? 0.5 :
-                     (this.state === 'boulderTelegraph' || this.state === 'breathTelegraph') ? -2.1 :
+                     (isRoar || this.state === 'boulderTelegraph' || this.state === 'breathTelegraph' || this.state === 'stompTelegraph') ? -2.1 :
                      (this.state === 'boulderFall') ? -0.25 :
                      isStun ? 0.35 : (-0.38 + Math.sin(t * 3.5) * 0.26);
       var armLM = M.mat4();

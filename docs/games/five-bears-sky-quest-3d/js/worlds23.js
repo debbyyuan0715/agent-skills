@@ -34,7 +34,10 @@
       sunDir: M.v3Norm([-0.42, 0.72, 0.48]),
       sunColor: [0.74, 0.84, 0.98],
       skyAmbient: [0.28, 0.38, 0.54],
-      groundAmbient: [0.18, 0.22, 0.28],
+      groundAmbient: [0.24, 0.27, 0.34],
+      rimColor: [0.62, 0.80, 1.10],
+      heroFill: [0.50, 0.36, 0.20],
+      grade: { gain: [0.98, 1.01, 1.08], lift: [0.012, 0.022, 0.046], sat: 1.06 },
       fogColor: [0.30, 0.40, 0.52],
       fogNear: 78,
       fogFar: 220,
@@ -48,10 +51,10 @@
     // --- ISLAND 1: Storm Harbor Pier (0, 0, 0) + Bao Crystal Cargo Deck ---
     H.addIsland(engine, w, 0, 0, 0, 10.6, 10.0, 11.5, gCoast, rSlate, 21);
     H.addBoxSolid(w, { x: 0, y: 0.06, z: 1.0, w: 4.8, h: 0.16, d: 12.0, tex: 'wood', tint: [0.76, 0.66, 0.54, 1] });
-    H.addLantern(engine, w, -4.6, 0, 4.4, true, warmLantern);
-    H.addLantern(engine, w, 4.6, 0, 4.4, false, warmLantern);
-    H.addLantern(engine, w, -3.5, 0, -7.8, false, warmLantern);
-    H.addLantern(engine, w, 3.5, 0, -7.8, false, warmLantern);
+    H.addLantern(engine, w, -7.8, 0, 1.0, true, warmLantern);
+    H.addLantern(engine, w, 7.6, 0, 3.4, false, warmLantern);
+    H.addLantern(engine, w, -4.4, 0, -7.2, false, warmLantern);
+    H.addLantern(engine, w, 4.4, 0, -7.2, false, warmLantern);
 
     // East Cargo Pier: Bao Crystal Crates -> Star #1
     H.addBoxSolid(w, { x: 10.8, y: -0.05, z: -1.5, w: 6.2, h: 0.5, d: 4.6, tex: 'wood', tint: [0.76, 0.64, 0.52, 1] });
@@ -61,7 +64,7 @@
     w.stars.push({ id: 'w2_s1', x: 13.0, y: 1.75, z: -1.5, collected: false, bob: 0.2 });
     w.cues.push({
       bear: 'bao', x: 7.4, y: 2.6, z: -1.5,
-      doneFn: function () { return w.crystalCrates.every(function (c) { return c.broken; }); }
+      doneFn: function () { return w.crystalCrates.every(function (c) { return c.broken || c.extra; }); }
     });
 
     // Monumental Stone Sea Arch #1 framing the opening crossing!
@@ -99,7 +102,7 @@
     w.pushBlocks.push({
       id: 'w2_blk1', x: -11.8, y: 2.2, z: -37.5, w: 2.0, h: 2.0, d: 2.0,
       vx: 0, vz: 0, onPlate: false, startPos: [-11.8, 2.2, -37.5],
-      bounds: { minX: -15.5, maxX: -1.5, minZ: -44.0, maxZ: -31.5 }
+      bounds: { minX: -12.2, maxX: -1.5, minZ: -42.0, maxZ: -36.6 }
     });
     w.plates.push({ id: 'w2_pl1', x: -5.8, y: 1.36, z: -37.5, r: 1.45, gateId: 'w2_gate1', pressed: false });
     w.gates.push({
@@ -227,10 +230,13 @@
       sunDir: M.v3Norm([0.24, 0.16, -0.95]), // Glowing full moon framed cleanly in starry night vista!
       sunColor: [0.96, 1.02, 1.24],
       skyAmbient: [0.46, 0.50, 0.78],
-      groundAmbient: [0.56, 0.30, 0.20],
+      groundAmbient: [0.98, 0.50, 0.34],
+      rimColor: [1.15, 0.58, 0.34],
+      heroFill: [0.66, 0.62, 0.62],
+      grade: { gain: [1.06, 1.0, 1.06], lift: [0.030, 0.012, 0.036], sat: 1.10 },
       fogColor: [0.24, 0.16, 0.32],
-      fogNear: 92,
-      fogFar: 255,
+      fogNear: 62,
+      fogFar: 215,
       starAlpha: 1.0
     };
 
@@ -246,10 +252,10 @@
     H.addBoxSolid(w, { x: -5.8, y: 0.45, z: -2.0, w: 4.4, h: 0.32, d: 2.6, tex: 'crystal', tint: [0.78, 0.95, 1.0, 1], emissive: [0.14, 0.36, 0.48] });
     // Thermal Geyser #1 launching up to an elevated Starlight Spire -> Star #1!
     w.geysers.push({ x: -8.6, y: 0.0, z: -2.0, r: 1.5, h: 6.2, power: 18.2, phase: 0 });
-    H.addIsland(engine, w, -12.5, 4.8, -4.5, 4.2, 4.2, 14.0, gObs, rBasalt, 32, 'obsidian');
+    H.addIsland(engine, w, -12.5, 4.8, -4.5, 4.2, 4.2, 5.0, gObs, rBasalt, 32, 'obsidian');
     w.stars.push({ id: 'w3_s1', x: -12.5, y: 6.5, z: -4.5, collected: false, bob: 0.4 });
-    H.addLantern(engine, w, -4.2, 0, 4.4, true, magmaGlow);
-    H.addLantern(engine, w, 4.2, 0, 4.4, false, magmaGlow);
+    H.addLantern(engine, w, -8.0, 0, 4.2, true, magmaGlow);
+    H.addLantern(engine, w, 8.0, 0, 1.8, false, magmaGlow);
 
     // Glowing Crystal Bridge 1 -> 2 (curving East & climbing!)
     H.addBoxSolid(w, { x: 3.4, y: 0.8, z: -12.5, w: 3.4, h: 0.36, d: 7.4, tex: 'crystal', tint: [0.78, 0.96, 1.0, 1], emissive: [0.16, 0.38, 0.52] });
@@ -264,7 +270,7 @@
     w.stars.push({ id: 'w3_s2', x: 20.6, y: 4.5, z: -26.5, collected: false, bob: 1.2 });
     w.cues.push({
       bear: 'bao', x: 15.2, y: 5.5, z: -26.5,
-      doneFn: function () { return w.crystalCrates.every(function (c) { return c.broken; }); }
+      doneFn: function () { return w.crystalCrates.every(function (c) { return c.broken || c.extra; }); }
     });
 
     // Pop Volcanic Rune Push-Block + Plate + Obsidian Gate
@@ -357,7 +363,7 @@
 
     // Dramatic Volcanic Rim Spires (placed on outer flanks so center starry sky & full moon shine unobstructed!)
     var spires = [
-      [-30, -10.5, -14, 1.25], [32, -10.5, -22, 1.35], [-34, -10.5, -48, 1.4],
+      [-46, -10.5, -14, 1.0], [44, -10.5, -22, 1.05], [-42, -10.5, -50, 1.2],
       [34, -10.5, -58, 1.35], [-32, -10.5, -86, 1.4], [32, -10.5, -96, 1.45],
       [-28, -10.5, -128, 1.35], [28, -10.5, -130, 1.35]
     ];
@@ -384,6 +390,7 @@
     w.weather = 'embers';
     w.seaStyle = 'lava';
     w.seaY = -10.0;
+    w.lookUp = 1.5;           // frame the giant boss, not just the floor
     w.env = {
       skyZenith: [0.06, 0.06, 0.20],
       skyMid: [0.22, 0.12, 0.32],
@@ -392,7 +399,10 @@
       sunDir: M.v3Norm([0.32, 0.55, -0.76]),
       sunColor: [1.05, 0.90, 0.86],
       skyAmbient: [0.42, 0.38, 0.58],
-      groundAmbient: [0.52, 0.24, 0.14],
+      groundAmbient: [0.80, 0.38, 0.26],
+      rimColor: [1.25, 0.52, 0.26],
+      heroFill: [0.34, 0.30, 0.28],
+      grade: { gain: [1.07, 0.98, 1.0], lift: [0.034, 0.010, 0.022], sat: 1.10 },
       fogColor: [0.34, 0.18, 0.28],
       fogNear: 88,
       fogFar: 240,

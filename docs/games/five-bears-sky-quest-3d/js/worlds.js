@@ -74,6 +74,9 @@
       crystalCrates: [],
       windZones: [],
       stars: [],
+      goldenStars: [],    // js/extras.js: 3 Golden Honey Stars
+      relics: [],         // js/extras.js: 1 Secret Sky Relic
+      foes: [],           // js/extras.js: sprites, boulders, gusts, strikes, spinners
       checkpoints: [],
       goal: null,
       cues: [],
@@ -106,7 +109,7 @@
     var a = ensureAssets(engine);
     var sk = (variant % 2 === 0) ? a.sakura1 : a.sakura2;
     var m = M.m4TRS(M.mat4(), x, y, z, 0, rotY || 0, 0, scale, scale, scale);
-    w.visuals.push({ gpu: sk.trunk, mat: m, tex: 'bark', plush: 0.08, spec: 0.05, castShadow: true });
+    w.visuals.push({ gpu: sk.trunk, mat: m, tex: 'bark', plush: 0.08, spec: 0.05, castShadow: true, trunk: [x, y + 1.6 * scale, z, 1.3 * scale, 3.2 * scale] });
     // Register foliage canopy in w.canopies so it fades/hides whenever it would occlude the camera!
     w.canopies.push({
       gpu: sk.foliage, mat: m, tex: 'sakura', plush: 0.40, spec: 0.08,
@@ -202,17 +205,20 @@
       skyHorizon: [0.74, 0.89, 0.99],
       skyLower: [0.80, 0.88, 0.98],
       sunDir: M.v3Norm([0.52, 0.84, 0.36]),
-      sunColor: [0.96, 0.89, 0.76],
-      skyAmbient: [0.36, 0.48, 0.66],
-      groundAmbient: [0.28, 0.25, 0.22],
+      sunColor: [0.88, 0.78, 0.64],
+      skyAmbient: [0.46, 0.54, 0.68],
+      groundAmbient: [0.46, 0.38, 0.38],
+      rimColor: [1.0, 0.90, 0.80],
+      heroFill: [0.10, 0.08, 0.05],
+      grade: { gain: [1.03, 1.0, 1.0], lift: [0.030, 0.018, 0.034], sat: 1.02 },
       fogColor: [0.74, 0.87, 0.97],
       fogNear: 92,
       fogFar: 265,
       starAlpha: 0.0
     };
 
-    var gLush = [0.62, 0.88, 0.50];
-    var gWarm = [0.68, 0.90, 0.54];
+    var gLush = [0.74, 0.86, 0.62];
+    var gWarm = [0.80, 0.88, 0.64];
     var rWarm = [0.66, 0.54, 0.42];
 
     // --- ISLAND 1: Blossom Arrival Plaza (0, 0, 0) + Elevated West Gazebo + East Bao Alcove ---
@@ -237,17 +243,17 @@
     w.stars.push({ id: 'star2', x: 13.8, y: 1.85, z: -2.0, collected: false, bob: 1.1 });
     w.cues.push({
       bear: 'bao', x: 7.6, y: 2.6, z: -2.0,
-      doneFn: function () { return w.crystalCrates.every(function (c) { return c.broken; }); }
+      doneFn: function () { return w.crystalCrates.every(function (c) { return c.broken || c.extra; }); }
     });
 
     // Island 1 decor (carefully placed on flanks so camera path stays wide open!)
     addSakura(engine, w, -8.8, 0, 4.4, 1.3, 0.4, 0);
-    addSakura(engine, w, 8.6, 0, 6.2, 1.15, 2.1, 1);
+    addSakura(engine, w, 9.4, 0, 5.4, 1.10, 2.1, 1);
     addSakura(engine, w, -8.2, 0, -6.4, 1.25, 1.3, 1);
     addSakura(engine, w, 15.6, 0.2, -4.4, 1.05, 0.9, 0);
-    addLantern(engine, w, -5.6, 0, 4.4, true);
-    addLantern(engine, w, 5.6, 0, 4.4, false);
-    addLantern(engine, w, 0.8, 0, -8.6, false);
+    addLantern(engine, w, -8.4, 0, 0.6, true);
+    addLantern(engine, w, 8.4, 0, 1.8, false);
+    addLantern(engine, w, -4.4, 0, -7.6, false);
     addFlower(engine, w, -4.6, 0, 1.8, 0, 1.2);
     addFlower(engine, w, 4.5, 0, 1.5, 1, 1.2);
     addFlower(engine, w, 4.2, 0, -5.8, 0, 1.2);
@@ -263,7 +269,7 @@
     w.pushBlocks.push({
       id: 'block1', x: 4.3, y: 2.4, z: -24.5, w: 2.0, h: 2.0, d: 2.0,
       vx: 0, vz: 0, onPlate: false, startPos: [4.3, 2.4, -24.5],
-      bounds: { minX: 0.0, maxX: 15.0, minZ: -31.0, maxZ: -18.5 }
+      bounds: { minX: 3.4, maxX: 15.0, minZ: -28.5, maxZ: -20.5 }
     });
     w.plates.push({ id: 'plate1', x: 10.0, y: 1.54, z: -24.5, r: 1.45, gateId: 'gate1', pressed: false });
     w.gates.push({
@@ -346,8 +352,8 @@
     });
     addSakura(engine, w, -14.2, 2.0, -82.0, 1.2, 0.3, 0);
     addSakura(engine, w, 1.2, 2.0, -82.5, 1.15, 2.0, 1);
-    addLantern(engine, w, -9.7, 2.0, -85.0, true);
-    addLantern(engine, w, -3.3, 2.0, -85.0, false);
+    addLantern(engine, w, -10.4, 2.0, -85.4, true);
+    addLantern(engine, w, -2.6, 2.0, -85.4, false);
 
     // --- FINAL ASCENT: Bounce Clouds + Moving Sky Raft curving up to Summit ---
     w.bouncers.push({ id: 'bounce2', x: -5.2, y: 2.5, z: -100.5, r: 1.55, power: 16.0, anim: 0 });
@@ -469,6 +475,26 @@
     if (w.customUpdate) w.customUpdate(w, dt, time);
   }
 
+  // Anything standing between the camera and the bear turns glassy. Returns the eased opacity.
+  function seeThrough(engine, o, x, y, z, w, h, d) {
+    var c = engine.camera.pos, t = engine.camera.target, lo = 0, hi = 1.02, hit = true, pad = 0.35;
+    var P = [t[0], t[1], t[2]], D = [c[0] - t[0], c[1] - t[1], c[2] - t[2]], C = [x, y, z], H = [w / 2 + pad, h / 2 + 0.1, d / 2 + pad];
+    for (var i = 0; i < 3 && hit; i++) {
+      if (Math.abs(D[i]) < 1e-5) { hit = Math.abs(P[i] - C[i]) < H[i]; continue; }
+      var a = (C[i] - H[i] - P[i]) / D[i], b = (C[i] + H[i] - P[i]) / D[i];
+      lo = Math.max(lo, Math.min(a, b)); hi = Math.min(hi, Math.max(a, b));
+      if (lo > hi) hit = false;
+    }
+    o.see = M.lerp(o.see === undefined ? 1 : o.see, hit ? 0.2 : 1, 0.16);
+    return o.see > 0.97 ? 1 : o.see;
+  }
+  // Pickups and cue icons shrink away right in front of the lens instead of covering the bear
+  function nearScale(engine, x, y, z) {
+    var c = engine.camera.pos;
+    return M.smoothstep(2.4, 6.0, Math.hypot(x - c[0], y - c[1], z - c[2]));
+  }
+  function withAlpha(t, a) { return a === 1 ? t : [t ? t[0] : 1, t ? t[1] : 1, t ? t[2] : 1, (t && t[3] !== undefined ? t[3] : 1) * a]; }
+
   function renderWorld(engine, w, time, playerPos) {
     var a = ensureAssets(engine);
     var px = playerPos ? playerPos[0] : 0, pz = playerPos ? playerPos[2] : 0;
@@ -495,13 +521,13 @@
       var glowP = 0.25 + 0.12 * Math.sin(time * 2.6);
       engine.draw(a.seaPlane, seaM, {
         tex: 'lava', tint: [1, 1, 1, 1],
-        emissive: [glowP * 1.4, glowP * 0.45, 0.04],
-        uvScale: [14, 14], uvOffset: [time * 0.022, time * 0.015],
+        emissive: [glowP * 0.30, glowP * 0.08, 0],
+        uvScale: [22, 22], uvOffset: [time * 0.022, time * 0.015],
         unlit: true, castShadow: false
       });
     } else {
       engine.draw(a.seaPlane, seaM, {
-        tex: 'clouds', tint: [1, 1, 1, 0.92],
+        tex: 'clouds', tint: w.id === 5 ? [0.56, 0.50, 0.92, 0.92] : [1, 1, 1, 0.92],
         uvScale: [9, 9], uvOffset: [time * 0.012, time * 0.008],
         unlit: true, transparent: true, noDepthWrite: true, castShadow: false
       });
@@ -510,14 +536,27 @@
     // Static sculpted visuals
     for (var v = 0; v < w.visuals.length; v++) {
       var vis = w.visuals[v];
+      if (vis.trunk) vis.tint = withAlpha([1, 1, 1, 1], seeThrough(engine, vis, vis.trunk[0], vis.trunk[1], vis.trunk[2], vis.trunk[3], vis.trunk[4], vis.trunk[3]));
+      if (vis.seeBox) {
+        // Low arch the camera can end up inside (bonus shrine): dissolve it instead of filling the screen
+        var bx = vis.seeBox, cp = engine.camera.pos, inside = true;
+        for (var bi = 0; bi < 3; bi++) if (Math.abs(cp[bi] - bx[bi]) > bx[bi + 3] / 2 + 0.45) inside = false;
+        var sa = seeThrough(engine, vis, bx[0], bx[1], bx[2], bx[3], bx[4], bx[5]);
+        if (inside) { sa = 0; vis.see = 0; }
+        else if (sa < 1) sa = Math.min(sa, 0.08);
+        if (sa < 0.03) continue;
+        vis.tint = withAlpha(vis.baseTint, sa);
+        vis.transparent = sa < 1;
+      }
       engine.draw(vis.gpu, vis.mat, vis);
     }
 
     // Tree canopies (automatically skipped/faded if occluding the camera view of the bear!)
     for (var cn = 0; cn < w.canopies.length; cn++) {
       var can = w.canopies[cn];
-      if (can.occluding) continue;
-      engine.draw(can.gpu, can.mat, { tex: can.tex, plush: can.plush, spec: can.spec, castShadow: true });
+      can.fade = M.lerp(can.fade === undefined ? 1 : can.fade, can.occluding ? 0.04 : 1, 0.2);
+      if (can.fade > 0.97) engine.draw(can.gpu, can.mat, { tex: can.tex, plush: can.plush, spec: can.spec, castShadow: true });
+      else engine.draw(can.gpu, can.mat, { tex: can.tex, plush: can.plush, spec: 0, tint: [1, 1, 1, can.fade], transparent: true, castShadow: true });
     }
 
     // Visible solid boxes (bridges, stone paths, crystal bridges, obsidian walls)
@@ -526,7 +565,7 @@
       if (sb.invisible) continue;
       var sm = M.m4TRS(M.mat4(), sb.x, sb.y, sb.z, 0, sb.rotY || 0, 0, sb.w, sb.h, sb.d);
       engine.draw(a.box, sm, {
-        tex: sb.tex, tint: sb.tint, emissive: sb.emissive || [0, 0, 0],
+        tex: sb.tex, tint: withAlpha(sb.tint, seeThrough(engine, sb, sb.x, sb.y, sb.z, sb.w, sb.h, sb.d)), emissive: sb.emissive || [0, 0, 0],
         uvScale: sb.uvScale || [1, 1], plush: 0.1, spec: sb.tex === 'crystal' ? 0.85 : 0.1
       });
     }
@@ -536,7 +575,7 @@
       var h = w.hazards[hz];
       var hm = M.m4TRS(M.mat4(), h.x, h.y, h.z, 0, 0, 0, h.w, h.h, h.d);
       engine.draw(a.box, hm, {
-        tex: 'lava', tint: [1, 1, 1, 1], emissive: [0.65, 0.22, 0.02],
+        tex: 'lava', tint: [1, 1, 1, 1], emissive: [0.16 + 0.08 * Math.sin(time * 3), 0.05, 0],
         uvScale: [h.w * 0.25, h.d * 0.25], uvOffset: [time * 0.08, time * 0.05],
         unlit: true, castShadow: false
       });
@@ -550,12 +589,18 @@
       engine.draw(a.cyl, baseM, { tex: 'obsidian', tint: [0.42, 0.32, 0.38, 1], emissive: [0.4, 0.14, 0.02] });
       var colM = M.m4TRS(M.mat4(), gys.x, gys.y + gys.h * 0.5, gys.z, 0, time * 2.5, 0, gys.r * 1.45 * pulse, gys.h, gys.r * 1.45 * pulse);
       engine.draw(a.cyl, colM, {
-        tex: 'white', tint: [1.0, 0.62, 0.20, 0.36], emissive: [0.85, 0.42, 0.08],
-        unlit: true, transparent: true, noDepthWrite: true, castShadow: false
+        tex: 'beam', tint: [1.0, 0.42, 0.10, 0.50], unlit: true, transparent: true, noDepthWrite: true, castShadow: false
       });
+      engine.draw(a.cyl, M.m4Scale(M.mat4(), colM, 0.55, 1, 0.55), {
+        tex: 'beam', tint: [1.0, 0.76, 0.34, 0.75], unlit: true, transparent: true, noDepthWrite: true, castShadow: false
+      });
+      if (Math.random() < 0.35 * engine.particles.density) {
+        engine.particles.spawn({ x: gys.x + (Math.random() - 0.5) * gys.r * 1.4, y: gys.y + 0.4, z: gys.z + (Math.random() - 0.5) * gys.r * 1.4,
+          vy: 9, g: 0, drag: 1, shape: 3, r: 1, gr: 0.72, b: 0.25, size: 0.34, life: gys.h / 9 });
+      }
       var ringG = M.m4TRS(M.mat4(), gys.x, gys.y + ((time * 4.5 + gys.phase) % gys.h), gys.z, 0, 0, 0, gys.r * 0.9, 0.5, gys.r * 0.9);
       engine.draw(a.torus, ringG, {
-        tex: 'white', tint: [1.0, 0.86, 0.42, 0.72], emissive: [0.9, 0.55, 0.1],
+        tex: 'white', tint: [1.0, 0.72, 0.26, 0.9],
         unlit: true, transparent: true, noDepthWrite: true, castShadow: false
       });
     }
@@ -577,6 +622,14 @@
       var sq = 1 + Math.sin(bc.anim * Math.PI) * 0.35;
       var inv = 1 / Math.sqrt(sq);
       var bm = M.m4TRS(M.mat4(), bc.x, bc.y + Math.sin(time * 2.5 + b) * 0.08, bc.z, 0, 0, 0, bc.r * 0.82 * inv, bc.r * 0.55 * sq, bc.r * 0.82 * inv);
+      if (bc.style) {            // Encore pads: glowing crystal ring or a big party star lying flat
+        var pc = bc.style === 'star' ? [1.0, 0.82, 0.24] : [0.42, 0.94, 1.0], pr = bc.r * inv, py = bc.y + Math.sin(time * 2.5 + b) * 0.06;
+        engine.draw(a.star, M.m4TRS(M.mat4(), bc.x, py + 0.12, bc.z, -Math.PI / 2, 0, time * 0.8, pr * 1.5, pr * 1.5, 1.1 * sq), {
+          tex: bc.style === 'star' ? 'white' : 'crystal', tint: [pc[0], pc[1], pc[2], 1], emissive: [pc[0] * 0.36, pc[1] * 0.36, pc[2] * 0.36], spec: 0.9, shininess: 60 });
+        engine.draw(a.torus, M.m4TRS(M.mat4(), bc.x, py + 0.05, bc.z, 0, -time, 0, pr, 0.7, pr), { tex: 'white', tint: [1, 1, 1, 1], emissive: [pc[0] * 0.7, pc[1] * 0.7, pc[2] * 0.7], castShadow: false });
+        engine.draw(a.cyl, M.m4TRS(M.mat4(), bc.x, py + 1.5, bc.z, 0, 0, 0, pr * 1.5, 3, pr * 1.5), { tex: 'beam', tint: [pc[0], pc[1], pc[2], 0.34], unlit: true, transparent: true, noDepthWrite: true, castShadow: false });
+        continue;
+      }
       var bTint = w.id === 2 ? [0.78, 0.90, 1.0, 1] : w.id === 3 ? [1.0, 0.76, 0.45, 1] : [1.0, 0.96, 0.82, 1];
       engine.draw(a.cloud, bm, { tex: 'white', tint: bTint, emissive: [0.16, 0.12, 0.04], plush: 0.65 });
       var ringM = M.m4TRS(M.mat4(), bc.x, bc.y + 0.32, bc.z, 0, time * 1.2, 0, bc.r * 0.62, 0.5, bc.r * 0.62);
@@ -592,6 +645,7 @@
         tint: blk.onPlate ? [1.0, 0.94, 0.68, 1] : [0.88, 0.84, 0.78, 1],
         emissive: blk.onPlate ? [0.22, 0.16, 0.02] : (w.id === 3 ? [0.18, 0.08, 0.02] : [0, 0, 0])
       });
+      engine.drawBlobShadow(blk.x, blk.y - blk.h * 0.5 + 0.10, blk.z, 1.65, 0.65);
     }
 
     // Pressure Plates
@@ -611,7 +665,8 @@
       var gm = M.m4TRS(M.mat4(), gt.x, gt.y, gt.z, 0, 0, 0, gt.w, gt.h, gt.d);
       engine.draw(a.box, gm, {
         tex: w.id === 3 ? 'obsidian' : 'wood',
-        tint: w.id === 2 ? [0.46, 0.52, 0.62, 1] : w.id === 3 ? [0.58, 0.34, 0.34, 1] : [0.76, 0.42, 0.30, 1]
+        tint: withAlpha(w.id === 2 ? [0.46, 0.52, 0.62, 1] : w.id === 3 ? [0.58, 0.34, 0.34, 1] : w.id === 5 ? [0.96, 0.44, 0.34, 1] : [0.76, 0.42, 0.30, 1],
+          seeThrough(engine, gt, gt.x, gt.y, gt.z, gt.w, gt.h, gt.d))
       });
     }
 
@@ -628,7 +683,7 @@
       var bar = w.woodBarriers[wb];
       if (bar.broken) continue;
       var barm = M.m4TRS(M.mat4(), bar.x, bar.y, bar.z, 0, 0, 0, bar.w, bar.h, bar.d);
-      engine.draw(a.box, barm, { tex: 'wood', tint: [0.88, 0.62, 0.38, 1], uvScale: [2, 1.5] });
+      engine.draw(a.box, barm, { tex: 'wood', tint: withAlpha([0.88, 0.62, 0.38, 1], seeThrough(engine, bar, bar.x, bar.y, bar.z, bar.w, bar.h, bar.d)), uvScale: [2, 1.5] });
     }
 
     // Kick Gongs
@@ -667,11 +722,13 @@
     for (var st = 0; st < w.stars.length; st++) {
       var star = w.stars[st];
       if (star.collected) continue;
+      var sk = nearScale(engine, star.x, star.y, star.z) * 0.92;
+      if (sk < 0.05) continue;
       var sy = star.y + Math.sin(time * 3.0 + star.bob) * 0.22;
-      var stm = M.m4TRS(M.mat4(), star.x, sy, star.z, 0, time * 2.1 + star.bob, 0, 1.15, 1.15, 1.15);
+      var stm = M.m4TRS(M.mat4(), star.x, sy, star.z, 0, time * 2.1 + star.bob, 0, sk, sk, sk);
       engine.draw(a.star, stm, {
-        tex: 'white', tint: [1.0, 0.86, 0.16, 1],
-        spec: 0.95, shininess: 72, emissive: [0.46, 0.30, 0.02]
+        tex: 'white', tint: [1.0, 0.93, 0.34, 1],
+        spec: 0.95, shininess: 72, emissive: [0.36, 0.30, 0.06]
       });
       engine.drawBlobShadow(star.x, star.y - 1.35, star.z, 0.55, 0.35);
     }
@@ -700,7 +757,7 @@
       var core = M.m4TRS(M.mat4(), glp.x, glp.y + 2.3, glp.z, 0, time * 1.8, 0, 2.3, 2.3, 0.36);
       engine.draw(a.torus, ring1, { tex: 'white', tint: [1.0, 0.84, 0.20, 1], spec: 0.9, shininess: 64, emissive: [0.55, 0.36, 0.05] });
       engine.draw(a.torus, ring2, { tex: 'white', tint: [0.48, 0.94, 1.0, 1], spec: 0.9, shininess: 64, emissive: [0.22, 0.62, 0.85] });
-      engine.draw(a.sphere, core, { tex: 'white', bubble: true, transparent: true, castShadow: false });
+      engine.draw(a.sphere, core, { tex: 'white', bubble: true, transparent: true, castShadow: false, tint: glp.locked && glp.locked() ? [0.45, 0.42, 0.6, 0.5] : [1, 1, 1, 1] });
     }
 
     // Dot's Floating Iridescent Soap Bubbles
@@ -717,7 +774,7 @@
       var cm3 = M.m4TRS(M.mat4(), cd.x, cd.y, cd.z, 0, cl * 0.5, 0, cd.sc, cd.sc * 0.65, cd.sc);
       engine.draw(cd.variant ? a.cloud2 : a.cloud, cm3, {
         tex: 'white',
-        tint: w.id === 2 ? [0.38, 0.44, 0.54, 1] : w.id === 3 ? [0.34, 0.20, 0.28, 1] : [0.98, 0.99, 1.0, 1],
+        tint: w.id === 2 ? [0.38, 0.44, 0.54, 1] : w.id === 3 ? [0.34, 0.20, 0.28, 1] : w.id === 5 ? [0.62, 0.56, 0.92, 1] : [0.98, 0.99, 1.0, 1],
         plush: 0.35, spec: 0.02, castShadow: false
       });
     }
@@ -727,8 +784,12 @@
       var cue = w.cues[qi];
       if (cue.doneFn && cue.doneFn()) continue;
       var cy = cue.y + Math.sin(time * 2.8 + qi) * 0.16;
-      engine.drawBillboard(cue.x, cy, cue.z, 1.22, 'cue_' + cue.bear, 0.96);
+      var ck = nearScale(engine, cue.x, cy, cue.z);
+      if (ck > 0.05) engine.drawBillboard(cue.x, cy, cue.z, 1.3 * ck, 'cue_' + cue.bear, 0.96);
     }
+
+    if (w.customRender) w.customRender(engine, w, time, function (x, y, z) { return nearScale(engine, x, y, z); });
+    SQ.Extras.render(engine, w, time, playerPos);
   }
 
   SQ.WorldHelpers = {
@@ -747,9 +808,22 @@
   SQ.Worlds = {
     build: function (engine, worldNum) {
       var fn = SQ.WorldBuilders[worldNum] || SQ.WorldBuilders[1];
-      return fn(engine);
+      ensureAssets(engine);
+      // Release the previous world's private meshes, then record this world's own uploads
+      (engine._worldMeshes || []).forEach(function (m) { engine.freeMesh(m); });
+      var own = engine._worldMeshes = [];
+      var up = engine.uploadMesh;
+      engine.uploadMesh = function (g) { var m = up.call(engine, g); own.push(m); return m; };
+      var w;
+      SQ.Extras.prepare(engine);
+      try {
+        w = fn(engine);
+        SQ.Extras.populate(engine, w);
+      } finally { delete engine.uploadMesh; }
+      return w;
     },
     update: updateWorld,
-    render: renderWorld
+    render: renderWorld,
+    nearScale: nearScale
   };
 })();

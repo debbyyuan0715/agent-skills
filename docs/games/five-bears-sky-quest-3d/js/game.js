@@ -3,6 +3,8 @@
  * Fixed-step 3D physics, platform/moving-raft collision, all 5 bear abilities,
  * state machine (title, playing, paused, clear, gameover), desktop & mobile
  * controls, PlayablesAdapter (window.ytgame), and window.__game QA hook.
+ * Progress lives in meta.js, gamepad in input.js, DOM in ui.js, foes and
+ * collectibles in extras.js, floating icons in fx.js.
  * ========================================================================== */
 (function () {
   'use strict';
@@ -11,6 +13,9 @@
 
   var FIXED_DT = 1 / 60;
   var GRAVITY = -30.0;
+  var STEP_UP = 0.42;        // ledges this low are walked up, not bumped into (last planks of rope bridges)
+  var BEAR_ORDER = ['pop', 'dot', 'mochi', 'ink', 'bao'];
+  var SAVE_KEY = 'fbsq3d_save';
 
   /* ---------------------- YouTube Playables Adapter ----------------------- */
   var Playables = {
@@ -22,7 +27,7 @@
       if (this.sdk && this.sdk.system) {
         try {
           if (typeof this.sdk.system.isAudioEnabled === 'function') {
-            SQ.Audio.setMuted(!this.sdk.system.isAudioEnabled());
+            if (!this.sdk.system.isAudioEnabled()) SQ.Audio.setMuted(true);
           }
           if (typeof this.sdk.system.onAudioEnabledChange === 'function') {
             this.sdk.system.onAudioEnabledChange(function (enabled) {
@@ -31,10 +36,10 @@
             });
           }
           if (typeof this.sdk.system.onPause === 'function') {
-            this.sdk.system.onPause(function () { game.pause(); });
+            this.sdk.system.onPause(function () { Playables.held = true; game.pause(); SQ.Audio.setHeld(true); Playables.flush(); });
           }
           if (typeof this.sdk.system.onResume === 'function') {
-            this.sdk.system.onResume(function () { game.resume(); });
+            this.sdk.system.onResume(function () { Playables.held = false; SQ.Audio.setHeld(false); if (!SQ.UI.modalOpen()) game.resume(); });
           }
         } catch (e) {}
       }
@@ -65,30 +70,50 @@
         }
       } catch (e) {}
     },
-    saveProgress: function (data) {
-      var str = JSON.stringify(data);
+    /* Local save is immediate; cloud saves are debounced, and held back until the
+     * cloud copy has been read and merged, so an empty device can't overwrite it. */
+    held: false,
+    cloudReady: false,
+    cloudTimer: 0,
+    save: function () {
+      try { window.localStorage.setItem(SAVE_KEY, SQ.Meta.serialize()); } catch (e) {}
+      if (!Playables.cloudTimer) Playables.cloudTimer = window.setTimeout(Playables.flush, 500);
+    },
+    flush: function () {
+      window.clearTimeout(Playables.cloudTimer);
+      Playables.cloudTimer = 0;
+      if (!Playables.cloudReady) return;
       try {
-        if (this.sdk && this.sdk.game && typeof this.sdk.game.saveData === 'function') {
-          this.sdk.game.saveData(str);
+        var g = Playables.sdk && Playables.sdk.game;
+        if (g && typeof g.saveData === 'function') {
+          var r = g.saveData(SQ.Meta.serialize());
+          if (r && typeof r.catch === 'function') r.catch(function () {});
         }
       } catch (e) {}
-      try { window.localStorage.setItem('fbsq3d_save', str); } catch (e2) {}
     },
     loadProgress: function (game) {
-      function apply(str) {
-        if (!str) return;
-        try {
-          var d = JSON.parse(str);
-          if (d && d.bestStars) game.progress.bestStars = d.bestStars;
-        } catch (e) {}
+      var self = this;
+      SQ.Meta.save = this.save;
+      try { SQ.Meta.load(window.localStorage.getItem(SAVE_KEY)); } catch (e) {}
+      game.applyMeta();
+      function cloudDone(str) {
+        var before = SQ.Meta.serialize();
+        SQ.Meta.load(str);
+        self.cloudReady = true;
+        if (SQ.Meta.serialize() !== before) game.applyMeta();
+        if (SQ.Meta.serialize() !== str) self.save();
       }
-      try { apply(window.localStorage.getItem('fbsq3d_save')); } catch (e) {}
       try {
         if (this.sdk && this.sdk.game && typeof this.sdk.game.loadData === 'function') {
           var p = this.sdk.game.loadData();
-          if (p && typeof p.then === 'function') p.then(apply).catch(function () {});
+          if (p && typeof p.then === 'function') {
+            p.then(cloudDone).catch(function () { self.cloudReady = true; });
+            window.setTimeout(function () { if (!self.cloudReady) { self.cloudReady = true; self.save(); } }, 4000);
+          } else cloudDone(p);
+          return;
         }
       } catch (e2) {}
+      this.cloudReady = true;
     }
   };
 
@@ -97,11 +122,19 @@
     this.canvas = document.getElementById('game-canvas');
     this.engine = new SQ.Engine(this.canvas);
     this.bearModels = SQ.Bears.createModels(this.engine);
+    this.popups = new SQ.Popups(this.engine);
 
     this.mode = 'title'; // 'title' | 'playing' | 'paused' | 'clear' | 'gameover'
     this.worldNum = 1;
     this.world = null;
-    this.progress = { bestStars: {} };
+    this.progress = SQ.Meta.data;
+    this.hardMode = false;
+    this.mut = SQ.Encore.get(1, false);   // rule changes of the running stage (all neutral outside Encore)
+    this.autoQuality = true;      // steps detail down if the device can't keep up
+    this.freeze = 0;              // hit-stop seconds left
+    this.combo = 0;
+    this.comboT = 0;
+    this.run = { time: 0, damage: 0, abilities: {} };
 
     this.player = {
       bear: 'pop',
@@ -119,6 +152,8 @@
       anim: 'idle',
       animTime: 0,
       squash: 1.0,
+      squashV: 0,
+      joy: 0,
       stepAcc: 0,
       abilityTimer: 0,
       abilityCooldown: 0,
@@ -145,6 +180,8 @@
     this._fpsFrames = 0;
     this._fpsTimer = 0;
 
+    this.input = new SQ.Input(this);
+    SQ.UI.game = this;
     this._initUI();
     this._initControls();
     this._initTouchMode();
@@ -153,6 +190,7 @@
       if (self.mode === 'playing' && self.worldNum === 2) SQ.Audio.play('thunder');
     };
     this.loadWorld(1, true);
+    SQ.UI.init(this);
     Playables.init(this);
     this._exposeQA();
 
@@ -175,12 +213,23 @@
   };
 
   Game.prototype.loadWorld = function (n, stayOnTitle) {
-    this.worldNum = M.clamp(Math.floor(n || 1), 1, 4);
+    this.worldNum = M.clamp(Math.floor(n || 1), 1, 5);
     this.world = SQ.Worlds.build(this.engine, this.worldNum);
+    this.mut = SQ.Encore.get(this.worldNum, !stayOnTitle && SQ.Meta.encoreOn());
+    SQ.Encore.decorate(this.world, this.mut);
     this.engine.env = this.world.env;
     this.engine.particles.clear();
     this.engine.particles.weatherMode = this.world.weather || 'sakura';
-    SQ.Boss.init(this.world, this.engine);
+    this.engine.particles.boost = this.mut.weatherBoost;
+    SQ.Boss.init(this.world, this.engine, this.hardMode, this.mut.boss);
+    this.clearPos = null;
+    this.popups.list.length = 0;
+    this.freeze = 0;
+    this.combo = 0;
+    this.accumulator = 0;
+    this._recenterT = 0;
+    this.run = { time: 0, damage: 0, abilities: {} };
+    this._markGhosts();
 
     var p = this.player;
     p.x = this.world.spawn[0];
@@ -201,6 +250,9 @@
     p.dashing = false;
     p.ridingMover = null;
     p.squash = 1.0;
+    p.squashV = 0;
+    p.joy = 0;
+    p.jumpHeld = false;
 
     // Snap camera nicely behind spawn (portrait-aware!)
     var pT = this.engine.aspect < 1.0 ? M.clamp((1.0 - this.engine.aspect) / 0.55, 0, 1) : 0;
@@ -218,8 +270,10 @@
 
     this.mode = stayOnTitle ? 'title' : 'playing';
     SQ.Audio.setTheme(stayOnTitle ? 1 : this.worldNum);
+    SQ.Audio.setIntensity(0);
     this.syncHUD();
     this.syncOverlays();
+    SQ.UI.encoreBanner(this.mut);
   };
 
   Game.prototype.startWorld = function (n) {
@@ -234,11 +288,170 @@
 
   Game.prototype.goTitle = function () {
     this.loadWorld(1, true);
+    SQ.UI.refresh();
+  };
+
+  /* ------------------------ Saved progress & settings --------------------- */
+  // Loot already owned shows as a pale ghost instead of a fresh pickup
+  Game.prototype._markGhosts = function () {
+    var w = this.world, n = this.worldNum;
+    w.goldenStars.forEach(function (g) { g.ghost = SQ.Meta.hasGolden(n, g.id); });
+    w.relics.forEach(function (r) { r.ghost = !!SQ.Meta.data.relics[n]; });
+  };
+
+  Game.prototype.applyMeta = function () {
+    this.hardMode = !!SQ.Meta.data.hardMode;
+    if (SQ.Meta.data.settings.muted) SQ.Audio.setMuted(true);
+    this._markGhosts();
+    this.applySettings();
+    this.syncHUD();
+    SQ.UI.refresh();
+  };
+
+  Game.prototype.applySettings = function () {
+    var S = SQ.Meta.data.settings;
+    SQ.Audio.setVolumes(S);
+    if (this._quality !== S.quality) {
+      this._quality = S.quality;
+      this._slowWindows = 0;
+      this._autoStep = 0;
+      this.engine.setQuality(S.quality);
+    }
+  };
+
+  // High quality sheds fur layers, then resolution, when frames stay slow
+  Game.prototype._watchPerformance = function () {
+    if (!this.autoQuality || this._quality !== 'high' || this.mode !== 'playing' || this._autoStep >= 2) return;
+    this._slowWindows = this.fps < 32 ? (this._slowWindows || 0) + 1 : 0;
+    if (this._slowWindows < 8) return;
+    this._slowWindows = 0;
+    this._autoStep = (this._autoStep || 0) + 1;
+    if (this._autoStep === 1) { this.engine.dprCap = 1; this.engine.furShells = 3; }
+    else { this.engine.furShells = 0; this.engine.renderScale = 0.8; this.engine.particles.density = 0.5; }
+    this.engine.resize();
+  };
+
+  Game.prototype.setHardMode = function (on) {
+    this.hardMode = SQ.Meta.data.hardMode = !!on;
+    SQ.Meta.touchSettings();
+    SQ.UI.refresh();
+  };
+
+  // Takes effect from the next stage start. Returns the resulting state (stays off while locked).
+  Game.prototype.setNgPlus = function (on) {
+    if (SQ.Meta.encoreUnlocked()) {
+      SQ.Meta.data.ngPlus = !!on;
+      SQ.Meta.touchSettings();
+    }
+    SQ.UI.refresh();
+    return SQ.Meta.encoreOn();
+  };
+
+  // Bonus shrine: one of the five bear trials was just completed
+  Game.prototype.onSeal = function (bear) {
+    var p = this.player;
+    this.popup(p.x, p.y + 2.4, p.z, 'check', 1.1);
+    p.joy = 1.4;
+    SQ.Audio.play('checkpoint');
+    this.engine.particles.burst([p.x, p.y + 1.6, p.z], 30, { r: 1, gr: 0.88, b: 0.45, speed: 6, upBias: 0.9, size: 0.42, life: 0.9, shape: 3 });
+    this.syncHUD();
+  };
+
+  /* ------------------------------ Game feel ------------------------------- */
+  Game.prototype.hitStop = function (sec) { this.freeze = Math.max(this.freeze, sec); };
+
+  Game.prototype.popup = function (x, y, z, key, size, side) { this.popups.add(x, y, z, key, size, side); };
+
+  var DEBRIS = {
+    rock: [0.80, 0.66, 0.52], stone: [0.80, 0.72, 0.60], wood: [0.82, 0.56, 0.32], crystal: [0.55, 0.92, 1.0]
+  };
+  // One shared recipe for every solid hit: freeze, shake, crunch, debris, icon, rumble
+  Game.prototype.impact = function (x, y, z, kind) {
+    var c = DEBRIS[kind] || DEBRIS.stone;
+    this.hitStop(0.075);
+    this.engine.camera.shake(0.34, 0.24);
+    SQ.Audio.play('smash');
+    this.engine.particles.burst([x, y, z], 26, { r: c[0], gr: c[1], b: c[2], speed: 7, upBias: 0.75, size: 0.42, life: 0.75 });
+    this.engine.particles.burst([x, y + 0.3, z], 9, { r: 1, gr: 0.95, b: 0.7, speed: 9, upBias: 0.4, size: 0.34, life: 0.35, shape: 3 });
+    this.input.rumble(0.7, 140);
+  };
+
+  Game.prototype._collectFx = function (item, key) {
+    var p = this.player;
+    this.combo = this.comboT > 0 ? Math.min(9, this.combo + 1) : 1;
+    this.comboT = 2.5;
+    p.joy = key === 'star' ? 0.9 : 1.7;
+    // Feedback floats beside the head (loot left, combo right), never across the bear
+    var top = p.y + SQ.BEAR_SPECS[p.bear].height * 0.85, off = SQ.BEAR_SPECS[p.bear].radius + 0.85;
+    this.popup(p.x, top, p.z, key, key === 'star' ? 0.62 : 0.85, -off);
+    if (this.combo > 1) {
+      this.popup(p.x, top, p.z, 'combo' + this.combo, 0.8, off);
+      SQ.Audio.play('combo');
+    }
+  };
+
+  Game.prototype.onCollect = function (type, item) {
+    var gold = type === 'golden';
+    SQ.Audio.play(type);
+    this._collectFx(item, type);
+    this.hitStop(0.05);
+    this.engine.particles.burst([item.x, item.y, item.z], 40, gold
+      ? { r: 1, gr: 0.72, b: 0.14, speed: 7, upBias: 0.8, size: 0.5, life: 1.0, shape: 3 }
+      : { r: 0.6, gr: 0.85, b: 1, speed: 7, upBias: 0.8, size: 0.5, life: 1.2, shape: 3 });
+    SQ.UI.flash(gold ? 'rgba(255,200,70,.42)' : 'rgba(150,200,255,.5)');
+    if (gold) SQ.Meta.addGolden(this.worldNum, item.id); else SQ.Meta.addRelic(this.worldNum);
+    this.input.rumble(0.4, 180);
+    this.syncHUD();
+  };
+
+  Game.prototype.onFoeDefeated = function (x, y, z, style) {
+    var c = style === 'ember' ? [1, 0.55, 0.2] : style === 'storm' ? [0.6, 0.75, 1] : [1, 0.97, 1];
+    SQ.Audio.play('pop');
+    this.hitStop(0.06);
+    this.engine.camera.shake(0.18, 0.15);
+    this.engine.particles.burst([x, y, z], 26, { r: c[0], gr: c[1], b: c[2], speed: 5.5, upBias: 0.5, g: -1, size: 0.6, life: 0.7 });
+    this.popup(x, y + 0.8, z, 'hit');
+    this.player.joy = Math.max(this.player.joy, 0.5);
+    this.input.rumble(0.4, 100);
+  };
+
+  Game.prototype.onBossPhase = function (phase, pos) {
+    var p = this.player, w = this.world;
+    this.hitStop(0.16);
+    this.engine.camera.shake(0.7, 0.9);
+    this.input.rumble(1, 600);
+    SQ.UI.flash(phase >= 3 ? 'rgba(255,70,40,.62)' : 'rgba(255,170,60,.55)');
+    SQ.UI.phaseBanner(phase);
+    this.engine.particles.burst([pos[0], pos[1] + 1.5, pos[2]], 48, { r: 1, gr: 0.5, b: 0.15, speed: 11, upBias: 0.5, size: 0.6, life: 1.0, shape: 3 });
+    var dx = p.x - pos[0], dz = p.z - pos[2], dl = Math.hypot(dx, dz) || 1;
+    if (dl < 8) { p.vx = dx / dl * 11; p.vz = dz / dl * 11; p.vy = 5; p.grounded = false; }
+    // Each phase break shakes loose one honey star, tossed toward the player's side of the arena
+    for (var i = 1; i < phase; i++) {
+      var g = w.goldenStars[i];
+      if (!g || !g.hidden) continue;
+      var a = Math.atan2(dx, dz) + (i - 1.5) * 0.7;
+      g.hidden = false;
+      g.x = pos[0]; g.y = pos[1] + 2.5; g.z = pos[2];
+      g.vy = 8;
+      g.drop = [Math.sin(a) * 9, Math.cos(a) * 9];
+    }
+    this.syncHUD();
+  };
+
+  Game.prototype.recenterCamera = function () {
+    this._recenterTo = this.player.yaw + Math.PI;
+    this._recenterT = 0.45;
+  };
+
+  Game.prototype.cycleBear = function (dir) {
+    var i = BEAR_ORDER.indexOf(this.player.bear);
+    for (var k = 1; k < 5; k++) if (this.switchBear(BEAR_ORDER[(i + dir * k + 20) % 5])) return;
   };
 
   Game.prototype.pause = function () {
     if (this.mode === 'playing') {
       this.mode = 'paused';
+      this.releaseJump();
       this.syncOverlays();
     }
   };
@@ -253,6 +466,8 @@
   Game.prototype.toggleMute = function () {
     SQ.Audio.unlock();
     SQ.Audio.toggleMute();
+    SQ.Meta.data.settings.muted = SQ.Audio.isMuted();
+    SQ.Meta.touchSettings();
     this.syncHUD();
   };
 
@@ -279,19 +494,50 @@
       p.y = this.world.checkpoint[1] + 0.08;
       p.z = this.world.checkpoint[2];
     }
+    this.clearPos = [p.x, p.y, p.z];
+    if (this.world.onClear) this.world.onClear();
     SQ.Audio.play('victory');
+    this.world.foes = [];        // nobody photobombs the victory line-up
     this.engine.particles.burst([p.x, p.y + 1.8, p.z], 42, {
       r: 1.0, gr: 0.88, b: 0.28, speed: 6.5, upBias: 0.9, life: 1.2
     });
     var sc = this.worldNum === 4 ? 5 : this.countStars();
-    var prevBest = this.progress.bestStars[this.worldNum] || 0;
-    if (sc > prevBest) {
-      this.progress.bestStars[this.worldNum] = sc;
-      Playables.saveProgress(this.progress);
-    }
-    Playables.sendScore(sc * 1000 + p.hearts * 250);
+    // Boss honey stars still bouncing on the floor count as caught
+    var self = this;
+    if (this.worldNum === 4) this.world.goldenStars.forEach(function (g) {
+      if (!g.hidden && !g.collected && +g.id.slice(-1) > 1) { g.collected = true; SQ.Meta.addGolden(4, g.id); }
+    });
+    var sum = SQ.Meta.recordClear({
+      world: this.worldNum, stars: sc, time: this.run.time, hard: this.hardMode, encore: !!this.mut.id,
+      damage: this.run.damage, abilities: Object.keys(this.run.abilities).length
+    });
+    sum.world = this.worldNum;
+    sum.time = this.run.time;
+    sum.golden = SQ.Meta.goldenCount(this.worldNum);
+    sum.relic = SQ.Meta.data.relics[this.worldNum] ? 1 : 0;
+    this.lastClear = sum;
+    Playables.flush();
+    Playables.sendScore(sc * 1000 + p.hearts * 250 + sum.golden * 500 + sum.relic * 750 +
+      (SQ.Meta.RANK[sum.medal] || 0) * 400 + (this.hardMode && self.worldNum === 4 ? 3000 : 0));
+    SQ.UI.showClear(sum);
+    if (sum.unlocked) SQ.UI.toast({ name: 'Encore + Shrine', icon: 'encore' });
+    SQ.UI.refresh();
     this.syncHUD();
     this.syncOverlays();
+  };
+
+  // Knock back + one heart, away from a foe or hazard
+  Game.prototype.hurtFrom = function (srcX, srcZ) {
+    var p = this.player;
+    if (p.hurtTimer > 0 || this.mode !== 'playing') return;
+    var dx = p.x - srcX, dz = p.z - srcZ, dl = Math.hypot(dx, dz) || 1;
+    p.vx = (dx / dl) * 7;
+    p.vz = (dz / dl) * 7;
+    p.vy = 5.5;
+    p.grounded = false;
+    p.rolling = p.dashing = p.abilityHitActive = false;
+    p.abilityTimer = 0;
+    this._damagePlayer(false);
   };
 
   Game.prototype.damagePlayerFromBoss = function (srcX, srcZ) {
@@ -390,7 +636,9 @@
     var p = this.player;
     if (p.abilityCooldown > 0) return;
     var spec = SQ.BEAR_SPECS[p.bear];
-    p.abilityCooldown = spec.abilityCooldown;
+    var dash = this.mut.dash;
+    p.abilityCooldown = spec.abilityCooldown * this.mut.cooldown;
+    this.run.abilities[p.bear] = 1;
 
     var fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
 
@@ -410,8 +658,8 @@
       // INK: Martial-Arts Spinning Kick
       p.abilityTimer = 0.36;
       p.abilityHitActive = true;
-      p.vx = fx * 9.2;
-      p.vz = fz * 9.2;
+      p.vx = fx * 9.2 * dash;
+      p.vz = fz * 9.2 * dash;
       if (p.grounded) p.vy = 3.2;
       SQ.Audio.play('inkKick');
       this.engine.particles.burst([p.x + fx * 0.6, p.y + 0.7, p.z + fz * 0.6], 16, {
@@ -441,8 +689,8 @@
       // MOCHI: Fluffy Cloud-Roll (low height under arches, immune to wind!)
       p.rolling = true;
       p.abilityTimer = 1.35;
-      p.vx = fx * 11.2;
-      p.vz = fz * 11.2;
+      p.vx = fx * 11.2 * dash;
+      p.vz = fz * 11.2 * dash;
       SQ.Audio.play('mochiRoll');
       this.engine.particles.burst([p.x, p.y + 0.4, p.z], 14, {
         r: 1.0, gr: 0.98, b: 0.96, speed: 3.6, upBias: 0.3, g: -1, size: 0.42, life: 0.5
@@ -453,8 +701,8 @@
       p.abilityTimer = 0.65;
       p.abilityHitActive = true;
       p.dashDir = [fx, fz];
-      p.vx = fx * 15.8;
-      p.vz = fz * 15.8;
+      p.vx = fx * 15.8 * dash;
+      p.vz = fz * 15.8 * dash;
       this.engine.camera.shake(0.18, 0.16);
       SQ.Audio.play('baoDash');
       this.engine.particles.burst([p.x, p.y + 0.7, p.z], 20, {
@@ -471,9 +719,8 @@
       if (sl.broken) continue;
       if (Math.hypot(p.x - sl.x, p.z - sl.z) < 3.4 && Math.abs(p.y - sl.y) < 2.2) {
         sl.broken = true;
-        this.engine.particles.burst([sl.x, sl.y + 0.3, sl.z], 28, {
-          r: 0.78, gr: 0.70, b: 0.58, speed: 6.5, upBias: 0.85, size: 0.45, life: 0.8
-        });
+        this.impact(sl.x, sl.y + 0.3, sl.z, 'stone');
+        this.popup(sl.x, sl.y + 1.8, sl.z, 'hit');
         if (sl.revealBounce) {
           w.bouncers.push({ id: 'secret_bounce', x: sl.x, y: sl.y + 0.1, z: sl.z, r: 1.4, power: 16.5, anim: 0.8 });
           SQ.Audio.play('switch');
@@ -491,6 +738,8 @@
         var dl = Math.hypot(dx, dz) || 1;
         blk.vx = ((dx / dl) * 0.65 + fx * 0.35) * 8.5;
         blk.vz = ((dz / dl) * 0.65 + fz * 0.35) * 8.5;
+        this.impact((blk.x + p.x) / 2, p.y + 0.9, (blk.z + p.z) / 2, 'stone');
+        this.popup(blk.x, blk.y + 1.7, blk.z, 'hit');
       }
     }
   };
@@ -507,10 +756,8 @@
       if (Math.abs(hx - bar.x) < bar.w * 0.5 + 1.5 && Math.abs(hz - bar.z) < bar.d * 0.5 + 1.8 && Math.abs(p.y - (bar.y - bar.h * 0.5)) < 2.2) {
         bar.broken = true;
         SQ.Audio.play('woodBreak');
-        this.engine.camera.shake(0.28, 0.2);
-        this.engine.particles.burst([bar.x, bar.y, bar.z], 30, {
-          r: 0.82, gr: 0.56, b: 0.32, speed: 7.2, upBias: 0.7, size: 0.42, life: 0.75
-        });
+        this.impact(bar.x, bar.y, bar.z, 'wood');
+        this.popup(bar.x, bar.y + 1.2, bar.z, 'hit');
       }
     }
     // Strike kick gongs
@@ -521,6 +768,9 @@
         if (!gn.hit) {
           gn.hit = true;
           SQ.Audio.play('switch');
+          this.hitStop(0.06);
+          this.engine.camera.shake(0.22, 0.18);
+          this.popup(gn.x, gn.y + 1.6, gn.z, 'check');
           this.engine.particles.burst([gn.x, gn.y + 0.3, gn.z], 24, {
             r: 1.0, gr: 0.86, b: 0.30, speed: 6, upBias: 0.8, life: 0.8
           });
@@ -545,6 +795,10 @@
       ix = this.virtualMove[0];
       iz = this.virtualMove[1];
     }
+    if (this.input && Math.hypot(this.input.move[0], this.input.move[1]) > 0.01) {
+      ix = this.input.move[0];
+      iz = this.input.move[1];
+    }
     var len = Math.hypot(ix, iz);
     if (len > 1) { ix /= len; iz /= len; }
     return [ix, iz];
@@ -552,13 +806,21 @@
 
   Game.prototype._stepPhysics = function (dt) {
     this.simTime += dt;
+    this.run.time += dt;
     var w = this.world;
     var p = this.player;
     var spec = SQ.BEAR_SPECS[p.bear];
 
     // Camera Q / R keyboard nudge
-    if (this.keys.KeyQ) this.engine.camera.nudge(-1.9 * dt, 0);
-    if (this.keys.KeyR) this.engine.camera.nudge(1.9 * dt, 0);
+    var camSpd = 1.9 * SQ.Meta.data.settings.sens * dt;
+    if (this.keys.KeyQ) this.engine.camera.nudge(-camSpd, 0);
+    if (this.keys.KeyR) this.engine.camera.nudge(camSpd, 0);
+    if (this._recenterT > 0) {
+      this._recenterT -= dt;
+      this.engine.camera.yaw = M.dampAngle(this.engine.camera.yaw, this._recenterTo, 11, dt);
+    }
+    if (p.joy > 0) p.joy = Math.max(0, p.joy - dt);
+    if (this.comboT > 0) this.comboT -= dt;
 
     SQ.Worlds.update(w, dt, this.simTime);
 
@@ -595,9 +857,9 @@
     var wishZ = rgtZ * inp[0] + fwdZ * inp[1];
     var wishLen = Math.hypot(wishX, wishZ);
 
-    var maxSpd = spec.speed;
-    if (p.rolling) maxSpd = 11.4;
-    if (p.dashing) maxSpd = 15.6;
+    var mut = this.mut, maxSpd = spec.speed * mut.speed;
+    if (p.rolling) maxSpd = 11.4 * mut.dash;
+    if (p.dashing) maxSpd = 15.6 * mut.dash;
 
     if (p.dashing) {
       // Bao Carrot Turbo Dash maintains forward charge + slight steering
@@ -679,7 +941,7 @@
     }
 
     // Gravity
-    p.vy = Math.max(-28, p.vy + GRAVITY * dt);
+    p.vy = Math.max(-28, p.vy + GRAVITY * mut.gravity * dt);
 
     // Active collider height & radius
     var colH = p.rolling ? 0.76 : spec.height;
@@ -694,23 +956,36 @@
     var prevY = p.y;
     var wasGrounded = p.grounded;
     p.y += p.vy * dt;
+    p.landVy = p.vy;
     p.grounded = false;
     p.ridingMover = null;
     this._resolveVertical(prevY, colR, colH);
 
     if (p.grounded && !wasGrounded) {
-      p.squash = 0.74;
+      p.squash = p.landVy < -14 ? 0.62 : 0.74;
       SQ.Audio.play('land');
+      if (p.bear === 'pop' && p.abilityHitActive) {      // air smash connects on touchdown
+        this.engine.camera.shake(0.42, 0.26);
+        this.hitStop(0.05);
+        SQ.Audio.play('smash');
+        this.input.rumble(0.8, 160);
+        this._popSmashImpact();
+      }
       this.engine.particles.burst([p.x, p.y + 0.08, p.z], 7, {
         r: 0.92, gr: 0.90, b: 0.84, speed: 2.4, upBias: 0.15, g: -2, size: 0.26, life: 0.35
       });
     }
 
     // Update push-blocks, plates, crystal crates, stars, checkpoints, goal, boss
+    if (w.onStep) w.onStep(p, this);
     this._updateInteractables(dt, colR, colH);
+    if (this.mode !== 'playing') return;
+    SQ.Extras.update(this, dt, colH);
+    if (this.mode !== 'playing') return;
 
     // Squash recovery & footsteps
-    p.squash = M.damp(p.squash, 1.0, 12, dt);
+    p.squashV += ((1 - p.squash) * 300 - p.squashV * 17) * dt;   // springy: overshoots once, then settles
+    p.squash = M.clamp(p.squash + p.squashV * dt, 0.58, 1.42);
     var hSpd = Math.hypot(p.vx, p.vz);
     if (p.grounded && hSpd > 1.2 && !p.rolling && !p.dashing) {
       p.stepAcc += hSpd * dt;
@@ -781,8 +1056,8 @@
       var b = boxes[i];
       if (b.kind === 'island') continue; // Islands are walked on top of, no side trap
       var bTop = b.y + b.h * 0.5, bBot = b.y - b.h * 0.5;
-      // Ignore if we are clearly above or below (allow small step-up tolerance 0.32)
-      if (p.y >= bTop - 0.32 || p.y + colH <= bBot + 0.05) continue;
+      // Ignore if we are clearly above or below (allow small step-up tolerance)
+      if (p.y >= bTop - STEP_UP || p.y + colH <= bBot + 0.05) continue;
 
       var hx = b.w * 0.5 + colR, hz = b.d * 0.5 + colR;
       var dx = p.x - b.x, dz = p.z - b.z;
@@ -791,10 +1066,8 @@
         if (b.kind === 'crystal' && p.bear === 'bao' && p.dashing) {
           b.ref.broken = true;
           SQ.Audio.play('crystalBreak');
-          this.engine.camera.shake(0.24, 0.18);
-          this.engine.particles.burst([b.x, b.y, b.z], 24, {
-            r: 0.55, gr: 0.92, b: 1.0, speed: 6.5, upBias: 0.75, size: 0.38, life: 0.7
-          });
+          this.impact(b.x, b.y, b.z, 'crystal');
+          this.popup(b.x, b.y + 1.4, b.z, 'hit');
           continue;
         }
         // Ink Spinning Kick shatters Wooden Barriers on contact too!
@@ -845,7 +1118,7 @@
       if (bTop <= p.y + 0.45 && bTop > highestShadowY) highestShadowY = bTop;
 
       // Landing on top (with generous step-up tolerance)
-      if (p.vy <= 0 && prevY >= bTop - 0.42 && p.y <= bTop + 0.08) {
+      if (p.vy <= 0 && prevY >= bTop - STEP_UP && p.y <= bTop + 0.08) {
         p.y = bTop;
         p.vy = 0;
         p.grounded = true;
@@ -864,7 +1137,7 @@
       var bc = w.bouncers[bi];
       if (Math.hypot(p.x - bc.x, p.z - bc.z) < bc.r + colR * 0.6 && p.y <= bc.y + 1.0 && p.y >= bc.y - 0.6 && p.vy <= 2) {
         p.y = bc.y + 0.7;
-        p.vy = bc.power;
+        p.vy = bc.power * this.mut.bounce;
         p.grounded = false;
         p.squash = 1.38;
         bc.anim = 1.0;
@@ -925,6 +1198,7 @@
             blk.vx = blk.vz = 0;
             SQ.Audio.play('switch');
             this.engine.camera.shake(0.24, 0.25);
+            this.popup(pt.x, pt.y + 2.4, pt.z, 'check', 1.2);
             this.engine.particles.burst([pt.x, pt.y + 0.5, pt.z], 26, {
               r: 0.45, gr: 1.0, b: 0.58, speed: 5.5, upBias: 0.9, life: 0.85
             });
@@ -951,6 +1225,14 @@
       if (dist < 1.55) {
         st.collected = true;
         SQ.Audio.play('star');
+        this._collectFx(st, 'star');
+        if (this.mut.starBounce) {           // Star Party: every star is a trampoline
+          p.vy = this.mut.starBounce;
+          p.grounded = false;
+          p.doubleJumpUsed = false;
+          p.squash = 1.34;
+          SQ.Audio.play('bounce');
+        }
         this.engine.particles.burst([st.x, st.y, st.z], 24, {
           r: 1.0, gr: 0.88, b: 0.22, speed: 5.5, upBias: 0.7, size: 0.42, life: 0.75
         });
@@ -963,6 +1245,7 @@
       var cp = w.checkpoints[c];
       if (!cp.active && Math.hypot(p.x - cp.x, p.z - cp.z) < 2.4 && Math.abs(p.y - cp.y) < 2.2) {
         cp.active = true;
+        this.popup(cp.x, cp.y + 3.2, cp.z, 'check', 1.2);
         w.checkpoint = [cp.x, cp.y + 0.2, cp.z];
         SQ.Audio.play('checkpoint');
         this.engine.particles.burst([cp.x, cp.y + 2.2, cp.z], 26, {
@@ -974,8 +1257,8 @@
     // Thermal Geysers (World 3 updraft launchers!)
     for (var gy = 0; gy < w.geysers.length; gy++) {
       var gys = w.geysers[gy];
-      if (Math.hypot(p.x - gys.x, p.z - gys.z) < gys.r + colR * 0.5 && p.y >= gys.y - 0.5 && p.y <= gys.y + gys.h && p.vy < gys.power * 0.72) {
-        p.vy = gys.power;
+      if (Math.hypot(p.x - gys.x, p.z - gys.z) < gys.r + colR * 0.5 && p.y >= gys.y - 0.5 && p.y <= gys.y + gys.h && p.vy < gys.power * this.mut.bounce * 0.72) {
+        p.vy = gys.power * this.mut.bounce;
         p.grounded = false;
         p.squash = 1.32;
         SQ.Audio.play('geyser');
@@ -998,7 +1281,15 @@
     if (w.goal) {
       var gl = w.goal;
       if (Math.hypot(p.x - gl.x, p.z - gl.z) < gl.r + colR && Math.abs(p.y - gl.y) < 3.0) {
-        this.onWorldClear();
+        if (!gl.locked || !gl.locked()) this.onWorldClear();
+        else if (!(this._lockT > this.simTime)) {       // some seals are still dark: point at them
+          this._lockT = this.simTime + 1.6;
+          SQ.Audio.play('locked');
+          this.popup(p.x, p.y + 2.3, p.z, 'alert', 0.8);
+          document.getElementById('bear-dock').classList.remove('nudge');
+          void document.getElementById('bear-dock').offsetWidth;
+          document.getElementById('bear-dock').classList.add('nudge');
+        }
       }
     }
   };
@@ -1034,6 +1325,13 @@
     }
 
     p.hearts = Math.max(0, p.hearts - 1);
+    this.run.damage++;
+    p.joy = 0;
+    p.squash = 0.72;
+    if (!isFall) this.hitStop(0.08);
+    this.popup(p.x, p.y + 2.0, p.z, 'hurt');
+    SQ.UI.flash('rgba(255,50,70,.26)');
+    this.input.rumble(0.9, 220);
     p.hurtTimer = 2.0;
     SQ.Audio.play('hurt');
     this.engine.camera.shake(0.32, 0.25);
@@ -1060,14 +1358,19 @@
       this.fps = Math.round(this._fpsFrames / this._fpsTimer);
       this._fpsFrames = 0;
       this._fpsTimer = 0;
+      this._watchPerformance();
     }
 
     this.engine.resize();
+    this.input.poll(rawDt);
 
     if (this.mode === 'playing') {
-      this.accumulator = Math.min(0.25, this.accumulator + rawDt);
+      var live = rawDt;
+      if (this.freeze > 0) { live = Math.max(0, rawDt - this.freeze); this.freeze = Math.max(0, this.freeze - rawDt); }
+      this.accumulator = Math.min(0.25, this.accumulator + live);
+      this.popups.update(rawDt);
       var steps = 0;
-      while (this.accumulator >= FIXED_DT && steps < 14) {
+      while (this.accumulator >= FIXED_DT && steps < 14 && this.mode === 'playing' && this.freeze <= 0) {
         this._stepPhysics(FIXED_DT);
         this.accumulator -= FIXED_DT;
         steps++;
@@ -1075,6 +1378,7 @@
       var inp = this._getMoveVector();
       this.engine.camera.updateFollow(rawDt, [this.player.x, this.player.y, this.player.z], inp, this.engine.aspect, this.world);
       this.engine.particles.update(rawDt, [this.player.x, this.player.y, this.player.z], this.engine.camera.pos);
+      this._syncTimer();
     } else if (this.mode === 'title') {
       this.simTime += rawDt;
       var pTitle = this.engine.aspect < 1.0 ? M.clamp((1.0 - this.engine.aspect) / 0.55, 0, 1) : 0;
@@ -1089,14 +1393,15 @@
       this.player.animTime += rawDt;
       SQ.Worlds.update(this.world, rawDt, this.simTime);
       SQ.Boss.update(rawDt, null, this);
+      this.popups.update(rawDt);
       // Frame the 5 celebrating bears clearly from the front (and defeated Boss behind them in World 4!)
       var pClr = this.engine.aspect < 1.0 ? M.clamp((1.0 - this.engine.aspect) / 0.55, 0, 1) : 0;
       var clrAng = Math.sin(this.simTime * 0.35) * 0.22;
-      if (this.worldNum === 4) {
-        this.engine.camera.updateOrbit(rawDt, [0, 1.8, 1.6], M.lerp(13.2, 16.5, pClr), 4.2, clrAng, this.engine.aspect);
-      } else {
-        this.engine.camera.updateOrbit(rawDt, [this.player.x, this.player.y + 1.4, this.player.z], M.lerp(9.2, 13.5, pClr), 3.0, clrAng, this.engine.aspect);
-      }
+      // Aim below the line-up (or beside it on sideways phones) so the result card never covers a bear
+      var cp = this.clearPos, side = window.innerHeight <= 480 && this.engine.aspect > 1 ? 1 : 0, boss = this.worldNum === 4;
+      var aimY = side ? 0.9 : M.lerp(-0.9, -1.6, pClr);
+      this.engine.camera.updateOrbit(rawDt, [cp[0] + side * 2.7, cp[1] + aimY, cp[2]],
+        M.lerp(boss ? 11.6 : 10.8, 17.6, pClr), boss ? 4.4 : 3.9, clrAng, this.engine.aspect);
       this.engine.particles.update(rawDt, [this.player.x, this.player.y, this.player.z], this.engine.camera.pos);
     } else {
       this.engine.camera.computeMatrices(0, this.engine.aspect);
@@ -1120,20 +1425,21 @@
       for (var i = 0; i < lineup.length; i++) {
         var L = lineup[i];
         SQ.Bears.renderBear(this.engine, this.bearModels[L.id], {
-          x: L.x, y: 0.08, z: L.z, yaw: L.yaw, anim: 'idle', time: this.simTime + i * 0.6, squash: 1
+          x: L.x, y: 0.08, z: L.z, yaw: L.yaw, anim: 'idle', time: this.simTime + i * 0.6, squash: 1,
+          joy: (this.simTime / 1.5 + 2) % 7 >= i && (this.simTime / 1.5 + 2) % 7 < i + 1 ? 1 : 0   // take turns cheering
         });
         this.engine.drawBlobShadow(L.x, 0.08, L.z, SQ.BEAR_SPECS[L.id].radius * 1.25, 0.52);
       }
       this.engine.render([0, 1, 2]);
     } else if (this.mode === 'clear') {
       // All 5 bears celebrate together in a joyful victory lineup!
-      var p0 = this.player;
+      var p0 = { x: this.clearPos[0], y: this.clearPos[1], z: this.clearPos[2] };
       var celeb = ['ink', 'mochi', 'pop', 'dot', 'bao'];
       for (var ci = 0; ci < celeb.length; ci++) {
         var bx = p0.x + (ci - 2) * 1.65;
         var bz = p0.z + Math.abs(ci - 2) * 0.25;
         SQ.Bears.renderBear(this.engine, this.bearModels[celeb[ci]], {
-          x: bx, y: p0.y, z: bz, yaw: 0, anim: 'victory', time: this.simTime + ci * 0.35, squash: 1
+          x: bx, y: p0.y, z: bz, yaw: 0, anim: 'victory', time: this.simTime + ci * 0.35, squash: 1, head: 1 + (this.mut.head - 1) * 0.6
         });
         this.engine.drawBlobShadow(bx, p0.y, bz, SQ.BEAR_SPECS[celeb[ci]].radius * 1.2, 0.5);
       }
@@ -1146,7 +1452,10 @@
         speed: Math.hypot(p.vx, p.vz),
         abilityTime: p.abilityTimer,
         squash: p.squash,
-        hurtTimer: p.hurtTimer
+        vy: p.vy,
+        joy: p.joy,
+        hurtTimer: p.hurtTimer,
+        head: this.mut.head
       });
       // Soft contact / landing indicator shadow directly beneath active bear!
       if (p.groundY > -100) {
@@ -1155,6 +1464,7 @@
         var shA = Math.max(0.18, 0.68 - hAbove * 0.07);
         this.engine.drawBlobShadow(p.x, p.groundY, p.z, shR, shA);
       }
+      this.popups.render();
       this.engine.render([p.x, p.y, p.z]);
     }
 
@@ -1168,24 +1478,46 @@
 
     window.addEventListener('keydown', function (e) {
       SQ.Audio.unlock();
-      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].indexOf(e.code) !== -1) {
-        e.preventDefault();
+      if (e.code === 'F11') { if (SQ.UI.toggleFullscreen()) e.preventDefault(); return; }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      var arrow = e.code.indexOf('Arrow') === 0 ? e.code.slice(5).toLowerCase() : '';
+      if (self.mode !== 'playing' || SQ.UI.modalOpen()) {
+        // Menus: arrows move focus, Enter / Space press the focused button, Esc goes back
+        if (arrow) { e.preventDefault(); SQ.UI.navigate(arrow); }
+        else if (e.code === 'Tab') document.body.classList.add('key-nav');
+        else if (e.repeat) return;
+        else if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); SQ.UI.confirm(); }
+        else if (e.code === 'Escape') { e.preventDefault(); SQ.UI.back(); }
+        else if (e.code === 'KeyP' && !SQ.UI.modalOpen()) self.resume();
+        else if (e.code === 'KeyM') self.toggleMute();
+        return;
       }
+      if (arrow || e.code === 'Space') e.preventDefault();
+      document.body.classList.remove('pad-mode');
       if (!self.keys[e.code]) {
         if (e.code === 'Space') self.triggerJump();
         else if (e.code === 'KeyE' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') self.useAbility();
-        else if (e.code === 'Digit1') self.switchBear('pop');
-        else if (e.code === 'Digit2') self.switchBear('dot');
-        else if (e.code === 'Digit3') self.switchBear('mochi');
-        else if (e.code === 'Digit4') self.switchBear('ink');
-        else if (e.code === 'Digit5') self.switchBear('bao');
-        else if (e.code === 'KeyP' || e.code === 'Escape') {
-          if (self.mode === 'playing') self.pause();
-          else if (self.mode === 'paused') self.resume();
-        } else if (e.code === 'KeyM') self.toggleMute();
+        else if (/^Digit[1-5]$/.test(e.code)) self.switchBear(BEAR_ORDER[+e.code.slice(5) - 1]);
+        else if (e.code === 'KeyP' || e.code === 'Escape') self.pause();
+        else if (e.code === 'KeyM') self.toggleMute();
+        else if (e.code === 'KeyC') self.recenterCamera();
       }
       self.keys[e.code] = true;
     });
+    // Losing focus must never leave a key or the stick held down
+    function dropInputs() {
+      self.keys = {};
+      self.mouseRightDown = false;
+      if (joyBase) resetJoy();
+      self.releaseJump();
+    }
+    window.addEventListener('blur', dropInputs);
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) { dropInputs(); self.pause(); Playables.flush(); }
+      SQ.Audio.setHeld(document.hidden || Playables.held);
+    });
+    window.addEventListener('pagehide', function () { Playables.flush(); });
+    window.addEventListener('pointerdown', function () { document.body.classList.remove('key-nav', 'pad-mode'); }, true);
 
     window.addEventListener('keyup', function (e) {
       self.keys[e.code] = false;
@@ -1210,7 +1542,9 @@
       var dy = e.clientY - self.lastMouseY;
       self.lastMouseX = e.clientX;
       self.lastMouseY = e.clientY;
-      self.engine.camera.nudge(-dx * 0.007, dy * 0.005);
+      if (self.mode !== 'playing') return;
+      var sens = SQ.Meta.data.settings.sens;
+      self.engine.camera.nudge(-dx * 0.007 * sens, dy * 0.005 * sens);
     });
     window.addEventListener('mouseup', function (e) {
       if (e.button === 2) self.mouseRightDown = false;
@@ -1280,12 +1614,21 @@
       })(bearBtns[i]);
     }
 
-    // 4 Stage Cards on Title Screen
+    document.querySelectorAll('canvas[data-portrait]').forEach(function (c) {
+      SQ.Bears.drawPortrait(c, c.getAttribute('data-portrait'), c.getAttribute('data-expr') || 'open');
+    });
+
+    // 5 Stage Cards on Title Screen
     var stageBtns = document.querySelectorAll('.stage-card');
     for (var s = 0; s < stageBtns.length; s++) {
       (function (btn) {
         var n = parseInt(btn.getAttribute('data-world'), 10);
-        btn.addEventListener('click', function () { self.startWorld(n); });
+        btn.addEventListener('click', function () {
+          if (SQ.Meta.isUnlocked(n)) { self.startWorld(n); return; }
+          SQ.Audio.unlock();
+          SQ.Audio.play('locked');
+          btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake');
+        });
       })(stageBtns[s]);
     }
 
@@ -1303,13 +1646,32 @@
     bind('btn-restart-pause', function () { self.replay(); });
     bind('btn-home-pause', function () { self.goTitle(); });
     bind('btn-next-world', function () {
-      var nxt = self.worldNum < 4 ? self.worldNum + 1 : 1;
+      var nxt = self.worldNum < 5 ? self.worldNum + 1 : 1;
       self.startWorld(nxt);
     });
     bind('btn-replay-clear', function () { self.replay(); });
     bind('btn-home-clear', function () { self.goTitle(); });
     bind('btn-replay-over', function () { self.replay(); });
     bind('btn-home-over', function () { self.goTitle(); });
+  };
+
+  // The HUD face mirrors how the active bear feels right now
+  Game.prototype._syncPortrait = function () {
+    var p = this.player, blink = Math.floor(this.simTime * 6) % 23 === 0;
+    var ex = p.hurtTimer > 0.6 ? 'wide' : p.joy > 0 ? 'happy' : p.abilityTimer > 0 ? 'focus' : blink ? 'closed' : 'open';
+    var key = p.bear + ex;
+    if (key === this._portraitKey) return;
+    this._portraitKey = key;
+    SQ.Bears.drawPortrait(document.getElementById('hud-bear-portrait'), p.bear, ex,
+      ex === 'wide' ? 'oh' : ex === 'happy' ? 'open' : ex === 'focus' ? 'firm' : 'smile');
+  };
+
+  Game.prototype._syncTimer = function () {
+    this._syncPortrait();
+    var t = SQ.UI.fmt(this.run.time);
+    if (t !== this._timerText) { this._timerText = t; document.getElementById('hud-time').textContent = t; }
+    var on = this.player.abilityCooldown <= 0;
+    if (on !== this._skillReady) { this._skillReady = on; document.getElementById('btn-skill').classList.toggle('cooling', !on); }
   };
 
   Game.prototype.syncHUD = function () {
@@ -1329,13 +1691,19 @@
       starNum.textContent = this.countStars() + '/' + this.world.stars.length;
     }
     // Active bear HUD portrait
-    var hudBearCanvas = document.getElementById('hud-bear-portrait');
-    if (hudBearCanvas) SQ.Bears.drawPortrait(hudBearCanvas, p.bear);
+    this._syncPortrait();
+    var lootG = document.getElementById('hud-golden-num'), lootR = document.getElementById('hud-relic-num');
+    if (lootG) lootG.textContent = SQ.Meta.goldenCount(this.worldNum) + '/3';
+    if (lootR) lootR.textContent = (SQ.Meta.data.relics[this.worldNum] ? 1 : 0) + '/1';
+    document.getElementById('hud-root').classList.toggle('low', p.hearts === 1);
 
     // Bear switcher active highlight
     var bearBtns = document.querySelectorAll('.bear-btn');
     for (var b = 0; b < bearBtns.length; b++) {
-      bearBtns[b].classList.toggle('active', bearBtns[b].getAttribute('data-bear') === p.bear);
+      var bid = bearBtns[b].getAttribute('data-bear');
+      bearBtns[b].classList.toggle('active', bid === p.bear);
+      bearBtns[b].classList.toggle('sealed', !!(this.world && this.world.seals && this.world.seals[bid]));
+      bearBtns[b].classList.toggle('unsealed', !!(this.world && this.world.seals && !this.world.seals[bid]));
     }
 
     // Skill button accent color & icon state
@@ -1359,6 +1727,7 @@
       bossBar.style.display = (this.mode === 'playing' && bs.active && bs.maxHp > 0) ? 'flex' : 'none';
       var fill = document.getElementById('hud-boss-fill');
       if (fill && bs.maxHp > 0) fill.style.width = (100 * bs.hp / bs.maxHp) + '%';
+      bossBar.setAttribute('data-phase', bs.phase || 1);
     }
   };
 
@@ -1372,7 +1741,13 @@
     show('hud-root', m === 'playing' || m === 'paused');
     show('screen-pause', m === 'paused');
     show('screen-clear', m === 'clear');
+    document.body.classList.toggle('clearing', m === 'clear');
     show('screen-gameover', m === 'gameover');
+
+    if (this._shownMode !== m) {
+      this._shownMode = m;
+      SQ.UI.focusDefault();
+    }
 
     if (m === 'clear') {
       var clearStars = document.getElementById('clear-stars');
@@ -1410,7 +1785,24 @@
           bossPhase: bs.phase,
           muted: SQ.Audio.isMuted(),
           camera: [Number(cam.pos[0].toFixed(3)), Number(cam.pos[1].toFixed(3)), Number(cam.pos[2].toFixed(3))],
-          fps: self.fps
+          fps: self.fps,
+          goldenStars: SQ.Meta.goldenCount(self.worldNum),
+          relics: SQ.Meta.data.relics[self.worldNum] ? 1 : 0,
+          goldenTotal: SQ.Meta.goldenTotal(),
+          relicTotal: SQ.Meta.relicTotal(),
+          medals: JSON.parse(JSON.stringify(SQ.Meta.data.medals)),
+          bestTimes: JSON.parse(JSON.stringify(SQ.Meta.data.bestTimes)),
+          achievements: SQ.Meta.achievementList(),
+          hardMode: self.hardMode,
+          ngPlus: SQ.Meta.encoreOn(),
+          ngUnlocked: SQ.Meta.encoreUnlocked(),
+          bonusUnlocked: SQ.Meta.isUnlocked(5),
+          mutator: self.mut.id,
+          seals: self.world && self.world.seals ? Object.assign({}, self.world.seals) : null,
+          gamepad: self.input.connected,
+          unlockedWorlds: SQ.Meta.unlockedCount(),
+          modal: SQ.UI.modal,
+          time: Number(self.run.time.toFixed(2))
         };
       },
       startWorld: function (n) { self.startWorld(n); },
@@ -1443,6 +1835,8 @@
         var w = self.world;
         if (!w) return out;
         w.stars.forEach(function (s) { out.push({ type: 'star', pos: [s.x, s.y, s.z], bear: 'any', done: !!s.collected }); });
+        w.goldenStars.forEach(function (g) { if (!g.hidden) out.push({ type: 'goldenStar', id: g.id, pos: [g.x, g.y, g.z], bear: 'any', done: !!g.collected || !!g.ghost }); });
+        w.relics.forEach(function (r) { if (!r.hidden) out.push({ type: 'relic', id: r.id, pos: [r.x, r.y, r.z], bear: 'any', done: !!r.collected || !!r.ghost }); });
         w.pushBlocks.forEach(function (b) { out.push({ type: 'pushBlock', pos: [b.x, b.y, b.z], bear: 'pop', done: !!b.onPlate }); });
         w.plates.forEach(function (pt) { out.push({ type: 'pressurePlate', pos: [pt.x, pt.y, pt.z], bear: 'pop', done: !!pt.pressed }); });
         w.crackedSlabs.forEach(function (sl) { out.push({ type: 'crackedSlab', pos: [sl.x, sl.y, sl.z], bear: 'pop', done: !!sl.broken }); });
@@ -1457,6 +1851,12 @@
         }
         return out;
       },
+      openSettings: function () { SQ.UI.open('settings'); },
+      openAchievements: function () { SQ.UI.open('trophies'); },
+      closeModal: function () { SQ.UI.close(); },
+      setHardMode: function (on) { self.setHardMode(on); },
+      setNgPlus: function (on) { return self.setNgPlus(on); },
+      unlockAll: function () { for (var i = 1; i < 5; i++) SQ.Meta.data.cleared[i] = 1; SQ.UI.refresh(); },
       damageBoss: function (n) { SQ.Boss.damage(n, self); self.syncHUD(); }
     };
   };

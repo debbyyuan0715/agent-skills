@@ -775,6 +775,15 @@
     return c;
   }
 
+  // Soft radial decal: stops = [[offset, 'rgba()'], ...]
+  function radial(size, stops) {
+    var c = makeCanvas(size, size), x = c.getContext('2d'), h = size / 2;
+    var gr = x.createRadialGradient(h, h, 0, h, h, h - 1);
+    for (var i = 0; i < stops.length; i++) gr.addColorStop(stops[i][0], stops[i][1]);
+    x.fillStyle = gr; x.beginPath(); x.arc(h, h, h - 1, 0, Math.PI * 2); x.fill();
+    return c;
+  }
+
   function createTextureLibrary(gl) {
     var lib = {};
     function upload(name, canvas, opts) {
@@ -816,15 +825,15 @@
 
     (function () {
       var c = makeCanvas(256, 256), x = c.getContext('2d');
-      x.fillStyle = '#7ac44e'; x.fillRect(0, 0, 256, 256);
+      x.fillStyle = '#86bf5c'; x.fillRect(0, 0, 256, 256);
       for (var i = 0; i < 420; i++) {
         var px = (i * 73) % 256, py = (i * 139) % 256, r = 10 + (i % 24);
-        x.fillStyle = (i % 3 === 0) ? 'rgba(148,218,96,0.32)' : 'rgba(68,142,48,0.28)';
+        x.fillStyle = (i % 3 === 0) ? 'rgba(168,214,112,0.26)' : 'rgba(92,150,70,0.20)';
         x.beginPath(); x.arc(px, py, r, 0, Math.PI * 2); x.fill();
       }
       for (var j = 0; j < 650; j++) {
         var bx = (j * 47 + 11) % 256, by = (j * 89 + 23) % 256;
-        x.strokeStyle = (j % 2) ? 'rgba(176,236,118,0.45)' : 'rgba(56,124,42,0.38)';
+        x.strokeStyle = (j % 2) ? 'rgba(196,232,140,0.42)' : 'rgba(76,130,60,0.34)';
         x.lineWidth = 1.5;
         x.beginPath(); x.moveTo(bx, by); x.lineTo(bx + ((j % 3) - 1) * 3, by - 7); x.stroke();
       }
@@ -978,20 +987,43 @@
       }
       upload('water', c);
 
-      var l = makeCanvas(256, 256), lx = l.getContext('2d');
-      lx.fillStyle = '#b82208'; lx.fillRect(0, 0, 256, 256);
-      for (var m = 0; m < 85; m++) {
-        var mx = (m * 53) % 256, my = (m * 97) % 256;
-        var gr = lx.createRadialGradient(mx, my, 2, mx, my, 24);
-        if (m % 3 === 0) {
-          gr.addColorStop(0, 'rgba(255,235,90,0.92)');
-          gr.addColorStop(0.5, 'rgba(255,112,20,0.65)');
-          gr.addColorStop(1, 'rgba(255,60,10,0)');
-        } else {
-          gr.addColorStop(0, 'rgba(56,14,12,0.72)');
-          gr.addColorStop(1, 'rgba(56,14,12,0)');
+      // Light-shaft gradient: strong at the base, fading to nothing at the top
+      var bc = makeCanvas(8, 128), bx = bc.getContext('2d'), bg = bx.createLinearGradient(0, 128, 0, 0);
+      bg.addColorStop(0, 'rgba(255,255,255,0.9)'); bg.addColorStop(0.5, 'rgba(255,255,255,0.45)'); bg.addColorStop(1, 'rgba(255,255,255,0)');
+      bx.fillStyle = bg; bx.fillRect(0, 0, 8, 128);
+      upload('beam', bc, { clamp: true });
+
+      // Magma: dark cooled crust plates floating on a glowing melt, tiles seamlessly
+      var l = makeCanvas(512, 512), lx = l.getContext('2d');
+      lx.fillStyle = '#e2500f'; lx.fillRect(0, 0, 512, 512);
+      function tiled(cx, cy, r, fn) {
+        for (var ox = -512; ox <= 512; ox += 512) for (var oy = -512; oy <= 512; oy += 512) {
+          if (cx + ox > -r && cx + ox < 512 + r && cy + oy > -r && cy + oy < 512 + r) fn(cx + ox, cy + oy);
         }
-        lx.fillStyle = gr; lx.beginPath(); lx.arc(mx, my, 24, 0, Math.PI * 2); lx.fill();
+      }
+      for (var m = 0; m < 26; m++) {
+        tiled((m * 197) % 512, (m * 313) % 512, 80, function (mx, my) {
+          var gr = lx.createRadialGradient(mx, my, 4, mx, my, 76);
+          gr.addColorStop(0, 'rgba(255,206,84,0.85)'); gr.addColorStop(1, 'rgba(255,140,30,0)');
+          lx.fillStyle = gr; lx.fillRect(mx - 80, my - 80, 160, 160);
+        });
+      }
+      for (var cyi = 0; cyi < 7; cyi++) for (var cxi = 0; cxi < 7; cxi++) {
+        var sd = cyi * 7 + cxi, jx = Math.sin(sd * 12.9) * 15, jy = Math.sin(sd * 78.2) * 15;
+        var pr = 32 + 9 * Math.sin(sd * 4.7);
+        tiled((cxi + (cyi % 2) * 0.5 + 0.5) * 73.14 + jx, (cyi + 0.5) * 73.14 + jy, 60, function (px, py) {
+          for (var ly = 0; ly < 2; ly++) {
+            lx.fillStyle = ly ? '#4a1a1c' : 'rgba(150,34,16,0.75)';
+            lx.beginPath();
+            for (var k = 0; k < 9; k++) {
+              var an = k / 9 * Math.PI * 2 + sd, rr = (pr + (ly ? 0 : 7)) * (0.84 + 0.20 * Math.sin(k * 5.3 + sd * 2.1));
+              lx.lineTo(px + Math.cos(an) * rr, py + Math.sin(an) * rr);
+            }
+            lx.closePath(); lx.fill();
+          }
+          lx.fillStyle = 'rgba(120,52,48,0.40)';
+          lx.beginPath(); lx.ellipse(px - 4, py - 6, pr * 0.5, pr * 0.32, 0.4, 0, Math.PI * 2); lx.fill();
+        });
       }
       upload('lava', l);
     })();
@@ -1047,121 +1079,66 @@
       upload('crystal', c);
     })();
 
+    // Contact shadow: dense crisp core with a soft skirt
+    upload('blobShadow', radial(128, [[0, 'rgba(16,18,36,0.74)'], [0.5, 'rgba(16,18,36,0.56)'],
+      [0.74, 'rgba(16,18,36,0.24)'], [1, 'rgba(16,18,36,0)']]), { clamp: true });
+    upload('glowSoft', radial(128, [[0, 'rgba(255,255,255,0.95)'], [0.25, 'rgba(255,255,255,0.45)'],
+      [0.6, 'rgba(255,255,255,0.12)'], [1, 'rgba(255,255,255,0)']]), { clamp: true });
+    upload('blushSoft', radial(64, [[0, 'rgba(255,255,255,1)'], [0.45, 'rgba(255,255,255,0.75)'],
+      [1, 'rgba(255,255,255,0)']]), { clamp: true });
+
+    // Ground warning ring (tinted per attack): bright rim + translucent danger fill
     (function () {
-      var c = makeCanvas(64, 64), x = c.getContext('2d');
-      var gr = x.createRadialGradient(32, 32, 4, 32, 32, 30);
-      gr.addColorStop(0, 'rgba(14,18,32,0.58)');
-      gr.addColorStop(0.65, 'rgba(14,18,32,0.26)');
-      gr.addColorStop(1, 'rgba(14,18,32,0)');
-      x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
-      upload('blobShadow', c, { clamp: true, noMip: true });
+      var c = makeCanvas(256, 256), x = c.getContext('2d');
+      x.fillStyle = 'rgba(255,255,255,0.30)'; x.beginPath(); x.arc(128, 128, 112, 0, 7); x.fill();
+      x.strokeStyle = '#fff'; x.lineWidth = 13; x.beginPath(); x.arc(128, 128, 116, 0, 7); x.stroke();
+      x.lineWidth = 7; x.setLineDash([22, 16]); x.beginPath(); x.arc(128, 128, 88, 0, 7); x.stroke();
+      upload('warnRing', c, { clamp: true });
+      var d = makeCanvas(128, 128), y = d.getContext('2d');
+      y.fillStyle = 'rgba(255,255,255,0.75)'; y.beginPath(); y.arc(64, 64, 61, 0, 7); y.fill();
+      upload('warnFill', d, { clamp: true });
+      // Repeating chevron lane (rolling boulders, wind gusts, breath direction)
+      var e = makeCanvas(128, 128), z = e.getContext('2d');
+      z.fillStyle = 'rgba(255,255,255,0.26)'; z.fillRect(0, 0, 128, 128);
+      z.strokeStyle = 'rgba(255,255,255,0.98)'; z.lineWidth = 17; z.lineJoin = 'round'; z.lineCap = 'round';
+      z.beginPath(); z.moveTo(42, 28); z.lineTo(82, 64); z.lineTo(42, 100); z.stroke();
+      z.fillStyle = '#fff'; z.fillRect(0, 0, 128, 7); z.fillRect(0, 121, 128, 7);
+      upload('warnLane', e);
+    })();
+    upload('telegraphRing', radial(128, [[0, 'rgba(255,80,20,0.38)'], [0.72, 'rgba(255,55,15,0.58)'],
+      [0.88, 'rgba(255,210,60,0.95)'], [1, 'rgba(255,60,15,0)']]), { clamp: true });
+
+    // Particle atlas (4 columns): soft dot | sakura petal | streak | 4-point sparkle
+    (function () {
+      var c = makeCanvas(256, 64), x = c.getContext('2d');
+      x.drawImage(radial(64, [[0, 'rgba(255,255,255,1)'], [0.55, 'rgba(255,255,255,0.82)'], [1, 'rgba(255,255,255,0)']]), 0, 0);
+      x.fillStyle = '#fff';
+      x.beginPath(); x.moveTo(68, 32);
+      x.bezierCurveTo(78, 6, 108, 6, 122, 24); x.lineTo(113, 32); x.lineTo(122, 40);
+      x.bezierCurveTo(108, 58, 78, 58, 68, 32); x.fill();
+      x.fillStyle = 'rgba(236,150,186,0.55)';
+      x.beginPath(); x.ellipse(82, 32, 13, 4, 0, 0, 7); x.fill();
+      var g = x.createLinearGradient(0, 2, 0, 62);
+      g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,0.95)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      x.fillStyle = g; x.fillRect(136, 2, 48, 60);
+      x.fillStyle = '#fff'; x.beginPath();
+      for (var i = 0; i < 8; i++) {
+        var r = i % 2 ? 7 : 30, a = i * Math.PI / 4;
+        x.lineTo(224 + Math.cos(a) * r, 32 + Math.sin(a) * r);
+      }
+      x.fill();
+      upload('particleAtlas', c, { clamp: true, noMip: true });
     })();
 
-    // Boss Ground Warning Telegraph Circle
-    (function () {
-      var c = makeCanvas(128, 128), x = c.getContext('2d');
-      var gr = x.createRadialGradient(64, 64, 14, 64, 64, 60);
-      gr.addColorStop(0, 'rgba(255,80,20,0.38)');
-      gr.addColorStop(0.72, 'rgba(255,55,15,0.58)');
-      gr.addColorStop(0.88, 'rgba(255,210,60,0.95)');
-      gr.addColorStop(1, 'rgba(255,60,15,0)');
-      x.fillStyle = gr; x.beginPath(); x.arc(64, 64, 60, 0, Math.PI * 2); x.fill();
-      upload('telegraphRing', c, { clamp: true, noMip: true });
-    })();
-
-    (function () {
-      var c = makeCanvas(64, 64), x = c.getContext('2d');
-      var gr = x.createRadialGradient(32, 32, 2, 32, 32, 28);
-      gr.addColorStop(0, 'rgba(255,255,255,1)');
-      gr.addColorStop(0.55, 'rgba(255,255,255,0.82)');
-      gr.addColorStop(1, 'rgba(255,255,255,0)');
-      x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
-      upload('particleSoft', c, { clamp: true, noMip: true });
-    })();
-
-    function makeBearBadge(name, bgColor, drawFn) {
-      var c = makeCanvas(128, 128), x = c.getContext('2d');
-      x.save();
-      x.beginPath(); x.arc(64, 64, 56, 0, Math.PI * 2);
-      x.fillStyle = 'rgba(255,252,245,0.95)'; x.fill();
-      x.lineWidth = 7; x.strokeStyle = bgColor; x.stroke();
-      drawFn(x);
-      x.restore();
-      upload('cue_' + name, c, { clamp: true, noMip: true });
-    }
-
-    makeBearBadge('pop', '#e09830', function (x) {
-      x.fillStyle = '#e0a240';
-      x.beginPath(); x.arc(38, 34, 13, 0, Math.PI * 2); x.arc(90, 34, 13, 0, Math.PI * 2); x.fill();
-      x.beginPath(); x.arc(64, 62, 33, 0, Math.PI * 2); x.fill();
-      x.fillStyle = '#f4deb2'; x.beginPath(); x.ellipse(64, 72, 16, 13, 0, 0, Math.PI * 2); x.fill();
-      x.fillStyle = '#3b2618'; x.beginPath(); x.ellipse(64, 67, 7, 5, 0, 0, Math.PI * 2); x.fill();
-      x.fillStyle = '#2d1c12';
-      x.beginPath(); x.arc(51, 56, 4.5, 0, Math.PI * 2); x.arc(77, 56, 4.5, 0, Math.PI * 2); x.fill();
-      x.fillStyle = '#d49030'; x.fillRect(44, 49, 14, 6); x.fillRect(70, 49, 14, 6);
-      x.fillStyle = '#e86820';
-      x.beginPath(); x.moveTo(64, 114); x.lineTo(50, 96); x.lineTo(78, 96); x.closePath(); x.fill();
-    });
-
-    makeBearBadge('ink', '#383842', function (x) {
-      x.fillStyle = '#242224';
-      x.beginPath(); x.arc(38, 36, 13, 0, Math.PI * 2); x.arc(90, 36, 13, 0, Math.PI * 2); x.fill();
-      x.beginPath(); x.arc(64, 62, 32, 0, Math.PI * 2); x.fill();
-      x.fillStyle = '#e4c598'; x.beginPath(); x.ellipse(64, 72, 16, 12, 0, 0, Math.PI * 2); x.fill();
-      x.fillStyle = '#181618'; x.beginPath(); x.ellipse(64, 67, 6, 4.5, 0, 0, Math.PI * 2); x.fill();
-      x.fillStyle = '#ffffff';
-      x.beginPath(); x.arc(50, 56, 4.5, 0, Math.PI * 2); x.arc(78, 56, 4.5, 0, Math.PI * 2); x.fill();
-      x.fillStyle = '#181618';
-      x.beginPath(); x.arc(50, 56, 2.5, 0, Math.PI * 2); x.arc(78, 56, 2.5, 0, Math.PI * 2); x.fill();
-      x.strokeStyle = '#ff6a38'; x.lineWidth = 4;
-      x.beginPath(); x.arc(64, 102, 10, 0, Math.PI * 1.4); x.stroke();
-    });
-
-    makeBearBadge('dot', '#ee6ca0', function (x) {
-      x.fillStyle = '#e6a844';
-      x.beginPath(); x.arc(39, 35, 13, 0, Math.PI * 2); x.arc(89, 35, 13, 0, Math.PI * 2); x.fill();
-      x.beginPath(); x.arc(64, 58, 30, 0, Math.PI * 2); x.fill();
-      x.fillStyle = '#f4deb2'; x.beginPath(); x.ellipse(64, 67, 13, 10, 0, 0, Math.PI * 2); x.fill();
-      x.fillStyle = '#3b2618';
-      x.beginPath(); x.arc(52, 54, 4.5, 0, Math.PI * 2); x.arc(76, 54, 4.5, 0, Math.PI * 2); x.fill();
-      x.beginPath(); x.ellipse(64, 63, 5, 3.5, 0, 0, Math.PI * 2); x.fill();
-      x.fillStyle = '#cc262b';
-      x.beginPath(); x.moveTo(64, 92); x.lineTo(44, 83); x.lineTo(44, 101); x.closePath(); x.fill();
-      x.beginPath(); x.moveTo(64, 92); x.lineTo(84, 83); x.lineTo(84, 101); x.closePath(); x.fill();
-      x.fillStyle = '#fff'; x.beginPath(); x.arc(51, 91, 2.5, 0, Math.PI * 2); x.arc(77, 91, 2.5, 0, Math.PI * 2); x.fill();
-      x.strokeStyle = '#6ad4ff'; x.lineWidth = 3.5;
-      x.fillStyle = 'rgba(140,230,255,0.35)';
-      x.beginPath(); x.arc(98, 92, 13, 0, Math.PI * 2); x.fill(); x.stroke();
-    });
-
-    makeBearBadge('mochi', '#7ebce6', function (x) {
-      x.fillStyle = '#f6f2ec'; x.strokeStyle = '#d4cec6'; x.lineWidth = 2.5;
-      x.beginPath(); x.arc(40, 36, 12, 0, Math.PI * 2); x.fill(); x.stroke();
-      x.beginPath(); x.arc(88, 36, 12, 0, Math.PI * 2); x.fill(); x.stroke();
-      x.beginPath(); x.arc(64, 62, 31, 0, Math.PI * 2); x.fill(); x.stroke();
-      x.fillStyle = '#f5a5b0';
-      x.beginPath(); x.arc(44, 68, 7, 0, Math.PI * 2); x.arc(84, 68, 7, 0, Math.PI * 2); x.fill();
-      x.fillStyle = '#231b18';
-      x.beginPath(); x.arc(52, 58, 4.5, 0, Math.PI * 2); x.arc(76, 58, 4.5, 0, Math.PI * 2); x.fill();
-      x.beginPath(); x.ellipse(64, 66, 4.5, 3, 0, 0, Math.PI * 2); x.fill();
-      x.strokeStyle = '#5aa8e0'; x.lineWidth = 4;
-      x.beginPath(); x.arc(64, 102, 10, 0.3, Math.PI * 1.7); x.stroke();
-    });
-
-    makeBearBadge('bao', '#ef721f', function (x) {
-      x.fillStyle = '#222022';
-      x.beginPath(); x.arc(38, 34, 13, 0, Math.PI * 2); x.arc(90, 34, 13, 0, Math.PI * 2); x.fill();
-      x.fillStyle = '#f5f3ef'; x.strokeStyle = '#ccc8c0'; x.lineWidth = 2;
-      x.beginPath(); x.arc(64, 60, 32, 0, Math.PI * 2); x.fill(); x.stroke();
-      x.fillStyle = '#222022';
-      x.beginPath(); x.ellipse(50, 58, 10, 8, -0.25, 0, Math.PI * 2); x.fill();
-      x.beginPath(); x.ellipse(78, 58, 10, 8, 0.25, 0, Math.PI * 2); x.fill();
-      x.fillStyle = '#ffffff';
-      x.beginPath(); x.arc(51, 57, 3, 0, Math.PI * 2); x.arc(77, 57, 3, 0, Math.PI * 2); x.fill();
-      x.fillStyle = '#222022'; x.beginPath(); x.ellipse(64, 68, 6, 4, 0, 0, Math.PI * 2); x.fill();
-      x.fillStyle = '#ef721f';
-      x.beginPath(); x.moveTo(46, 98); x.lineTo(84, 90); x.lineTo(84, 106); x.closePath(); x.fill();
-      x.fillStyle = '#4ea038'; x.beginPath(); x.arc(88, 98, 6, 0, Math.PI * 2); x.fill();
+    // Puzzle cue badges: the same cute portraits as the HUD + a small ability icon
+    ['pop', 'dot', 'mochi', 'ink', 'bao'].forEach(function (id) {
+      var c = makeCanvas(256, 256), x = c.getContext('2d');
+      x.fillStyle = 'rgba(255,252,245,0.97)'; x.strokeStyle = SQ.BEAR_SPECS[id].accent; x.lineWidth = 14;
+      x.beginPath(); x.arc(128, 128, 112, 0, 7); x.fill(); x.stroke();
+      var pc = makeCanvas(180, 180);
+      SQ.Bears.drawPortrait(pc, id);
+      x.drawImage(pc, 38, 30);
+      upload('cue_' + id, c, { clamp: true });
     });
 
     return lib;
@@ -1187,9 +1164,15 @@
   out vec2 vUV;
   out vec3 vCol;
   out vec4 vLightPos;
+  out vec3 vLocal;
+  uniform float uShell;   // 0 = skin, >0 = plush fur shell height (0..1)
+  uniform float uFurLen;
 
   void main() {
-    vec4 wp = uModel * vec4(aPos, 1.0);
+    vLocal = aPos;
+    // Fur strands droop very slightly with gravity so the plush reads as soft pile
+    vec4 wp = uModel * vec4(aPos + aNorm * (uFurLen * uShell), 1.0);
+    wp.y -= uFurLen * uShell * uShell * 0.45;
     vWorldPos = wp.xyz;
     vNormal = normalize(uNormalMat * aNorm);
     vUV = aUV * uUVScale + uUVOffset;
@@ -1234,14 +1217,40 @@
   uniform vec3 uPointColor[6];
   uniform float uPointRad[6];
 
+  in vec3 vLocal;
+  uniform float uShell;
+  uniform float uFurLen;
+  uniform float uFurDen;
+  uniform vec3 uRimColor;
+  uniform vec3 uHeroFill;
+  uniform float uLightning;
+  uniform float uShadowTexel;
+  uniform vec3 uGradeGain;
+  uniform vec3 uGradeLift;
+  uniform float uGradeSat;
+  // Per-world colour grade: lift/gain, saturation, then a soft filmic shoulder
+  vec3 gradeColor(vec3 c) {
+    c = c * uGradeGain + uGradeLift * (1.0 - clamp(c, 0.0, 1.0));
+    float l = dot(c, vec3(0.299, 0.587, 0.114));
+    c = max(mix(vec3(l), c, uGradeSat), 0.0);
+    vec3 over = max(c - vec3(0.80), vec3(0.0));
+    return min(c, vec3(0.80)) + over / (1.0 + over * 3.2);
+  }
+
   out vec4 fragColor;
+
+  float hash31(vec3 p) {
+    p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+    p += dot(p, p.yxz + 33.33);
+    return fract((p.x + p.y) * p.z);
+  }
 
   float sampleShadow(vec4 lp, vec3 N, vec3 L) {
     if (uUseShadow == 0) return 1.0;
     vec3 p = lp.xyz / lp.w * 0.5 + 0.5;
     if (p.x < 0.01 || p.x > 0.99 || p.y < 0.01 || p.y > 0.99 || p.z > 1.0) return 1.0;
     float bias = max(0.0028 * (1.0 - dot(N, L)), 0.0014);
-    vec2 texel = vec2(1.0 / 768.0);
+    vec2 texel = vec2(uShadowTexel);
     float s = 0.0;
     for (int x = -1; x <= 1; x++) {
       for (int y = -1; y <= 1; y++) {
@@ -1249,13 +1258,23 @@
         s += (p.z - bias <= d) ? 1.0 : 0.0;
       }
     }
-    return mix(0.38, 1.0, s / 9.0);
+    return mix(0.34, 1.0, s / 9.0);
   }
 
   void main() {
     vec4 tex = texture(uTex, vUV);
     vec4 base = vec4(vCol, 1.0) * uTint * tex;
     if (base.a < 0.02) discard;
+
+    // Shell-based plush fur: every cell of a 3D lattice grows one tapered strand
+    float furRoot = 1.0;
+    if (uFurLen > 0.0) {
+      vec3 q = vLocal * uFurDen;
+      float h = hash31(floor(q));
+      float clump = hash31(floor(q * 0.27) + 7.0);   // tufts: neighbouring strands share length
+      if (uShell > 0.0 && h * 0.72 + clump * 0.36 < uShell + length(fract(q) - 0.5) * 0.55 * uShell) discard;
+      furRoot = mix(0.86, 1.05, uShell) * (0.95 + 0.07 * h + 0.03 * clump);
+    }
 
     vec3 N = normalize(vNormal);
     vec3 V = normalize(uCamPos - vWorldPos);
@@ -1283,7 +1302,8 @@
       vec3 ambient = mix(uGroundAmbient, uSkyAmbient, hemi);
 
       float ndl = dot(N, L);
-      float diff = max(0.0, (ndl + 0.18) / 1.18);
+      float wrap = uFurLen > 0.0 ? 0.55 : 0.18;        // light bleeds through plush pile
+      float diff = max(0.0, (ndl + wrap) / (1.0 + wrap));
       float shadow = sampleShadow(vLightPos, N, L);
 
       vec3 H = normalize(L + V);
@@ -1291,9 +1311,13 @@
 
       // Plush velvety rim sheen (crisp silhouettes for Ink, Mochi, Pop, Dot, Bao)
       float fres = pow(1.0 - max(dot(N, V), 0.0), 3.0);
-      vec3 rim = mix(uSkyAmbient, vec3(1.0, 0.98, 0.94), 0.35) * fres * uPlush * 0.48;
+      float back = 0.55 + 0.45 * clamp(-dot(L, V), 0.0, 1.0);
+      vec3 rim = uRimColor * fres * (0.10 + uPlush * 0.55) * (0.45 + 0.55 * hemi) * back * mix(0.6, 1.0, shadow)
+        * (0.30 + 0.70 * dot(base.rgb, vec3(0.333)));
+      // Soft bounce from below keeps shadow sides colourful instead of muddy
+      ambient += uGroundAmbient * 0.22 * (1.0 - hemi);
 
-      vec3 lighting = ambient + uSunColor * diff * shadow;
+      vec3 lighting = ambient + uSunColor * diff * shadow + vec3(0.55, 0.66, 0.85) * uLightning * (0.35 + 0.65 * hemi);
 
       for (int i = 0; i < 6; i++) {
         if (i >= uPointCount) break;
@@ -1305,7 +1329,12 @@
         lighting += uPointColor[i] * att * pd;
       }
 
-      color = base.rgb * lighting + vec3(spec) + rim + uEmissive;
+      // Bears (plush 0.85) carry their own soft key so canon fur colours survive every world's mood
+      if (uPlush > 0.82) {
+        lighting += uHeroFill * (0.30 + 0.70 * max(dot(N, V), 0.0));
+        rim += (uRimColor * 0.20 + uHeroFill * 0.22) * fres;
+      }
+      color = base.rgb * furRoot * lighting + vec3(spec) + rim + uEmissive;
     }
 
     // Gentle distance fog (only far vista — keeps foreground & midground 100% crisp!)
@@ -1314,11 +1343,7 @@
     fogT = fogT * fogT;
     color = mix(color, uFogColor, fogT * 0.72);
 
-    // Crisp highlight roll-off + rich saturation (no pale/washed-out midtones!)
-    color = min(color, vec3(0.86)) + max(color - vec3(0.86), vec3(0.0)) / (1.0 + max(color - vec3(0.86), vec3(0.0)) * 2.0);
-    float luma = dot(color, vec3(0.299, 0.587, 0.114));
-    color = clamp(mix(vec3(luma), color, 1.15), 0.0, 1.0);
-
+    color = gradeColor(color);
     fragColor = vec4(color, base.a);
   }`;
 
@@ -1358,6 +1383,17 @@
   uniform float uStarAlpha;
   uniform float uLightning;
   uniform float uTime;
+  uniform vec3 uGradeGain;
+  uniform vec3 uGradeLift;
+  uniform float uGradeSat;
+  // Per-world colour grade: lift/gain, saturation, then a soft filmic shoulder
+  vec3 gradeColor(vec3 c) {
+    c = c * uGradeGain + uGradeLift * (1.0 - clamp(c, 0.0, 1.0));
+    float l = dot(c, vec3(0.299, 0.587, 0.114));
+    c = max(mix(vec3(l), c, uGradeSat), 0.0);
+    vec3 over = max(c - vec3(0.80), vec3(0.0));
+    return min(c, vec3(0.80)) + over / (1.0 + over * 3.2);
+  }
   out vec4 fragColor;
 
   float hash21(vec2 p) {
@@ -1425,7 +1461,7 @@
 
     // Storm lightning flash (clamped gently so it never washes out)
     col += vec3(0.65, 0.78, 1.0) * uLightning * 0.48;
-    fragColor = vec4(col, 1.0);
+    fragColor = vec4(gradeColor(col), 1.0);
   }`;
 
   var PARTICLE_VS = `#version 300 es
@@ -1434,7 +1470,7 @@
   layout(location=1) in vec3 aCenter;
   layout(location=2) in vec4 aColor;
   layout(location=3) in vec2 aSizeRot;
-  layout(location=4) in vec2 aAspect;
+  layout(location=4) in vec3 aAspect; // xy = aspect, z = atlas column
 
   uniform mat4 uVP;
   uniform vec3 uCamRight;
@@ -1445,10 +1481,10 @@
 
   void main() {
     float c = cos(aSizeRot.y), s = sin(aSizeRot.y);
-    vec2 sc = aCorner * aAspect * aSizeRot.x;
+    vec2 sc = aCorner * aAspect.xy * aSizeRot.x;
     vec2 r = vec2(sc.x * c - sc.y * s, sc.x * s + sc.y * c);
     vec3 wp = aCenter + uCamRight * r.x + uCamUp * r.y;
-    vUV = aCorner + 0.5;
+    vUV = vec2((aCorner.x + 0.5 + aAspect.z) * 0.25, aCorner.y + 0.5);
     vColor = aColor;
     gl_Position = uVP * vec4(wp, 1.0);
   }`;
@@ -1521,7 +1557,7 @@
 
   Camera.prototype.nudge = function (dyaw, dpitch) {
     this.yaw = M.wrapAngle(this.yaw + dyaw);
-    if (dpitch) this.pitch = M.clamp(this.pitch + dpitch, 0.16, 0.90);
+    if (dpitch) this.pitch = M.clamp(this.pitch + dpitch, 0.10, 0.98);
   };
 
   // Segment-vs-Sphere intersection check for occlusion/canopy fade
@@ -1562,12 +1598,12 @@
     var portraitT = aspect < 1.0 ? M.clamp((1.0 - aspect) / 0.55, 0, 1) : 0;
     this.fov = M.lerp(48, 62, portraitT) * Math.PI / 180;
     var baseDist = M.lerp(this.dist, 14.2, portraitT);
-    var basePitch = M.lerp(this.pitch, 0.44, portraitT);
+    var basePitch = this.pitch + 0.10 * portraitT;
 
     // Clamp target Y safely above platform floor so camera NEVER sinks below islands during a fall!
     var minFloorY = (world && world.checkpoint) ? world.checkpoint[1] - 0.6 : -0.6;
     var safeFocusY = Math.max(focusPos[1], minFloorY);
-    var tx = focusPos[0], ty = safeFocusY + 1.45, tz = focusPos[2];
+    var tx = focusPos[0], ty = safeFocusY + 1.45 + ((world && world.lookUp) || 0), tz = focusPos[2];
     this.target[0] = M.damp(this.target[0], tx, 11, dt);
     this.target[1] = M.damp(this.target[1], ty, 8.5, dt);
     this.target[2] = M.damp(this.target[2], tz, 11, dt);
@@ -1636,7 +1672,7 @@
     var ex = this.pos[0], ey = this.pos[1], ez = this.pos[2];
     if (this.shakeTime > 0) {
       this.shakeTime = Math.max(0, this.shakeTime - dt);
-      var k = this.shakeMag * (this.shakeTime / 0.25);
+      var k = this.shakeMag * Math.min(1.2, this.shakeTime / 0.25);
       ex += (Math.random() - 0.5) * 2 * k;
       ey += (Math.random() - 0.5) * 2 * k;
       ez += (Math.random() - 0.5) * 2 * k;
@@ -1655,6 +1691,10 @@
   /* -------------------------- Particle System ----------------------------- */
   function ParticleSystem(maxCount) {
     this.max = maxCount || 520;
+    this.budget = this.max;   // lowered in Performance quality
+    this.density = 1;         // weather density multiplier (graphics quality)
+    this.boost = 1;           // extra weather for Encore stages
+    this.gustX = 0;           // lets world gusts bend petals / rain / embers
     this.list = [];
     this.weatherMode = 'sakura';
     this.lightningFlash = 0;
@@ -1669,7 +1709,7 @@
   };
 
   ParticleSystem.prototype.spawn = function (opts) {
-    if (this.list.length >= this.max) this.list.shift();
+    if (this.list.length >= this.budget) this.list.shift();
     this.list.push({
       x: opts.x || 0, y: opts.y || 0, z: opts.z || 0,
       vx: opts.vx || 0, vy: opts.vy || 0, vz: opts.vz || 0,
@@ -1678,14 +1718,16 @@
       sizeEnd: opts.sizeEnd === undefined ? (opts.size || 0.26) * 0.2 : opts.sizeEnd,
       ax: opts.ax === undefined ? 1 : opts.ax,
       ay: opts.ay === undefined ? 1 : opts.ay,
-      rot: opts.rot || Math.random() * 6.28,
+      rot: opts.rot === undefined ? Math.random() * 6.28 : opts.rot,
       vrot: opts.vrot || 0,
       r: opts.r === undefined ? 1 : opts.r,
       gr: opts.gr === undefined ? 1 : opts.gr,
       b: opts.b === undefined ? 1 : opts.b,
       a: opts.a === undefined ? 1 : opts.a,
+      shape: opts.shape || 0,   // 0 soft dot, 1 sakura petal, 2 streak, 3 sparkle
       life: 0,
       maxLife: opts.life || 0.8,
+      sway: opts.sway || 0,
       drag: opts.drag === undefined ? 0.96 : opts.drag
     });
   };
@@ -1693,6 +1735,7 @@
   ParticleSystem.prototype.burst = function (pos, count, cfg) {
     cfg = cfg || {};
     var spd = cfg.speed || 4;
+    count = Math.max(4, Math.round(count * (this.density < 1 ? 0.6 : 1)));
     for (var i = 0; i < count; i++) {
       var th = Math.random() * Math.PI * 2;
       var up = (cfg.upBias || 0.5) + (Math.random() - 0.3) * 0.9;
@@ -1708,6 +1751,7 @@
         size: (cfg.size || 0.32) * (0.7 + Math.random() * 0.55),
         sizeEnd: cfg.sizeEnd === undefined ? 0.04 : cfg.sizeEnd,
         vrot: (Math.random() - 0.5) * 6,
+        shape: cfg.shape || 0,
         r: cfg.r === undefined ? 1 : cfg.r,
         gr: cfg.gr === undefined ? 0.92 : cfg.gr,
         b: cfg.b === undefined ? 0.55 : cfg.b,
@@ -1722,67 +1766,84 @@
     var fy = focusPos ? focusPos[1] : 2;
     var fz = focusPos ? focusPos[2] : 0;
 
+    var R = Math.random;
     if (this.weatherMode === 'sakura') {
-      this.weatherAcc += dt * 18;
+      this.weatherAcc += dt * 34 * this.density * this.boost;
       while (this.weatherAcc >= 1) {
         this.weatherAcc -= 1;
-        var sx = fx + (Math.random() - 0.5) * 32;
-        var sy = fy + 7 + Math.random() * 7;
-        var sz = fz + (Math.random() - 0.5) * 32;
+        var sx = fx + (R() - 0.5) * 34, sy = fy + 5 + R() * 9, sz = fz - 4 + (R() - 0.5) * 34;
         if (camPos && Math.hypot(sx - camPos[0], sy - camPos[1], sz - camPos[2]) < 4.5) continue;
         this.spawn({
-          x: sx, y: sy, z: sz,
-          vx: 1.3 + Math.random() * 0.9,
-          vy: -1.1 - Math.random() * 0.6,
-          vz: 0.4 + Math.random() * 0.7,
-          g: 0, drag: 0.995,
-          size: 0.11 + Math.random() * 0.06, sizeEnd: 0.09,
-          ax: 1.45, ay: 0.72,
-          vrot: (Math.random() - 0.5) * 3.8,
-          r: 1.0, gr: 0.66 + Math.random() * 0.18, b: 0.80 + Math.random() * 0.14, a: 0.88,
-          life: 4.2 + Math.random() * 2.2
+          x: sx, y: sy, z: sz, shape: 1,
+          vx: 1.1 + R() * 1.1, vy: -0.9 - R() * 0.8, vz: 0.3 + R() * 0.8,
+          g: 0, drag: 0.996, size: 0.20 + R() * 0.12, sizeEnd: 0.18,
+          ax: 1.0, ay: 0.78, vrot: (R() - 0.5) * 4.6, sway: 0.8 + R(),
+          r: 1.0, gr: 0.70 + R() * 0.18, b: 0.82 + R() * 0.12, a: 0.95,
+          life: 5.0 + R() * 2.6
         });
       }
-    } else if (this.weatherMode === 'rain') {
-      // Crisp slanted rain streaks clearly visible across the storm without washing out colors!
-      this.weatherAcc += dt * 210;
+    } else if (this.weatherMode === 'starlight' || this.weatherMode === 'starparty') {
+      // Slow drifting starlight; Star Party adds coloured falling stars
+      var party = this.weatherMode === 'starparty';
+      this.weatherAcc += dt * 24 * this.density * this.boost;
       while (this.weatherAcc >= 1) {
         this.weatherAcc -= 1;
-        var rx = fx + (Math.random() - 0.5) * 24;
-        var ry = fy + 5 + Math.random() * 11;
-        var rz = fz + (Math.random() - 0.5) * 24;
+        var ux = fx + (R() - 0.5) * 34, uy = fy - 1 + R() * 12, uz = fz - 5 + (R() - 0.5) * 34;
+        if (camPos && Math.hypot(ux - camPos[0], uy - camPos[1], uz - camPos[2]) < 4.5) continue;
+        var hue = party ? [[1, 0.45, 0.55], [1, 0.85, 0.3], [0.5, 1, 0.6], [0.5, 0.85, 1], [0.9, 0.6, 1]][Math.floor(R() * 5)] : (R() < 0.5 ? [1, 0.93, 0.66] : [0.74, 0.86, 1]);
+        this.spawn({
+          x: ux, y: uy + (party ? 5 : 0), z: uz, shape: 3, vx: party ? 1.4 : 0.2, vy: party ? -3.4 - R() * 2 : -0.35 - R() * 0.4, vz: 0.1,
+          g: 0, drag: 1, size: (party ? 0.42 : 0.24) + R() * 0.2, sizeEnd: 0.10, vrot: party ? 3 : 0.8, sway: party ? 0.5 : 0.35,
+          r: hue[0], gr: hue[1], b: hue[2], a: 0.95, life: party ? 2.8 + R() : 3.4 + R() * 1.6
+        });
+      }
+    } else if (this.weatherMode === 'rain' || this.weatherMode === 'goldrain') {
+      var gold = this.weatherMode === 'goldrain';
+      // Slanted streaks near and far, plus splash rings where drops land around the player
+      this.weatherAcc += dt * 260 * this.density;
+      while (this.weatherAcc >= 1) {
+        this.weatherAcc -= 1;
+        if (R() < 0.12) {
+          this.spawn({
+            x: fx + (R() - 0.5) * 13, y: fy + 0.07, z: fz + (R() - 0.5) * 13,
+            vy: 0.5, g: 0, drag: 1, size: 0.10, sizeEnd: 0.42, ax: 1, ay: 0.34, rot: 0, vrot: 0,
+            r: gold ? 1.0 : 0.86, gr: gold ? 0.84 : 0.95, b: gold ? 0.35 : 1.0, a: gold ? 0.8 : 0.5, life: 0.26
+          });
+          continue;
+        }
+        var rx = fx + (R() - 0.5) * 28, ry = fy + 5 + R() * 10, rz = fz - 3 + (R() - 0.5) * 28;
         if (camPos && Math.hypot(rx - camPos[0], ry - camPos[1], rz - camPos[2]) < 3.4) continue;
         this.spawn({
-          x: rx, y: ry, z: rz,
-          vx: -3.6, vy: -24, vz: 0.5, g: 0, drag: 1,
-          size: 0.34, sizeEnd: 0.30,
-          ax: 0.14, ay: 5.8, rot: 0.16, vrot: 0,
-          r: 0.78, gr: 0.90, b: 1.0, a: 0.78,
-          life: 0.78
+          x: rx, y: ry, z: rz, shape: 2,
+          vx: -4.2, vy: -25, vz: 0.5, g: 0, drag: 1,
+          size: 0.40, sizeEnd: 0.40, ax: 0.10 + R() * 0.05, ay: 3.2 + R() * 2.2,
+          rot: -0.16, vrot: 0, r: gold ? 1.0 : 0.80, gr: gold ? 0.80 : 0.91, b: gold ? 0.25 : 1.0, a: (gold ? 0.55 : 0.30) + R() * 0.38, life: 0.62
         });
       }
       this.lightningTimer -= dt;
       if (this.lightningTimer <= 0) {
         this.lightningFlash = 1.0;
-        this.lightningTimer = 4.2 + Math.random() * 4.5;
+        this.flicker = 0.16;
+        this.lightningTimer = 5.0 + R() * 5.5;
         if (this.onLightning) this.onLightning();
       }
-      this.lightningFlash = Math.max(0, this.lightningFlash - dt * 3.8);
+      if (this.flicker > 0) {        // natural double flicker
+        this.flicker -= dt;
+        if (this.flicker <= 0) this.lightningFlash = Math.max(this.lightningFlash, 0.75);
+      }
+      this.lightningFlash = Math.max(0, this.lightningFlash - dt * 3.6);
     } else if (this.weatherMode === 'embers') {
-      this.weatherAcc += dt * 26;
+      this.weatherAcc += dt * 40 * this.density * this.boost;
       while (this.weatherAcc >= 1) {
         this.weatherAcc -= 1;
+        var hot = R();
         this.spawn({
-          x: fx + (Math.random() - 0.5) * 34,
-          y: fy - 3 + Math.random() * 4,
-          z: fz + (Math.random() - 0.5) * 34,
-          vx: (Math.random() - 0.5) * 1.5,
-          vy: 2.4 + Math.random() * 2.4,
-          vz: (Math.random() - 0.5) * 1.5,
-          g: 0.15, drag: 0.99,
-          size: 0.14 + Math.random() * 0.10, sizeEnd: 0.03,
-          r: 1.0, gr: 0.45 + Math.random() * 0.45, b: 0.08, a: 0.95,
-          life: 2.6 + Math.random() * 1.6
+          x: fx + (R() - 0.5) * 36, y: fy - 3 + R() * 5, z: fz - 4 + (R() - 0.5) * 36,
+          vx: (R() - 0.5) * 1.6, vy: 1.8 + R() * 2.8, vz: (R() - 0.5) * 1.6,
+          g: 0.15, drag: 0.992, shape: hot > 0.72 ? 3 : 0, sway: 1.2,
+          size: 0.11 + hot * 0.15, sizeEnd: 0.03, vrot: 2,
+          r: 1.0, gr: 0.42 + hot * 0.48, b: 0.08 + hot * 0.22, a: 1.0,
+          life: 2.8 + R() * 2.0
         });
       }
     }
@@ -1798,6 +1859,10 @@
       var dr = Math.pow(p.drag, dt * 60);
       p.vx *= dr; p.vy *= dr; p.vz *= dr;
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+      if (p.sway) {
+        p.x += (Math.sin(p.life * 2.6 + p.sway * 9) * p.sway * 0.7 + this.gustX) * dt;
+        p.z += Math.cos(p.life * 2.1 + p.sway * 5) * p.sway * 0.5 * dt;
+      }
       p.rot += p.vrot * dt;
     }
   };
@@ -1820,18 +1885,26 @@
       'uSpec', 'uShininess', 'uUnlit', 'uBubble', 'uTime', 'uCamPos',
       'uSunDir', 'uSunColor', 'uSkyAmbient', 'uGroundAmbient',
       'uFogColor', 'uFogNear', 'uFogFar',
-      'uPointCount', 'uPointPos', 'uPointColor', 'uPointRad'
+      'uPointCount', 'uPointPos', 'uPointColor', 'uPointRad',
+      'uShell', 'uFurLen', 'uFurDen', 'uRimColor', 'uHeroFill', 'uLightning', 'uShadowTexel',
+      'uGradeGain', 'uGradeLift', 'uGradeSat'
     ]);
     this.locShadow = this._cacheUniforms(this.progShadow, ['uModel', 'uLightVP']);
     this.locSky = this._cacheUniforms(this.progSky, [
       'uInvVP', 'uCamPos', 'uSkyZenith', 'uSkyMid', 'uSkyHorizon', 'uSkyLower',
-      'uSunDir', 'uSunColor', 'uStarAlpha', 'uLightning', 'uTime'
+      'uSunDir', 'uSunColor', 'uStarAlpha', 'uLightning', 'uTime',
+      'uGradeGain', 'uGradeLift', 'uGradeSat'
     ]);
     this.locParticle = this._cacheUniforms(this.progParticle, ['uVP', 'uCamRight', 'uCamUp', 'uTex']);
 
     this.textures = createTextureLibrary(gl);
+    this._sharpen();
     this.camera = new Camera();
-    this.particles = new ParticleSystem(720);
+    this.particles = new ParticleSystem(900);
+    this.quality = 'high';
+    this.dprCap = 2;
+    this.furShells = 6;
+    this.shadowSize = 1536;
     this.time = 0;
 
     this.env = {
@@ -1852,6 +1925,7 @@
     this.pointLights = [];
     this.opaqueQueue = [];
     this.transQueue = [];
+    this.overlayQueue = [];
     this.shadowEnabled = false;
     this.lightVP = M.mat4();
     this._normalMat = new Float32Array(9);
@@ -1861,7 +1935,8 @@
     this._initSkyVAO();
 
     this.gpuQuad = this.uploadMesh(Mesh.quad(1, 1));
-    this.gpuDisc = this.uploadMesh(Mesh.disc(1, 20));
+    this.gpuDisc = this.uploadMesh(Mesh.disc(1, 28));
+    this.gpuPlane = this.uploadMesh(Mesh.transform(Mesh.quad(1, 1), 0, 0, 0, -Math.PI * 0.5, 0, 0, 1, 1, 1));
     this.gpuSphere = this.uploadMesh(Mesh.sphere(1, 16, 12));
 
     this.resize();
@@ -1875,7 +1950,8 @@
 
   Engine.prototype._initShadowMap = function () {
     var gl = this.gl;
-    var size = 768;
+    var size = this.shadowSize;
+    if (this.shadowTex) { gl.deleteTexture(this.shadowTex); gl.deleteFramebuffer(this.shadowFBO); }
     this.shadowTex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, this.shadowTex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, size, size, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
@@ -1891,6 +1967,49 @@
     gl.readBuffer(gl.NONE);
     this.shadowEnabled = (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  };
+
+  // Graphics quality: 'high' (fur, 1536 shadows, full weather) or 'performance'
+  Engine.prototype.setQuality = function (q) {
+    var perf = q === 'performance';
+    this.quality = perf ? 'performance' : 'high';
+    this.dprCap = perf ? 1 : 2;
+    this.renderScale = perf ? 0.85 : 1;
+    this.furShells = perf ? 0 : 6;
+    this.particles.budget = perf ? 260 : this.particles.max;
+    this.particles.density = perf ? 0.4 : 1;
+    var size = perf ? 768 : 1536;
+    if (size !== this.shadowSize) { this.shadowSize = size; this._initShadowMap(); }
+    this.resize();
+  };
+
+  // Registers a canvas-painted texture (faces, HUD popups, telegraph decals...)
+  Engine.prototype.addTexture = function (name, canvas, repeat) {
+    var gl = this.gl;
+    if (this.textures[name]) gl.deleteTexture(this.textures[name]);
+    var tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
+    var wrap = repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE;
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    this.textures[name] = tex;
+  };
+
+  // Keeps ground and sea textures sharp at grazing angles where the GPU supports it
+  Engine.prototype._sharpen = function () {
+    var gl = this.gl, ext = gl.getExtension('EXT_texture_filter_anisotropic');
+    if (!ext) return;
+    var n = Math.min(8, gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT));
+    var self = this;
+    ['grass', 'stone', 'wood', 'obsidian', 'lava', 'water', 'clouds', 'crystal', 'rock'].forEach(function (k) {
+      if (!self.textures[k]) return;
+      gl.bindTexture(gl.TEXTURE_2D, self.textures[k]);
+      gl.texParameterf(gl.TEXTURE_2D, ext.TEXTURE_MAX_ANISOTROPY_EXT, n);
+    });
   };
 
   Engine.prototype._initSkyVAO = function () {
@@ -1910,22 +2029,22 @@
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
     var maxP = this.particles.max;
-    this.partData = new Float32Array(maxP * 11); // center(3) + rgba(4) + sizeRot(2) + aspect(2)
+    this.partData = new Float32Array(maxP * 12); // center(3) + rgba(4) + sizeRot(2) + aspect(2)
     this.partInstBuf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, this.partInstBuf);
     gl.bufferData(gl.ARRAY_BUFFER, this.partData.byteLength, gl.DYNAMIC_DRAW);
 
-    var stride = 11 * 4;
+    var stride = 12 * 4;
     gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, stride, 0);  gl.vertexAttribDivisor(1, 1);
     gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.FLOAT, false, stride, 12); gl.vertexAttribDivisor(2, 1);
     gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 2, gl.FLOAT, false, stride, 28); gl.vertexAttribDivisor(3, 1);
-    gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 2, gl.FLOAT, false, stride, 36); gl.vertexAttribDivisor(4, 1);
+    gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 3, gl.FLOAT, false, stride, 36); gl.vertexAttribDivisor(4, 1);
 
     gl.bindVertexArray(null);
   };
 
   Engine.prototype.resize = function () {
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var dpr = Math.min(window.devicePixelRatio || 1, this.dprCap) * (this.renderScale || 1);
     var w = Math.max(320, Math.floor(this.canvas.clientWidth * dpr));
     var h = Math.max(240, Math.floor(this.canvas.clientHeight * dpr));
     if (this.canvas.width !== w || this.canvas.height !== h) {
@@ -1944,6 +2063,10 @@
 
     var count = geo.pos.length / 3;
     var interleaved = new Float32Array(count * 11);
+    var rad2 = 0;
+    for (var q = 0; q < geo.pos.length; q += 3) {
+      rad2 = Math.max(rad2, geo.pos[q] * geo.pos[q] + geo.pos[q + 1] * geo.pos[q + 1] + geo.pos[q + 2] * geo.pos[q + 2]);
+    }
     for (var i = 0; i < count; i++) {
       var o = i * 11;
       interleaved[o] = geo.pos[i * 3]; interleaved[o + 1] = geo.pos[i * 3 + 1]; interleaved[o + 2] = geo.pos[i * 3 + 2];
@@ -1969,13 +2092,22 @@
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idxArr, gl.STATIC_DRAW);
 
     gl.bindVertexArray(null);
-    return { vao: vao, count: geo.idx.length, idxType: use32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT };
+    return { vao: vao, vbo: vbo, ibo: ibo, count: geo.idx.length, idxType: use32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, radius: Math.sqrt(rad2) };
+  };
+
+  Engine.prototype.freeMesh = function (m) {
+    if (!m || !m.vao) return;
+    this.gl.deleteVertexArray(m.vao);
+    this.gl.deleteBuffer(m.vbo);
+    this.gl.deleteBuffer(m.ibo);
+    m.vao = null;
   };
 
   Engine.prototype.beginFrame = function (dt) {
     this.time += dt;
     this.opaqueQueue.length = 0;
     this.transQueue.length = 0;
+    this.overlayQueue.length = 0;
     this.pointLights.length = 0;
   };
 
@@ -2002,9 +2134,19 @@
       uvOffset: opts.uvOffset || [0, 0],
       castShadow: opts.castShadow !== false,
       noDepthWrite: !!opts.noDepthWrite,
-      noCull: !!opts.noCull
+      noCull: !!opts.noCull,
+      fur: this.furShells > 0 ? (opts.fur || 0) : 0,
+      bias: opts.bias || 0
     };
-    if (opts.transparent || item.tint[3] < 0.99 || item.bubble) {
+    // World-space bounding radius (drives view-frustum and shadow-map culling)
+    var mm = modelMat;
+    item.rad = (mesh.radius || 1) * Math.sqrt(Math.max(
+      mm[0] * mm[0] + mm[1] * mm[1] + mm[2] * mm[2],
+      mm[4] * mm[4] + mm[5] * mm[5] + mm[6] * mm[6],
+      mm[8] * mm[8] + mm[9] * mm[9] + mm[10] * mm[10]));
+    if (opts.overlay) {
+      this.overlayQueue.push(item);
+    } else if (opts.transparent || item.tint[3] < 0.99 || item.bubble) {
       this.transQueue.push(item);
     } else {
       this.opaqueQueue.push(item);
@@ -2029,18 +2171,43 @@
     });
   };
 
-  Engine.prototype.drawBillboard = function (x, y, z, size, texName, alpha) {
+  Engine.prototype.drawBillboard = function (x, y, z, size, texName, alpha, overlay, aspect) {
     var c = this.camera;
     var m = M.mat4();
-    m[0] = c.right[0] * size; m[1] = c.right[1] * size; m[2] = c.right[2] * size;
+    var sx = size * (aspect || 1);
+    m[0] = c.right[0] * sx; m[1] = c.right[1] * sx; m[2] = c.right[2] * sx;
     m[4] = c.up[0] * size;    m[5] = c.up[1] * size;    m[6] = c.up[2] * size;
     m[8] = -c.forward[0];     m[9] = -c.forward[1];     m[10] = -c.forward[2];
     m[12] = x; m[13] = y; m[14] = z; m[15] = 1;
     this.draw(this.gpuQuad, m, {
       tex: texName,
       tint: [1, 1, 1, alpha === undefined ? 1 : alpha],
-      unlit: true, transparent: true, noDepthWrite: true, noCull: true, castShadow: false
+      unlit: true, transparent: true, noDepthWrite: true, noCull: true, castShadow: false,
+      overlay: !!overlay
     });
+  };
+
+  // Flat ground decal (warning rings, lanes, breath sectors)
+  Engine.prototype.drawDecal = function (tex, x, y, z, w, d, yaw, tint) {
+    this.draw(this.gpuPlane, M.m4TRS(M.mat4(), x, y, z, 0, yaw || 0, 0, w, 1, d), {
+      tex: tex, tint: tint || [1, 1, 1, 1], unlit: true, transparent: true, noDepthWrite: true, castShadow: false
+    });
+  };
+
+  // True if a bounding sphere may touch the clip volume of `vp`
+  function sphereInClip(vp, x, y, z, r, lens) {
+    var w = vp[3] * x + vp[7] * y + vp[11] * z + vp[15];
+    var cx = vp[0] * x + vp[4] * y + vp[8] * z + vp[12];
+    var cy = vp[1] * x + vp[5] * y + vp[9] * z + vp[13];
+    if (w < -r) return false;
+    return Math.abs(cx) <= w + r * lens[0] && Math.abs(cy) <= w + r * lens[1];
+  }
+
+  Engine.prototype._sendGrade = function (loc) {
+    var gl = this.gl, g = this.env.grade || {};
+    gl.uniform3fv(loc.uGradeGain, g.gain || [1, 1, 1]);
+    gl.uniform3fv(loc.uGradeLift, g.lift || [0, 0, 0]);
+    gl.uniform1f(loc.uGradeSat, g.sat === undefined ? 1.08 : g.sat);
   };
 
   Engine.prototype.render = function (shadowFocus) {
@@ -2048,7 +2215,7 @@
     var cam = this.camera;
     var env = this.env;
 
-    // 1. Directional Shadow Map pass (768x768)
+    // 1. Directional shadow map pass (size depends on graphics quality)
     if (this.shadowEnabled) {
       var sf = shadowFocus || cam.target;
       var lDir = M.v3Norm(env.sunDir);
@@ -2058,7 +2225,7 @@
       M.m4Mul(this.lightVP, lProj, lView);
 
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadowFBO);
-      gl.viewport(0, 0, 768, 768);
+      gl.viewport(0, 0, this.shadowSize, this.shadowSize);
       gl.enable(gl.DEPTH_TEST);
       gl.depthMask(true);
       gl.clear(gl.DEPTH_BUFFER_BIT);
@@ -2069,7 +2236,7 @@
 
       for (var s = 0; s < this.opaqueQueue.length; s++) {
         var it = this.opaqueQueue[s];
-        if (!it.castShadow) continue;
+        if (!it.castShadow || !sphereInClip(this.lightVP, it.model[12], it.model[13], it.model[14], it.rad, [1 / 26, 1 / 26])) continue;
         gl.uniformMatrix4fv(this.locShadow.uModel, false, it.model);
         gl.bindVertexArray(it.mesh.vao);
         gl.drawElements(gl.TRIANGLES, it.mesh.count, it.mesh.idxType, 0);
@@ -2098,6 +2265,7 @@
     gl.uniform1f(this.locSky.uStarAlpha, env.starAlpha || 0);
     gl.uniform1f(this.locSky.uLightning, this.particles.lightningFlash || 0);
     gl.uniform1f(this.locSky.uTime, this.time);
+    this._sendGrade(this.locSky);
     gl.bindVertexArray(this.skyVAO);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
@@ -2122,6 +2290,11 @@
     gl.uniform3fv(L.uFogColor, env.fogColor);
     gl.uniform1f(L.uFogNear, env.fogNear);
     gl.uniform1f(L.uFogFar, env.fogFar);
+    gl.uniform3fv(L.uRimColor, env.rimColor || [0.9, 0.95, 1.0]);
+    gl.uniform3fv(L.uHeroFill, env.heroFill || [0, 0, 0]);
+    gl.uniform1f(L.uLightning, this.particles.lightningFlash || 0);
+    gl.uniform1f(L.uShadowTexel, 1 / this.shadowSize);
+    this._sendGrade(L);
 
     var pPos = new Float32Array(18), pCol = new Float32Array(18), pRad = new Float32Array(6);
     var pCnt = this.pointLights.length;
@@ -2143,7 +2316,12 @@
     gl.uniform1i(L.uTex, 0);
 
     var self = this;
+    // sqrt(1 + f^2) keeps the culling cone conservative for off-axis spheres
+    var lens = [Math.hypot(1, cam.proj[0]), Math.hypot(1, cam.proj[5])];
+    this.drawCalls = 0;
     function drawItem(it) {
+      if (!sphereInClip(cam.vp, it.model[12], it.model[13], it.model[14], it.rad + it.fur, lens)) return;
+      self.drawCalls++;
       if (it.noCull) gl.disable(gl.CULL_FACE); else gl.enable(gl.CULL_FACE);
       gl.depthMask(!it.noDepthWrite);
       gl.uniformMatrix4fv(L.uModel, false, it.model);
@@ -2160,7 +2338,20 @@
       gl.uniform2fv(L.uUVOffset, it.uvOffset);
       gl.bindTexture(gl.TEXTURE_2D, self.textures[it.tex] || self.textures.white);
       gl.bindVertexArray(it.mesh.vao);
+      gl.uniform1f(L.uShell, 0);
+      gl.uniform1f(L.uFurLen, it.fur);
+      if (it.fur > 0) {
+        // Coarser strands farther away keep the pile free of shimmer
+        var fd = Math.hypot(it.model[12] - cam.pos[0], it.model[13] - cam.pos[1], it.model[14] - cam.pos[2]) * Math.tan(cam.fov / 2) / self.height * 900;
+        gl.uniform1f(L.uFurDen, fd < 1.7 ? 92 : fd < 3.4 ? 62 : 40);
+      }
       gl.drawElements(gl.TRIANGLES, it.mesh.count, it.mesh.idxType, 0);
+      if (it.fur > 0) {
+        for (var sh = 1; sh <= self.furShells; sh++) {
+          gl.uniform1f(L.uShell, sh / self.furShells);
+          gl.drawElements(gl.TRIANGLES, it.mesh.count, it.mesh.idxType, 0);
+        }
+      }
     }
 
     for (var i = 0; i < this.opaqueQueue.length; i++) drawItem(this.opaqueQueue[i]);
@@ -2173,7 +2364,7 @@
       this.transQueue.sort(function (a, b) {
         var da = (a.model[12] - cx) * (a.model[12] - cx) + (a.model[13] - cy) * (a.model[13] - cy) + (a.model[14] - cz) * (a.model[14] - cz);
         var db = (b.model[12] - cx) * (b.model[12] - cx) + (b.model[13] - cy) * (b.model[13] - cy) + (b.model[14] - cz) * (b.model[14] - cz);
-        return db - da;
+        return (db - b.bias) - (da - a.bias);
       });
       for (var t = 0; t < this.transQueue.length; t++) drawItem(this.transQueue[t]);
     }
@@ -2191,11 +2382,11 @@
         var frac = p.life / p.maxLife;
         var alpha = p.a * (frac < 0.12 ? frac / 0.12 : 1 - M.smoothstep(0.55, 1.0, frac));
         var sz = M.lerp(p.size, p.sizeEnd, frac);
-        var o = count * 11;
+        var o = count * 12;
         data[o] = p.x; data[o + 1] = p.y; data[o + 2] = p.z;
         data[o + 3] = p.r; data[o + 4] = p.gr; data[o + 5] = p.b; data[o + 6] = alpha;
         data[o + 7] = sz; data[o + 8] = p.rot;
-        data[o + 9] = p.ax; data[o + 10] = p.ay;
+        data[o + 9] = p.ax; data[o + 10] = p.ay; data[o + 11] = p.shape;
         count++;
       }
       if (count > 0) {
@@ -2208,13 +2399,24 @@
         gl.uniform3fv(this.locParticle.uCamRight, cam.right);
         gl.uniform3fv(this.locParticle.uCamUp, cam.up);
         gl.activeTexture(gl.TEXTURE0);
-        gl.bindTexture(gl.TEXTURE_2D, this.textures.particleSoft);
+        gl.bindTexture(gl.TEXTURE_2D, this.textures.particleAtlas);
         gl.uniform1i(this.locParticle.uTex, 0);
         gl.bindBuffer(gl.ARRAY_BUFFER, this.partInstBuf);
-        gl.bufferSubData(gl.ARRAY_BUFFER, 0, data.subarray(0, count * 11));
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, data.subarray(0, count * 12));
         gl.bindVertexArray(this.partVAO);
         gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, count);
       }
+    }
+
+    // 6. Overlay billboards (score / combo popups) always readable on top of the scene
+    if (this.overlayQueue.length > 0) {
+      gl.useProgram(this.progMain);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.disable(gl.DEPTH_TEST);
+      for (var ov = 0; ov < this.overlayQueue.length; ov++) drawItem(this.overlayQueue[ov]);
+      gl.enable(gl.DEPTH_TEST);
     }
 
     gl.depthMask(true);

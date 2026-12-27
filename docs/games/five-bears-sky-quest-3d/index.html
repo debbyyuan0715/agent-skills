@@ -33,6 +33,7 @@
     position: absolute; top: max(12px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left));
     display: flex; align-items: center; gap: 10px;
   }
+  .hud-row { display: flex; align-items: center; gap: 10px; }
   .hud-pill {
     display: flex; align-items: center; gap: 8px;
     background: var(--glass); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
@@ -48,8 +49,16 @@
   #hud-hearts { display: flex; gap: 4px; align-items: center; }
   .heart-ico { width: 22px; height: 22px; transition: transform 0.2s, opacity 0.2s; }
   .heart-ico.empty { opacity: 0.26; transform: scale(0.84); filter: grayscale(1); }
-  .star-pill { color: #fff; font-weight: 800; font-size: 18px; letter-spacing: 0.5px; }
-  .star-pill svg { width: 24px; height: 24px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.35)); }
+  .loot-pill, .time-pill { color: #fff; font-weight: 800; font-size: 17px; font-variant-numeric: tabular-nums; }
+  .loot-pill { gap: 12px; }
+  .loot { display: flex; align-items: center; gap: 5px; }
+  .loot-pill svg, .time-pill svg { width: 23px; height: 23px; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.35)); }
+  .hud-pill { min-height: 38px; }
+  #hud-root.low::before {
+    content: ''; position: fixed; inset: 0; box-shadow: inset 0 0 90px 12px rgba(255,40,70,0.5);
+    animation: lowpulse 1.1s ease-in-out infinite alternate;
+  }
+  @keyframes lowpulse { from { opacity: 0.35; } to { opacity: 0.95; } }
 
   .hud-top-right {
     position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right));
@@ -74,7 +83,12 @@
     background: var(--glass); border: 2px solid rgba(255,190,80,0.65);
     border-radius: 999px; padding: 6px 14px; box-shadow: var(--shadow);
   }
-  .boss-track { width: 170px; height: 12px; background: rgba(0,0,0,0.45); border-radius: 999px; overflow: hidden; }
+  .boss-track { width: 170px; height: 12px; background: rgba(0,0,0,0.45); border-radius: 999px; overflow: hidden; position: relative; }
+  .boss-track i { position: absolute; top: 0; bottom: 0; width: 3px; background: rgba(255,255,255,0.85); left: 33.3%; }
+  .boss-track i:last-child { left: 66.6%; }
+  #hud-boss-bar[data-phase="2"] { border-color: #ff9a3c; }
+  #hud-boss-bar[data-phase="3"] { border-color: #ff4030; animation: bossrage 0.5s ease-in-out infinite alternate; }
+  @keyframes bossrage { to { box-shadow: 0 0 22px rgba(255,70,40,0.9); } }
   #hud-boss-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #ff4f6a, #ffae36); transition: width 0.2s; }
 
   /* 5 Tappable Bear Switcher Bar (bottom-center) */
@@ -158,39 +172,41 @@
   }
   #screen-clear .modal-card { padding: 18px 28px; gap: 12px; }
   #screen-clear .modal-emblem svg { width: 52px; height: 52px; }
-  .title-crest {
-    display: flex; flex-direction: column; align-items: center; gap: 8px;
-    background: rgba(255, 250, 242, 0.86); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-    border: 3px solid rgba(255, 255, 255, 0.92); border-radius: 32px;
-    padding: 12px 26px; box-shadow: 0 14px 36px rgba(24, 34, 62, 0.28);
-    pointer-events: auto;
-  }
-  .crest-icons { display: flex; align-items: center; gap: 10px; }
+  /* Title wordmark sits straight on the sky: big, rounded, cream on cocoa outline */
+  .title-crest { display: flex; flex-direction: column; align-items: center; }
+  .crest-faces { display: flex; margin-bottom: -10px; }
+  .crest-faces canvas { width: 62px; height: 62px; margin: 0 -3px; filter: drop-shadow(0 3px 5px rgba(60,30,20,0.35)); }
+  .crest-faces canvas:nth-child(odd) { transform: translateY(5px); }
   .crest-title {
-    font-size: clamp(20px, 3.2vw, 30px); font-weight: 900; letter-spacing: 0.4px;
-    background: linear-gradient(180deg, #e07a22, #b84222);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-    line-height: 1.1;
+    margin: 0; text-align: center; white-space: nowrap; line-height: 0.98; letter-spacing: -0.5px;
+    font: 900 clamp(34px, 5.4vw, 62px)/0.98 ui-rounded, "Arial Rounded MT Bold", "Hiragino Maru Gothic ProN", Nunito, system-ui, sans-serif;
+    color: #fff6dc; -webkit-text-stroke: 10px #6b3216; paint-order: stroke fill;
+    filter: drop-shadow(0 5px 0 rgba(74,32,12,0.9)) drop-shadow(0 12px 18px rgba(30,20,50,0.35));
   }
+  .crest-title span { display: block; font-size: 0.72em; color: #ffc93a; }
+  .title-tools { display: flex; gap: 12px; pointer-events: auto; margin-top: 14px; }
+  #screen-title { justify-content: flex-start; }
+  #screen-title .stage-row { margin-top: auto; }
+  #btn-hard.on { background: linear-gradient(180deg, #ff6a3d, #c0201c); border-color: #ffd9a0; box-shadow: 0 0 22px rgba(255,80,40,0.85); }
   .stage-row {
     display: flex; flex-wrap: wrap; justify-content: center; gap: 14px;
     pointer-events: auto;
   }
   .stage-card {
-    width: 88px; height: 96px; border-radius: 24px;
+    position: relative; width: 108px; height: 122px; border-radius: 26px; padding: 0;
     border: 3px solid rgba(255,255,255,0.88);
     background: rgba(255, 252, 246, 0.90);
     backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
     box-shadow: 0 12px 28px rgba(18, 28, 52, 0.34);
     cursor: pointer; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; gap: 6px;
+    align-items: center; justify-content: center; gap: 5px;
     transition: transform 0.16s, box-shadow 0.16s;
   }
   .stage-card:hover { transform: translateY(-5px) scale(1.05); box-shadow: 0 16px 32px rgba(18, 28, 52, 0.42); }
   .stage-card:active { transform: scale(0.95); }
-  .stage-card svg { width: 46px; height: 46px; }
+  .stage-card svg { width: 60px; height: 60px; }
   .stage-num {
-    width: 24px; height: 24px; border-radius: 50%;
+    position: absolute; z-index: 1; top: -9px; left: -9px; width: 30px; height: 30px; border-radius: 50%; border: 3px solid #fff;
     font-weight: 900; font-size: 13px; color: #fff;
     display: flex; align-items: center; justify-content: center;
   }
@@ -198,6 +214,18 @@
   .s2 .stage-num { background: #3b82c4; }
   .s3 .stage-num { background: #e05622; }
   .s4 .stage-num { background: #7b3fc4; }
+  .s5 .stage-num { background: #12908f; }
+  .stage-card .stage-num svg { width: 17px; height: 17px; }
+  .s5:not(.locked) { background: linear-gradient(180deg, #e9e4ff, #fff6e2); }
+  .card-mut { position: absolute; top: 34%; right: -14px; z-index: 1; width: 32px; height: 32px; border-radius: 50%; background: #3a2a78; border: 3px solid #fff; display: none; align-items: center; justify-content: center; box-shadow: 0 3px 8px rgba(20,10,50,0.4); }
+  .stage-card .card-mut svg { width: 20px; height: 20px; }
+  .encore-mode .stage-card:not(.locked) .card-mut { display: flex; }
+  .card-mut.done { border-color: var(--gold); box-shadow: 0 0 12px rgba(255,200,60,0.95); }
+  .encore-mode .stage-card:not(.locked) { border-color: #ffd98a; }
+  #btn-encore { position: relative; }
+  #btn-encore.locked { opacity: 0.45; }
+  #btn-encore.shake { animation: shake 0.32s; }
+  #btn-encore.on { background: linear-gradient(180deg, #9a6bff, #5a2cc8); border-color: #ffe08a; box-shadow: 0 0 22px rgba(160,110,255,0.95); }
 
   .modal-card {
     background: rgba(255, 252, 245, 0.94); border: 3px solid #fff;
@@ -219,17 +247,202 @@
   .big-ico-btn:active { transform: scale(0.92); }
   .big-ico-btn svg { width: 32px; height: 32px; }
 
+  .card-loot { display: flex; gap: 3px; }
+  .card-loot i { display: block; line-height: 0; opacity: 0.24; filter: grayscale(1); }
+  .card-loot i.on { opacity: 1; filter: none; }
+  .stage-card .card-loot svg { width: 18px; height: 18px; }
+  .card-medal { position: absolute; top: -12px; right: -10px; line-height: 0; }
+  .stage-card .card-medal svg { width: 36px; height: 36px; filter: drop-shadow(0 3px 4px rgba(0,0,0,0.3)); }
+  .card-medal.none { display: none; }
+  .gold { color: #ffc21f; } .silver { color: #c3cedd; } .bronze { color: #d08848; }
+  .card-lock { display: none; position: absolute; inset: 0; border-radius: 22px; background: rgba(38,44,74,0.62); color: #fff; align-items: center; justify-content: center; }
+  .stage-card .card-lock svg { width: 38px; height: 38px; }
+  .stage-card.locked .card-lock { display: flex; }
+  .stage-card.shake { animation: shake 0.32s; }
+  @keyframes shake { 25% { transform: translateX(-7px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-4px); } }
+
+  .icon-btn.dark { background: #46527a; border-color: #fff; }
+  .overlay.modal-layer { z-index: 40; background: rgba(12,18,32,0.58); }
+  .panel { width: min(440px, 94vw); max-height: 94vh; overflow-y: auto; padding: 18px 22px 22px; gap: 16px; align-items: stretch; touch-action: pan-y; }
+  .panel-head { display: flex; align-items: center; gap: 16px; color: #46527a; font-size: 19px; }
+  .panel-head span { display: flex; align-items: center; gap: 6px; }
+  .panel-head span svg { width: 30px; height: 30px; }
+  .panel-head .close-modal { margin-left: auto; }
+  .set-row { display: flex; align-items: center; gap: 14px; color: #46527a; }
+  #settings-rows { display: flex; flex-direction: column; gap: 14px; }
+  .set-ico { width: 30px; height: 30px; flex: none; }
+  .set-row output { width: 36px; text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+  input[type=range] {
+    -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: 32px; margin: 0; background: none; cursor: pointer; border-radius: 12px; touch-action: none;
+  }
+  input[type=range]::-webkit-slider-runnable-track { height: 14px; border-radius: 99px; background: linear-gradient(90deg, #ffb52e var(--fill, 50%), #d5dcea var(--fill, 50%)); }
+  input[type=range]::-moz-range-track { height: 14px; border-radius: 99px; background: linear-gradient(90deg, #ffb52e var(--fill, 50%), #d5dcea var(--fill, 50%)); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -7px; border-radius: 50%; background: #fff; border: 4px solid #e8891a; box-shadow: 0 3px 7px rgba(0,0,0,0.25); }
+  input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 4px solid #e8891a; }
+  .quality-btn {
+    flex: 1; height: 48px; border-radius: 16px; border: 3px solid #d5dcea; background: #fff; color: #7581a5;
+    font: 800 15px system-ui, sans-serif; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 7px;
+  }
+  .quality-btn svg { width: 22px; height: 22px; }
+  .quality-btn.on { border-color: #e8891a; background: #ffefcf; color: #a0560a; }
+
+  #trophy-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px 6px; }
+  .trophy { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; color: #67739a; font-size: 12px; }
+  .trophy-ico { width: 62px; height: 62px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #dde3ef; color: #97a3c0; }
+  .trophy-ico svg { width: 34px; height: 34px; }
+  .trophy:not(.got) .trophy-ico svg { filter: grayscale(1); opacity: 0.6; }
+  .trophy.got { color: #7a3f0c; }
+  .trophy.got .trophy-ico { background: linear-gradient(160deg, #ffe27a, #f29a1c); color: #7a3208; box-shadow: 0 4px 0 #b9660c, 0 8px 14px rgba(120,60,0,0.25); }
+
+  #toast {
+    position: fixed; z-index: 60; left: 50%; top: max(72px, calc(env(safe-area-inset-top) + 64px));
+    transform: translate(-50%, -160px); transition: transform 0.35s cubic-bezier(.2,1.5,.4,1);
+    display: flex; align-items: center; gap: 12px; padding: 8px 24px 8px 9px; border-radius: 99px; white-space: nowrap;
+    background: #fff8e6; border: 3px solid #ffbe35; color: #7a3f0c; font-size: 18px; box-shadow: 0 12px 30px rgba(20,16,40,0.4); pointer-events: none;
+  }
+  #toast.show { transform: translate(-50%, 0); }
+  /* Clear screen: toasts step aside so they never cover the celebrating bears */
+  .clearing #toast { top: max(12px, env(safe-area-inset-top)); }
+  @media (min-aspect-ratio: 1/1) {
+    .clearing #toast { left: max(16px, env(safe-area-inset-left)); top: auto; bottom: max(16px, env(safe-area-inset-bottom)); transform: translate(0, 160px); }
+    .clearing #toast.show { transform: translate(0, 0); }
+  }
+  #toast-ico { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: linear-gradient(160deg, #ffe27a, #f29a1c); color: #7a3208; }
+  #toast-ico svg { width: 28px; height: 28px; }
+
+  #phase-banner {
+    position: fixed; z-index: 30; left: 0; right: 0; top: 30%; height: 108px; pointer-events: none;
+    display: flex; align-items: center; justify-content: center; gap: 22px; color: #ffd98a;
+    background: linear-gradient(90deg, transparent, rgba(150,18,14,0.88) 28%, rgba(150,18,14,0.88) 72%, transparent);
+    border-block: 3px solid; border-image: linear-gradient(90deg, transparent, #ffb347, transparent) 1;
+  }
+  #phase-banner.show { animation: banner 1.9s ease both; }
+  @keyframes banner { 0% { transform: scaleY(0); opacity: 0; } 12% { transform: scaleY(1.12); opacity: 1; } 18%, 82% { transform: none; opacity: 1; } 100% { transform: scaleY(0); opacity: 0; } }
+  #phase-banner svg { width: 78px; height: 78px; display: block; }
+  #phase-banner div { display: flex; gap: 10px; }
+  #phase-banner i { width: 24px; height: 24px; transform: rotate(45deg); border-radius: 5px; background: rgba(0,0,0,0.4); border: 3px solid #ffb347; }
+  #phase-banner i.on { background: #ffd34a; box-shadow: 0 0 16px #ff8a2a; }
+
+  #encore-banner {
+    position: fixed; z-index: 30; left: 50%; top: 21%; pointer-events: none; white-space: nowrap;
+    display: flex; align-items: center; gap: 14px; padding: 8px 18px 8px 10px; border-radius: 99px;
+    background: linear-gradient(90deg, #4a2ba8, #7b46d8); border: 3px solid #ffe08a; color: #fff6dc; font-size: 22px; box-shadow: 0 12px 30px rgba(30,10,70,0.45);
+  }
+  #encore-banner span { display: flex; }
+  #encore-banner span svg { width: 26px; height: 26px; }
+  #encore-banner span:first-child { width: 52px; height: 52px; border-radius: 50%; background: rgba(255,255,255,0.92); align-items: center; justify-content: center; }
+  #encore-banner span:first-child svg { width: 36px; height: 36px; }
+  #encore-banner.show { animation: encpop 3s ease both; }
+  @keyframes encpop { 0% { transform: translate(-50%,-30px) scale(0.4); opacity: 0; } 9% { transform: translate(-50%,0) scale(1.08); opacity: 1; } 14%, 86% { transform: translate(-50%,0); opacity: 1; } 100% { transform: translate(-50%,-24px) scale(0.9); opacity: 0; } }
+  #hud-mut { background: #5a2cc8; border-color: #ffe08a; padding: 5px 9px; }
+  #hud-mut svg { width: 23px; height: 23px; }
+  .bear-btn.sealed::after, .bear-btn.unsealed::after {
+    content: ''; position: absolute; left: -5px; bottom: -5px; width: 17px; height: 17px; border-radius: 50%; border: 2.5px solid #fff; background: #6f7690;
+  }
+  .bear-btn.sealed::after { background: #ffc21f; box-shadow: 0 0 10px #ffc21f; }
+  #bear-dock.nudge .unsealed { animation: shake 0.4s 2; }
+
+  #fx-flash { position: fixed; inset: 0; z-index: 5; pointer-events: none; opacity: 0; }
+  #fx-flash.go { animation: flash 0.42s ease-out; }
+  @keyframes flash { from { opacity: 1; } to { opacity: 0; } }
+
+  .clear-medal { line-height: 0; margin: -46px 0 -2px; animation: medalpop 0.6s 0.7s cubic-bezier(.2,1.7,.4,1) both; }
+  .clear-medal svg { width: 84px; height: 84px; filter: drop-shadow(0 5px 6px rgba(80,40,0,0.35)); }
+  .clear-medal.none { display: none; }
+  @keyframes medalpop { from { transform: scale(0) rotate(-60deg); } }
+  .clear-stats { display: flex; gap: 16px; color: #46527a; font-size: 18px; font-variant-numeric: tabular-nums; }
+  .clear-stats > span { display: flex; align-items: center; gap: 5px; }
+  .clear-stats svg { width: 25px; height: 25px; }
+  .clear-stats em { font: 800 12px system-ui, sans-serif; background: #ff7ba9; color: #fff; border-radius: 99px; padding: 3px 8px; }
+  .clear-next { padding-left: 14px; border-left: 2px solid #d5dcea; }
+  .clear-next b { color: #46527a; }
+
+  .legend { display: grid; grid-template-columns: repeat(3, auto); gap: 9px 18px; color: #67739a; font: 700 13px system-ui, sans-serif; }
+  .legend span { display: flex; align-items: center; gap: 7px; }
+  .legend kbd { font: 800 12px system-ui, sans-serif; color: #46527a; background: #fff; border: 2px solid #cdd6e8; border-bottom-width: 4px; border-radius: 8px; padding: 2px 7px; white-space: nowrap; }
+  .legend-pad, .pad-mode .legend-kb, .touch-mode:not(.pad-mode) .legend { display: none; }
+  .pad-mode .legend-pad { display: grid; }
+  .pad-mode .bear-key { display: none; }
+  .pad-mode #joy-base, .pad-mode .action-pad { display: none; }
+
+  button { -webkit-appearance: none; appearance: none; font-family: inherit; }
+  :focus { outline: none; }
+  .key-nav :focus, .pad-mode :focus { outline: 5px solid #ff5f9b; outline-offset: 3px; }
+  .key-nav .stage-card:focus, .pad-mode .stage-card:focus { transform: translateY(-5px) scale(1.05); }
+  .act-btn.cooling { opacity: 0.55; }
+  .is-fullscreen .btn-fullscreen { background: #e8891a; }
+
+  /* Two clean HUD rows (face + hearts / loot + clock) wherever one long row would crowd the boss bar */
+  @media (max-width: 1240px), (max-height: 480px) {
+    .hud-top-left { flex-direction: column; align-items: flex-start; gap: 7px; }
+    .hud-row { gap: 7px; }
+    .loot-pill, .time-pill { font-size: 14px; }
+    .hud-row + .hud-row .hud-pill { padding: 2px 10px; min-height: 32px; gap: 9px; }
+    .loot { gap: 4px; }
+    .loot-pill svg, .time-pill svg, #hud-mut svg { width: 19px; height: 19px; }
+    .hud-row + .hud-row .time-pill { gap: 5px; }
+    .hud-row + .hud-row #hud-mut { padding: 2px 7px; }
+  }
   @media (max-width: 680px) {
-    #hud-boss-bar { top: max(66px, calc(env(safe-area-inset-top) + 56px)); }
+    #hud-boss-bar { top: max(112px, calc(env(safe-area-inset-top) + 102px)); }
+    #encore-banner { font-size: 18px; gap: 10px; }
     .boss-track { width: 150px; }
-    .bear-btn { width: 44px; height: 44px; border-radius: 14px; }
-    .bear-btn canvas { width: 36px; height: 36px; }
+    .bear-btn { width: 46px; height: 46px; border-radius: 15px; }
+    .bear-btn canvas { width: 38px; height: 38px; }
     .bear-key { display: none; }
-    #bear-dock { bottom: max(124px, calc(env(safe-area-inset-bottom) + 112px)); gap: 5px; padding: 5px 8px; }
-    #joy-base { width: 96px; height: 96px; }
-    #btn-jump { width: 68px; height: 68px; }
-    #btn-skill { width: 58px; height: 58px; }
-    .stage-card { width: 74px; height: 84px; }
+    .touch-mode:not(.pad-mode) #bear-dock { bottom: max(132px, calc(env(safe-area-inset-bottom) + 120px)); }
+    #bear-dock { gap: 5px; padding: 5px 8px; }
+    #joy-base { width: 100px; height: 100px; }
+    #btn-jump { width: 72px; height: 72px; }
+    #btn-skill { width: 62px; height: 62px; }
+    .stage-row { gap: 9px; flex-wrap: nowrap; }
+    .stage-card { width: min(66px, calc((100vw - 68px) / 5)); height: 96px; border-radius: 20px; }
+    .stage-num { width: 26px; height: 26px; top: -10px; left: -6px; }
+    .stage-card .stage-num svg { width: 14px; height: 14px; }
+    .title-tools { gap: 9px; }
+
+    .stage-card svg { width: 38px; height: 38px; }
+    .stage-card .card-loot svg { width: 13px; height: 13px; }
+    .card-loot { gap: 1px; }
+    .stage-card .card-medal svg { width: 30px; height: 30px; }
+    .crest-faces canvas { width: 54px; height: 54px; }
+    .crest-title { -webkit-text-stroke-width: 8px; }
+    #screen-clear .modal-card { padding: 16px 18px; }
+    .clear-stats { gap: 10px; font-size: 16px; }
+    .trophy { font-size: 11px; }
+    .trophy-ico { width: 50px; height: 50px; }
+  }
+  @media (max-width: 680px), (max-height: 480px) {
+    .card-mut { width: 25px; height: 25px; right: -9px; top: 24px; border-width: 2px; }
+    .stage-card .card-mut svg { width: 16px; height: 16px; }
+  }
+  /* Phones held sideways */
+  @media (max-height: 480px) {
+    .overlay { padding-top: 8px; padding-bottom: 10px; }
+    .title-tools { position: absolute; right: 12px; top: 10px; margin: 0; flex-direction: column; gap: 8px; }
+    .stage-num { width: 26px; height: 26px; }
+    .stage-card .stage-num svg { width: 14px; height: 14px; }
+    #encore-banner { top: 26%; }
+    .crest-faces canvas { width: 42px; height: 42px; }
+    .crest-title { font-size: 30px; -webkit-text-stroke-width: 7px; }
+    .stage-card { width: 92px; height: 92px; }
+    .stage-card svg { width: 34px; height: 34px; }
+    .bear-btn { width: 44px; height: 44px; }
+    .bear-btn canvas { width: 36px; height: 36px; }
+    #screen-pause .modal-card { padding: 14px 24px; gap: 12px; }
+    #screen-pause .modal-emblem, .legend { display: none; }
+    #screen-clear { align-items: flex-end; justify-content: center; padding-top: 44px; background: linear-gradient(90deg, rgba(12,18,32,0) 45%, rgba(12,18,32,0.5) 100%); }
+    #screen-clear .modal-card { padding: 10px 16px; gap: 6px; }
+    #screen-clear .clear-stats { display: grid; grid-template-columns: auto auto; gap: 4px 14px; font-size: 15px; }
+    #screen-clear .clear-next { border: 0; padding: 0; }
+    .clear-medal { margin-top: -40px; }
+    .clear-medal svg { width: 64px; height: 64px; }
+    .clear-star { width: 26px; height: 26px; }
+    #screen-clear .big-ico-btn { width: 48px; height: 48px; border-radius: 16px; }
+    .panel { padding: 10px 18px 14px; gap: 9px; }
+    #settings-rows { gap: 5px; }
+    #trophy-grid { gap: 8px; }
+    .trophy-ico { width: 48px; height: 48px; }
   }
 </style>
 </head>
@@ -239,21 +452,28 @@
 <!-- ==================== ICON-ONLY HUD ==================== -->
 <div id="hud-root" class="hidden">
   <div class="hud-top-left">
+   <div class="hud-row">
     <div class="hud-avatar"><canvas id="hud-bear-portrait" width="96" height="96"></canvas></div>
     <div class="hud-pill" id="hud-hearts">
       <svg class="heart-ico" viewBox="0 0 24 24"><path fill="#ff4d6d" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
       <svg class="heart-ico" viewBox="0 0 24 24"><path fill="#ff4d6d" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
       <svg class="heart-ico" viewBox="0 0 24 24"><path fill="#ff4d6d" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
     </div>
-    <div class="hud-pill star-pill">
-      <svg viewBox="0 0 24 24"><path fill="#ffd23f" stroke="#c27d0e" stroke-width="1.4" d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-      <span id="hud-star-num">0/5</span>
+   </div>
+   <div class="hud-row">
+    <div class="hud-pill loot-pill">
+      <span class="loot"><svg viewBox="0 0 24 24"><path fill="#ffd23f" stroke="#c27d0e" stroke-width="1.4" d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><b id="hud-star-num">0/5</b></span>
+      <span class="loot" data-ico="honey"><b id="hud-golden-num">0/3</b></span>
+      <span class="loot" data-ico="relic"><b id="hud-relic-num">0/1</b></span>
     </div>
+    <div class="hud-pill time-pill" data-ico="clock"><b id="hud-time">0:00</b></div>
+    <div id="hud-mut" class="hud-pill hidden"></div>
+   </div>
   </div>
 
   <div id="hud-boss-bar">
     <svg width="22" height="22" viewBox="0 0 24 24"><path fill="#ffcf40" d="M3 18h18v2H3v-2zm0-2l2-9 4.5 4L12 5l2.5 6L19 7l2 9H3z"/></svg>
-    <div class="boss-track"><div id="hud-boss-fill"></div></div>
+    <div class="boss-track"><div id="hud-boss-fill"></div><i></i><i></i></div>
   </div>
 
   <div class="hud-top-right">
@@ -296,20 +516,17 @@
   </div>
 </div>
 
-<!-- ==================== TITLE SCREEN (4 STAGE ICONS) ==================== -->
+<!-- ==================== TITLE SCREEN (5 STAGE ICONS) ==================== -->
 <div id="screen-title" class="overlay">
   <div class="title-crest">
-    <div class="crest-icons">
-      <svg width="26" height="26" viewBox="0 0 24 24"><path fill="#ffd23f" stroke="#c88212" stroke-width="1.3" d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-      <div class="crest-title">FIVE BEARS SKY QUEST 3D</div>
-      <svg width="26" height="26" viewBox="0 0 24 24"><path fill="#ffd23f" stroke="#c88212" stroke-width="1.3" d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-    </div>
+<div class="crest-faces"><canvas data-portrait="ink" data-expr="open" width="120" height="120"></canvas><canvas data-portrait="mochi" data-expr="happy" width="120" height="120"></canvas><canvas data-portrait="pop" data-expr="open" width="120" height="120"></canvas><canvas data-portrait="dot" data-expr="happy" width="120" height="120"></canvas><canvas data-portrait="bao" data-expr="open" width="120" height="120"></canvas></div>
+    <h1 class="crest-title">Five Bears <span>Sky Quest 3D</span></h1>
   </div>
 
   <div class="stage-row">
     <!-- World 1: Cloud-Top Blossom Terrace -->
     <button class="stage-card s1" data-world="1" aria-label="World 1">
-      <svg viewBox="0 0 48 48">
+      <svg viewBox="6 5 36 36">
         <circle cx="24" cy="14" r="6" fill="#ff8fb6"/>
         <circle cx="15" cy="21" r="6" fill="#ffa3c4"/>
         <circle cx="33" cy="21" r="6" fill="#ffa3c4"/>
@@ -318,6 +535,10 @@
         <circle cx="24" cy="23" r="5" fill="#ffd24c"/>
       </svg>
       <span class="stage-num">1</span>
+      <span class="card-medal none" data-ico="medal"></span>
+      <span class="card-loot"></span>
+      <span class="card-mut"></span>
+      <span class="card-lock" data-ico="lock"></span>
     </button>
     <!-- World 2: Monsoon Lantern Harbor -->
     <button class="stage-card s2" data-world="2" aria-label="World 2">
@@ -326,24 +547,56 @@
         <path d="M17 33l-2 7M25 33l-2 7M33 33l-2 7" stroke="#3b82c4" stroke-width="3.2" stroke-linecap="round"/>
       </svg>
       <span class="stage-num">2</span>
+      <span class="card-medal none" data-ico="medal"></span>
+      <span class="card-loot"></span>
+      <span class="card-mut"></span>
+      <span class="card-lock" data-ico="lock"></span>
     </button>
     <!-- World 3: Ember Peak Foundry -->
     <button class="stage-card s3" data-world="3" aria-label="World 3">
-      <svg viewBox="0 0 48 48">
+      <svg viewBox="7 6 34 38">
         <path d="M24 7c5 7 12 12 12 21a12 12 0 1 1-24 0c0-6 4-10 7-14 0 3 2 5 4 5-1-4 0-8 1-12z" fill="#f05a28"/>
         <path d="M24 21c3 4 5 7 5 11a5 5 0 1 1-10 0c0-4 2-7 5-11z" fill="#ffd447"/>
       </svg>
       <span class="stage-num">3</span>
+      <span class="card-medal none" data-ico="medal"></span>
+      <span class="card-loot"></span>
+      <span class="card-mut"></span>
+      <span class="card-lock" data-ico="lock"></span>
     </button>
     <!-- Stage 4: Sky Citadel Boss Arena -->
     <button class="stage-card s4" data-world="4" aria-label="Boss">
-      <svg viewBox="0 0 48 48">
+      <svg viewBox="6 6 36 38">
         <path d="M8 34l4-18 8 8 4-12 4 12 8-8 4 18H8z" fill="#8b4be0" stroke="#5b24a8" stroke-width="2" stroke-linejoin="round"/>
         <rect x="8" y="36" width="32" height="5" rx="2.5" fill="#ffcf40"/>
         <circle cx="24" cy="11" r="3" fill="#ffcf40"/>
       </svg>
       <span class="stage-num">4</span>
+      <span class="card-medal none" data-ico="medal"></span>
+      <span class="card-loot"></span>
+      <span class="card-mut"></span>
+      <span class="card-lock" data-ico="lock"></span>
     </button>
+    <!-- Stage 5: Bonus Sky Shrine Challenge -->
+    <button class="stage-card s5" data-world="5" aria-label="Bonus Shrine">
+      <svg viewBox="4 3 40 42">
+        <path d="M5 11c12 3.500 26 3.500 38 0l-1 6c-11 2.600-25 2.600-36 0z" fill="#2c3f63"/>
+        <path d="M9 21h30v4H9z" fill="#e2432f"/><path d="M12 16h5v28h-5.500zM31 16h5l.5 28H31z" fill="#e2432f"/>
+        <path d="M24 25l2.400 4.900 5.400.8-3.900 3.800.9 5.400-4.800-2.500-4.800 2.500.9-5.400-3.900-3.800 5.400-.8z" fill="#ffd23f" stroke="#c27d0e"/>
+      </svg>
+      <span class="stage-num"><svg viewBox="0 0 24 24"><path fill="#fff" d="M12 2l3.090 6.260L22 9.270l-5 4.870 1.180 6.880L12 17.770l-6.180 3.250L7 14.140 2 9.270l6.910-1.010z"/></svg></span>
+      <span class="card-medal none" data-ico="medal"></span>
+      <span class="card-loot"></span>
+      <span class="card-mut"></span>
+      <span class="card-lock" data-ico="lock"></span>
+    </button>
+  </div>
+  <div class="title-tools">
+    <button class="icon-btn open-trophies" data-ico="trophy" aria-label="Trophies"></button>
+    <button id="btn-encore" class="icon-btn" data-ico="encore" aria-label="Encore, New Game Plus" aria-pressed="false"></button>
+    <button id="btn-hard" class="icon-btn" data-ico="horns" aria-label="Hard Mode" aria-pressed="false"></button>
+    <button class="icon-btn open-settings" data-ico="gear" aria-label="Settings"></button>
+    <button class="icon-btn btn-fullscreen" data-ico="expand" aria-label="Fullscreen"></button>
   </div>
 </div>
 
@@ -354,9 +607,22 @@
       <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="#edf2fb"/><rect x="16" y="14" width="6" height="20" rx="2" fill="#3a4c70"/><rect x="26" y="14" width="6" height="20" rx="2" fill="#3a4c70"/></svg>
     </div>
     <div class="modal-actions">
-      <button id="btn-resume" class="big-ico-btn" aria-label="Resume"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
+      <button id="btn-resume" data-default class="big-ico-btn" aria-label="Resume"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
       <button id="btn-restart-pause" class="big-ico-btn sec" aria-label="Replay"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg></button>
       <button id="btn-home-pause" class="big-ico-btn sec" aria-label="Home"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg></button>
+    </div>
+    <div class="modal-actions">
+      <button class="icon-btn dark open-trophies" data-ico="trophy" aria-label="Trophies"></button>
+      <button class="icon-btn dark open-settings" data-ico="gear" aria-label="Settings"></button>
+      <button class="icon-btn dark btn-fullscreen" data-ico="expand" aria-label="Fullscreen"></button>
+    </div>
+    <div class="legend legend-kb">
+      <span><kbd>WASD</kbd>Move</span><span><kbd>Space</kbd>Jump</span><span><kbd>E</kbd>Skill</span>
+      <span><kbd>1-5</kbd>Bear</span><span><kbd>Q R</kbd>Camera</span><span><kbd>C</kbd>Centre</span>
+    </div>
+    <div class="legend legend-pad">
+      <span><kbd>LS</kbd>Move</span><span><kbd>A</kbd>Jump</span><span><kbd>X</kbd>Skill</span>
+      <span><kbd>LB RB</kbd>Bear</span><span><kbd>RS</kbd>Camera</span><span><kbd>Y</kbd>Centre</span>
     </div>
   </div>
 </div>
@@ -364,9 +630,7 @@
 <!-- ==================== WORLD CLEAR OVERLAY ==================== -->
 <div id="screen-clear" class="overlay overlay-modal hidden">
   <div class="modal-card">
-    <div class="modal-emblem">
-      <svg viewBox="0 0 48 48"><path fill="#ffd23f" stroke="#cc8310" stroke-width="2" d="M12 8h24v8c0 6.6-5.4 12-12 12S12 22.6 12 16V8zm-6 2h6v7c-3.5 0-6-2.5-6-6v-1zm36 0h-6v7c3.5 0 6-2.5 6-6v-1zM21 28h6v7h-6v-7zm-6 7h18v5H15v-5z"/></svg>
-    </div>
+    <div id="clear-medal" class="clear-medal none" data-ico="medal"></div>
     <div id="clear-stars" class="clear-stars">
       <svg class="clear-star" viewBox="0 0 24 24"><path fill="#ffd23f" stroke="#c27d0e" stroke-width="1.3" d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
       <svg class="clear-star" viewBox="0 0 24 24"><path fill="#ffd23f" stroke="#c27d0e" stroke-width="1.3" d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
@@ -374,8 +638,14 @@
       <svg class="clear-star" viewBox="0 0 24 24"><path fill="#ffd23f" stroke="#c27d0e" stroke-width="1.3" d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
       <svg class="clear-star" viewBox="0 0 24 24"><path fill="#ffd23f" stroke="#c27d0e" stroke-width="1.3" d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
     </div>
+    <div class="clear-stats">
+      <span data-ico="clock"><b id="clear-time">0:00</b><em id="clear-best" class="hidden">Best</em></span>
+      <span data-ico="honey"><b id="clear-golden">0/3</b></span>
+      <span data-ico="relic"><b id="clear-relic">0/1</b></span>
+      <span id="clear-next" class="clear-next" data-ico="medal"><b id="clear-next-time"></b></span>
+    </div>
     <div class="modal-actions">
-      <button id="btn-next-world" class="big-ico-btn" aria-label="Next"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 12h11l-4-4 1.4-1.4L20 13l-6.6 6.4L12 18l4-4H5v-2z"/></svg></button>
+      <button id="btn-next-world" data-default class="big-ico-btn" aria-label="Next"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 12h11l-4-4 1.4-1.4L20 13l-6.6 6.4L12 18l4-4H5v-2z"/></svg></button>
       <button id="btn-replay-clear" class="big-ico-btn sec" aria-label="Replay"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg></button>
       <button id="btn-home-clear" class="big-ico-btn sec" aria-label="Home"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg></button>
     </div>
@@ -389,18 +659,57 @@
       <svg viewBox="0 0 48 48"><path fill="#ff6b82" d="M24 41l-2.6-2.4C12 30.2 6 24.7 6 17.8 6 12.2 10.4 8 16 8c3.1 0 6.1 1.5 8 3.8C25.9 9.5 28.9 8 32 8c5.6 0 10 4.2 10 9.8 0 6.9-6 12.4-15.4 20.8L24 41z"/><path stroke="#fff" stroke-width="3" stroke-linecap="round" d="M25 14l-4 8 5 4-3 8"/></svg>
     </div>
     <div class="modal-actions">
-      <button id="btn-replay-over" class="big-ico-btn" aria-label="Retry"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg></button>
+      <button id="btn-replay-over" data-default class="big-ico-btn" aria-label="Retry"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg></button>
       <button id="btn-home-over" class="big-ico-btn sec" aria-label="Home"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg></button>
     </div>
   </div>
 </div>
 
+<!-- ==================== SETTINGS ==================== -->
+<div id="modal-settings" class="overlay overlay-modal modal-layer hidden">
+  <div class="modal-card panel" role="dialog" aria-label="Settings">
+    <div class="panel-head"><span data-ico="gear"></span><button class="icon-btn dark close-modal" data-ico="close" aria-label="Close"></button></div>
+    <div id="settings-rows"></div>
+    <div class="set-row quality-row">
+      <button class="quality-btn" data-q="high" data-ico="sparkle">High</button>
+      <button class="quality-btn" data-q="performance" data-ico="bolt">Fast</button>
+      <button class="icon-btn dark btn-fullscreen" data-ico="expand" aria-label="Fullscreen"></button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== TROPHIES ==================== -->
+<div id="modal-trophies" class="overlay overlay-modal modal-layer hidden">
+  <div class="modal-card panel" role="dialog" aria-label="Trophies">
+    <div class="panel-head">
+      <span data-ico="trophy"><b id="trophy-count">0/10</b></span>
+      <span data-ico="honey"><b id="trophy-golden">0/15</b></span>
+      <span data-ico="relic"><b id="trophy-relics">0/5</b></span>
+      <button class="icon-btn dark close-modal" data-ico="close" aria-label="Close"></button>
+    </div>
+    <div id="trophy-grid"></div>
+  </div>
+</div>
+
+<!-- ==================== FEEDBACK LAYER ==================== -->
+<div id="fx-flash"></div>
+<div id="phase-banner" class="hidden"><span data-ico="horns"></span><div><i></i><i></i><i></i></div></div>
+<div id="encore-banner" class="hidden" role="status"></div>
+<div id="toast" class="hidden" role="status"><span id="toast-ico"></span><b id="toast-name"></b></div>
+
 <script src="js/engine.js"></script>
 <script src="js/bears.js"></script>
 <script src="js/worlds.js"></script>
 <script src="js/worlds23.js"></script>
+<script src="js/world5.js"></script>
+<script src="js/extras.js"></script>
+<script src="js/encore.js"></script>
 <script src="js/boss.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/meta.js"></script>
+<script src="js/input.js"></script>
+<script src="js/ui.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>
