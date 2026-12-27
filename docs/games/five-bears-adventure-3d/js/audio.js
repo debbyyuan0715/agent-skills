@@ -5,7 +5,7 @@
 (function () {
 'use strict';
 const FB = window.FB;
-let ctx = null, master = null, fxBus = null, musBus = null, noiseBuf = null, on = true, hostOn = true, paused = false, amb = null, musicStop = null, wanted = null, last = {}, birdT = 3, place = 'courtyard';
+let ctx = null, master = null, fxBus = null, musBus = null, noiseBuf = null, on = true, hostOn = true, paused = false, amb = null, musicStop = null, wanted = null, last = {}, vol = [1, 1, 1], birdT = 3, place = 'courtyard';
 const music = {};
 function ensure() {
   if (ctx) return true; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
@@ -16,7 +16,7 @@ function ensure() {
   } catch (e) { ctx = null; return false; }
   return true;
 }
-function apply() { if (master) master.gain.setTargetAtTime(on && hostOn && !paused ? .9 : 0, ctx.currentTime, .02); }
+function apply() { if (master) master.gain.setTargetAtTime(on && hostOn && !paused ? .9 * vol[0] * vol[0] : 0, ctx.currentTime, .02); if (musBus) musBus.gain.setTargetAtTime(.6 * vol[1] * vol[1], ctx.currentTime, .03); if (fxBus) fxBus.gain.setTargetAtTime(.55 * vol[2] * vol[2], ctx.currentTime, .03); }
 /* tone: f0 -> f1 over dur with a soft envelope */
 function tone(f0, f1, dur, vol, type, at, bus) { const t = ctx.currentTime + (at || 0), o = ctx.createOscillator(), g = ctx.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(g); g.connect(bus || fxBus); o.start(t); o.stop(t + dur + .02); }
 function noise(f0, f1, q, dur, vol, type, at) { const t = ctx.currentTime + (at || 0), s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noiseBuf; s.loop = true; f.type = type || 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dur); s.connect(f); f.connect(g); g.connect(fxBus); s.start(t, Math.random() * .5); s.stop(t + dur + .02); }
@@ -51,25 +51,31 @@ const SFX = {
   drum: () => { tone(170, 62, .5, .6); noise(500, 120, .8, .1, .24, 'lowpass'); }, deny: () => { tone(200, 150, .12, .16, 'triangle'); tone(170, 120, .14, .16, 'triangle', .1); },
   hurt: () => { tone(420, 180, .24, .2, 'triangle'); noise(700, 300, 1, .14, .14); }, splash: () => { noise(1400, 300, .6, .55, .4, 'lowpass'); for (let i = 0; i < 4; i++) tone(500 + i * 130, 900 + i * 90, .08, .07, 'sine', .12 + i * .07); },
   checkpoint: () => [0, 7, 12].forEach((n, i) => tone(392 * Math.pow(2, n / 12), 392 * Math.pow(2, n / 12), .5, .13, 'triangle', i * .1)), heart: () => [0, 5].forEach((n, i) => tone(587 * Math.pow(2, n / 12), 587 * Math.pow(2, n / 12), .3, .14, 'sine', i * .09)),
+  acorn: () => { [0, 4, 7, 11, 14, 19].forEach((n, i) => { const f = 523 * Math.pow(2, n / 12); tone(f, f, .5, .13, 'triangle', i * .07); tone(f * 2, f * 2.01, .35, .05, 'sine', i * .07 + .02); }); noise(5200, 8200, 1, .7, .035, 'highpass', .1); },
+  totem: k => { tone(392 * k, 392 * k, .5, .16, 'triangle'); tone(784 * k, 788 * k, .7, .07, 'sine', .03); }, medal: () => [0, 7, 12, 16, 19].forEach((n, i) => { const f = 440 * Math.pow(2, n / 12); tone(f, f, .45, .13, 'triangle', i * .08); tone(f / 2, f / 2, .5, .06, 'sine', i * .08); }),
+  achieve: () => { [0, 5, 9, 12].forEach((n, i) => { const f = 587 * Math.pow(2, n / 12); tone(f, f, .5 + i * .1, .12, 'triangle', i * .09); }); tone(2350, 2360, .8, .03, 'sine', .3); }, focus: () => tone(760, 860, .04, .06, 'triangle'), hardon: () => { noise(260, 1500, .9, .45, .24); tone(98, 196, .4, .2, 'sawtooth'); tone(294, 294, .5, .09, 'triangle', .16); },
   ui: () => tone(520, 700, .07, .12, 'triangle'), start: () => [0, 4, 7, 12, 16].forEach((n, i) => tone(330 * Math.pow(2, n / 12), 330 * Math.pow(2, n / 12), .4, .11, 'triangle', i * .07)),
   clear: () => { [0, 4, 7, 12, 7, 12, 16, 19].forEach((n, i) => { tone(392 * Math.pow(2, n / 12), 392 * Math.pow(2, n / 12), .5, .13, 'triangle', i * .13); tone(196 * Math.pow(2, n / 12), 196 * Math.pow(2, n / 12), .5, .07, 'sine', i * .13); }); }
 };
 FB.Audio = {
   unlock() { if (!ensure()) return; if (ctx.state === 'suspended' && !paused) ctx.resume().catch(() => {}); this.ambience(true); if (wanted && !musicStop) this.playMusic(wanted); },
   sfx(n, k) { if (!ctx || !on || !hostOn || paused || ctx.state !== 'running' || !SFX[n]) return; const t = ctx.currentTime; if (last[n] && t - last[n] < .045) return; last[n] = t; try { SFX[n](k || 1); } catch (e) { /* audio must never break play */ } },
+  /* master, music and effects sliders, each 0..1 */
+  setVolumes(m, b, s) { vol = [m, b, s]; if (ctx) apply(); }, get volumes() { return vol.slice(); },
   setEnabled(v) { on = !!v; if (ctx) apply(); }, setHostEnabled(v) { hostOn = !!v; if (ctx) apply(); }, get music() { return musicStop ? wanted : null; }, get enabled() { return on && hostOn; }, get userEnabled() { return on; },
   setPaused(v) { paused = !!v; if (ctx) { apply(); if (v) ctx.suspend().catch(() => {}); else ctx.resume().catch(() => {}); } },
   /* ambience bed per place: garden breeze + birds, canyon wind + falls, foundry hum + distant hammers, arena rumble */
   setPlace(id) { if (place === id) return; place = id; if (amb) { this.ambience(false); this.ambience(true); } },
   ambience(v) {
     if (!ctx) return; if (v && !amb) {
-      const c = { courtyard: [420, .02, .01, .13], canyon: [680, .05, .024, .09], foundry: [170, .06, .012, .31], boss: [130, .07, .02, .17] }[place] || [420, .02, .01, .13];
+      const c = { courtyard: [420, .02, .01, .13], canyon: [680, .05, .024, .09], foundry: [170, .06, .012, .31], boss: [130, .07, .02, .17], sky: [520, .034, .02, .08] }[place] || [420, .02, .01, .13];
       const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), l = ctx.createOscillator(), lg = ctx.createGain(); s.buffer = noiseBuf; s.loop = true; f.type = 'lowpass'; f.frequency.value = c[0]; g.gain.value = c[1]; l.frequency.value = c[3]; lg.gain.value = c[2]; l.connect(lg); lg.connect(g.gain); s.connect(f); f.connect(g); g.connect(fxBus); s.start(); l.start(); amb = { s, l, g };
     } else if (!v && amb) { amb.s.stop(); amb.l.stop(); amb.g.disconnect(); amb = null; }
   },
   update(dt) {
     if (!ctx || ctx.state !== 'running' || !amb || !on || !hostOn) return; birdT -= dt; if (birdT > 0) return;
     if (place === 'foundry' || place === 'boss') { birdT = 2.5 + Math.random() * 5; const f = 500 + Math.random() * 500; tone(f, f * .97, .5, .012, 'triangle', 0); noise(1800, 900, 2, .06, .015); return; }
+    if (place === 'sky') { birdT = 3 + Math.random() * 4; const f = [784, 880, 1047, 1175, 1319][(Math.random() * 5) | 0]; tone(f, f, 1.1, .016, 'sine'); tone(f * 1.5, f * 1.5, .9, .009, 'sine', .16); return; }
     birdT = 4 + Math.random() * 7; const b = (place === 'canyon' ? 1500 : 2100) + Math.random() * 900, n = 2 + (Math.random() * 3 | 0); for (let i = 0; i < n; i++) tone(b * (1 + (i & 1) * .14), b * 1.2, .09, .02, 'sine', i * .13);
   },
   registerMusic(id, fn) { music[id] = fn; }, playMusic(id) { if (id === wanted && musicStop) return; wanted = id; if (!ctx) return; this.stopMusic(true); if (music[id]) musicStop = music[id](ctx, musBus) || null; }, stopMusic(keep) { if (musicStop) { try { musicStop(); } catch (e) { /* already stopped */ } } musicStop = null; if (!keep) wanted = null; }

@@ -311,7 +311,7 @@ function buildAtlas() {
   cell(8, () => { c.fillStyle = '#fff'; c.beginPath(); c.moveTo(-44, -14); c.lineTo(40, -20); c.lineTo(48, 8); c.lineTo(-30, 18); c.fill(); });
   cell(9, () => { c.fillStyle = '#fff'; c.beginPath(); c.moveTo(0, -50); c.bezierCurveTo(10, -14, 30, 4, 30, 22); c.arc(0, 22, 30, 0, Math.PI); c.bezierCurveTo(-30, 4, -10, -14, 0, -50); c.fill(); });
   cell(10, () => { c.fillStyle = rad(56, [[0, 'rgba(255,255,255,.05)'], [.75, 'rgba(255,255,255,.15)'], [.93, 'rgba(255,255,255,.95)'], [1, 'rgba(255,255,255,0)']]); c.fillRect(-64, -64, 128, 128); c.fillStyle = '#fff'; c.beginPath(); c.ellipse(-20, -24, 11, 6, -.8, 0, 7); c.fill(); });
-  cell(11, () => { c.fillStyle = rad(62, [[0, 'rgba(255,255,255,1)'], [.45, 'rgba(255,255,255,.8)'], [1, 'rgba(255,255,255,0)']]); c.fillRect(-64, -64, 128, 128); });
+  cell(11, () => { c.fillStyle = rad(62, [[0, 'rgba(255,255,255,1)'], [.25, 'rgba(255,255,255,.88)'], [.5, 'rgba(255,255,255,.5)'], [.75, 'rgba(255,255,255,.15)'], [1, 'rgba(255,255,255,0)']]); c.fillRect(-64, -64, 128, 128); });
   cell(12, () => { c.fillStyle = rad(62, [[0, 'rgba(255,255,255,1)'], [.18, 'rgba(255,255,255,.55)'], [.5, 'rgba(255,255,255,.14)'], [1, 'rgba(255,255,255,0)']]); c.fillRect(-64, -64, 128, 128); });
   cell(13, () => { for (const s of [-1, 1]) { c.fillStyle = '#fff'; c.beginPath(); c.ellipse(s * 26, -14, 26, 20, s * -.6, 0, 7); c.fill(); c.fillStyle = 'rgba(225,225,225,1)'; c.beginPath(); c.ellipse(s * 20, 20, 18, 14, s * .7, 0, 7); c.fill(); } c.fillStyle = '#333'; c.fillRect(-3, -26, 6, 56); });
   cell(14, () => { const g = c.createLinearGradient(-62, 0, 62, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.6, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.beginPath(); c.ellipse(0, 0, 62, 6, 0, 0, 7); c.fill(); });
@@ -330,6 +330,8 @@ c=clamp(c,0.,1.); return sqrt(c)*(.96+.04*c);}
 return pow(clamp(c,0.,1.),vec3(1./2.2));}
 #endif
 
+/* warm back light that lifts the plush silhouettes off the scenery */
+vec3 warmRim(vec3 a,vec3 n,vec3 V){float f=1.-max(dot(n,V),0.);return (a*.75+.10)*(f*f*f)*mix(uSunC,vec3(1.9,1.12,.5),.62)*smoothstep(-.55,.75,n.y+dot(n,-V)*.2+.25);}
 vec3 fogit(vec3 c,vec3 p){vec3 v=p-uCam;float d=length(v);float f=min(uFog.w,1.-exp(-max(d-uFog.y,0.)*uFog.x));f*=clamp(1.15-(p.y-uFog.z)*.012,.35,1.);vec3 q=v/d;q.y=max(q.y,.02);return mix(c,skyc(q),f);}
 `;
 const LIGHT = `
@@ -379,7 +381,7 @@ uniform vec3 uFocus; uniform float uTime;
 #endif
 uniform mat4 uVP,uW;
 #ifdef SKIN
-uniform mat4 uB[12];
+uniform mat4 uB[20];
 #endif
 #ifdef FUR
 uniform float uShells,uFurL; uniform vec3 uSway; out float vS; out vec3 vR; out vec3 vRN;
@@ -461,12 +463,15 @@ void main(){
   for(int i=0;i<NL;i++){vec3 w=uPL[i].xyz-vP; float q=dot(w,w), k=max(0.,1.-q/(uPL[i].w*uPL[i].w)); if(k>0.)c+=a*uPC[i]*(k*k*(dot(n,w)*inversesqrt(q+.01)*.5+.5));}
 #endif
 #if defined(SKIN)||defined(FUR)
-  float f=1.-max(dot(n,normalize(uCam-vP)),0.); c+=(a*.6+.12)*(f*f*f*rim)*(uSunC*.5*max(0.,nl+.7)+vA*.8);
+  float f=1.-max(dot(n,normalize(uCam-vP)),0.); c+=(a*.6+.12)*(f*f*f*rim)*(uSunC*.5*max(0.,nl+.7)+vA*.8); if(vG.y<.02)c+=warmRim(a,n,normalize(uCam-vP))*.8;
 #endif
   if(vG.x>.5)c+=uSunC*pow(max(dot(n,normalize(normalize(uCam-vP)+uSun)),0.),90.)*vG.x;
   c+=a*vG.y*2.4+uTint.a*(a*1.2+.25); c=mix(c,vF.rgb,vF.a); o=vec4(tone(c),1.); return; }
 #endif
   vec3 c=lit(a,n,vP,wrap,vG.x,rim,ao);
+#if defined(SKIN)||defined(FUR)
+  c+=warmRim(a,n,normalize(uCam-vP))*(vG.y>.02?0.:.9);
+#endif
   c+=a*vG.y*2.4+uTint.a*(a*1.2+.25);
   o=vec4(tone(fogit(c,vP)),1.);
 }`;

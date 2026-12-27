@@ -138,11 +138,11 @@ Kit.house = B => {
 FB.Kit = Kit; FB.Builder = Builder;
 
 /* ----------------------------------------------------------------- registry */
-const REG = [null, null, null, null];
+const REG = [null, null, null, null, null];
 FB.Worlds = {
-  /* slot 0..2 = worlds, 3 = boss arena */
-  register(def) { REG[def.slot] = def; }, get(i) { return REG[i]; }, count: 4, available(i) { return !!(REG[i] && REG[i].available); },
-  build(i, eng, G) { let d = REG[i]; const placeholder = !d || !d.available; if (placeholder) d = REG[0]; const B = new Builder(eng, G); d.build(B, B.W, G); const W = B.finish(d.env); W.def = d; W.placeholder = placeholder; W.titleEnv = d.titleEnv ? eng.env(Object.assign({}, d.env, d.titleEnv)) : W.scene.env; W.playEnv = W.scene.env; return W; }
+  /* slot 0..2 = worlds, 3 = boss arena, 4 = bonus stage */
+  register(def) { REG[def.slot] = def; }, get(i) { return REG[i]; }, count: 5, available(i) { return !!(REG[i] && REG[i].available); },
+  build(i, eng, G) { let d = REG[i]; const placeholder = !d || !d.available; if (placeholder) d = REG[0]; const B = new Builder(eng, G); B.W.ng = !!G.ng; B.W.turbo = B.W.ng && i === 2; d.build(B, B.W, G); if (FB.Relics) FB.Relics.place(i, B, B.W); if (B.W.ng) FB.Encore.build(i, B, B.W, G); const W = B.finish(d.env); W.def = d; W.placeholder = placeholder; W.titleEnv = d.titleEnv ? eng.env(Object.assign({}, d.env, d.titleEnv)) : W.scene.env; W.playEnv = W.scene.env; return W; }
 };
 
 /* --------------------------------------------- World 1: Sunlit Pop's Courtyard */

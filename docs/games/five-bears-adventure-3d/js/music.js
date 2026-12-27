@@ -90,5 +90,13 @@ const victory = song({ bpm: 124, bars: 8, swing: .15, step(K, b, s, t, d) {
   const c = VC[b % 4]; if (s % 4 === 0) { K.kick(t, .34); K.bass(c[0] + (s % 8 ? 7 : 0), t, .24, .2); } if (s % 8 === 4) { K.snare(t, .1); K.brush(t, .1); } if (s % 2 === 0) K.shaker(t, .05); if ([2, 6, 10, 14].includes(s)) for (let i = 1; i < 4; i++) K.guitar(c[i], t + i * .008, .06, .3); if (s === 7 || s === 15) K.taiko(t, .14, 120);
   const m = VM[(b % 4) * 16 + s]; if (m) for (const q of m) { K.guitar(q[2], t, .14, .8); if (b >= 4) K.brass([q[2] - 12, q[2] - 5], t, .03, q[3] * d); }
 } });
-A.registerMusic('title', bossa(false)); A.registerMusic('courtyard', bossa(true)); A.registerMusic('canyon', canyon); A.registerMusic('foundry', foundry); A.registerMusic('boss', boss); A.registerMusic('victory', victory);
+/* bonus stage: a bright lantern-festival lullaby that skips along on plucked strings */
+const SC = [[43, 59, 62, 67, 71], [40, 59, 64, 67, 71], [48, 60, 64, 67, 72], [50, 57, 62, 66, 69], [43, 59, 62, 67, 71], [47, 59, 62, 66, 71], [48, 60, 64, 67, 74], [50, 57, 62, 66, 72]];
+const SM = line([[0, 0, 83, 3], [0, 4, 86, 3], [0, 8, 91, 6], [1, 0, 88, 3], [1, 4, 86, 3], [1, 8, 83, 6], [2, 0, 84, 3], [2, 4, 88, 3], [2, 8, 86, 4], [2, 12, 84, 3], [3, 0, 81, 10], [4, 0, 83, 3], [4, 4, 86, 3], [4, 8, 91, 6], [5, 0, 90, 3], [5, 4, 86, 3], [5, 8, 83, 6], [6, 0, 84, 3], [6, 4, 83, 3], [6, 8, 79, 4], [6, 12, 81, 3], [7, 0, 79, 10]]);
+const sky = song({ bpm: 104, bars: 16, swing: .14, step(K, b, s, t, d) {
+  const c = SC[b % 8], arp = [1, 3, 4, 3, 2, 4, 3, 4]; if (s % 2 === 0) K.koto(c[arp[s / 2]] + 12, t, s % 4 === 0 ? .06 : .036, .9); if (s === 0 || s === 8) K.bass(c[0] + (s ? 7 : 0), t, .22, .6);
+  if (s === 0) K.pad(c.slice(1, 4), t, .018, d * 16, 900); if (s % 4 === 2) K.shaker(t, .035); if (s === 4 || s === 12) K.brush(t, .05); if (s === 0 || s === 10) K.kick(t, .16); if ([3, 11].includes(s) && b & 1) K.block(t, .04, 1180);
+  const m = SM[(b % 8) * 16 + s]; if (m) for (const q of m) { if (b < 8) K.guitar(q[2], t, .12, q[3] * d + .5); else { K.flute(q[2] - 12, t, .08, q[3] * d * .9); K.guitar(q[2], t, .05, .6); } }
+} });
+A.registerMusic('sky', sky); A.registerMusic('title', bossa(false)); A.registerMusic('courtyard', bossa(true)); A.registerMusic('canyon', canyon); A.registerMusic('foundry', foundry); A.registerMusic('boss', boss); A.registerMusic('victory', victory);
 })();
