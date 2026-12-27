@@ -1,13 +1,14 @@
-/* waves.js - 20 hand-tuned waves, the secret wave 21 and the Endless generator. Group: [type, count, gap seconds, start delay seconds] */
+/* waves.js - 20 hand-tuned waves, the secret wave 21 and the Endless generator. Group: [type, count, gap seconds, start delay seconds].
+   pace = walking speed multiplier (waves 1-5 open briskly). Also the secret surprise events. */
 (function () {
   'use strict';
   const FB = window.FB;
   FB.WAVES = [
-    /* 1  first steps        */ { hp: 2, g: [['dust', 7, 1.15, 0]] },
-    /* 2                     */ { hp: 3.6, g: [['dust', 11, 0.85, 0]] },
-    /* 3  ninjas appear      */ { hp: 6, g: [['dust', 9, 0.9, 0], ['mouse', 4, 1.3, 3]] },
-    /* 4  heavy rice         */ { hp: 11, g: [['rice', 6, 1.7, 0], ['dust', 8, 0.7, 4]] },
-    /* 5  BOSS tanuki        */ { hp: 12.5, boss: 'tanuki', bossHp: 6800, g: [['dust', 8, 0.9, 0], ['tanuki', 1, 0, 3]] },
+    /* 1  first steps        */ { hp: 2.6, pace: 1.1, g: [['dust', 8, 0.9, 0]] },
+    /* 2  two quick bunches   */ { hp: 6.5, pace: 1.2, g: [['dust', 7, 0.5, 0], ['dust', 7, 0.4, 5]] },
+    /* 3  ninjas appear      */ { hp: 10, pace: 1.15, g: [['dust', 10, 0.6, 0], ['mouse', 5, 0.8, 3]] },
+    /* 4  heavy rice         */ { hp: 17, pace: 1.15, g: [['rice', 7, 1.2, 0], ['dust', 10, 0.45, 3.5]] },
+    /* 5  BOSS tanuki        */ { hp: 17, pace: 1.05, boss: 'tanuki', bossHp: 8000, g: [['dust', 9, 0.6, 0], ['tanuki', 1, 0, 2.5], ['mouse', 3, 0.7, 7]] },
     /* 6  kites: Pop alone fails */ { hp: 34, g: [['kite', 9, 1.0, 0], ['dust', 8, 0.7, 3]] },
     /* 7  armour check       */ { hp: 43, g: [['beetle', 5, 1.9, 0], ['mouse', 7, 0.9, 4]] },
     /* 8  splitters          */ { hp: 64, g: [['dumpling', 9, 1.2, 0], ['dust', 10, 0.6, 5]] },
@@ -26,6 +27,14 @@
     /* 21 SECRET tea-master  */ { hp: 247, boss: 'teamaster', bossHp: 235000, g: [['wisp', 12, 0.8, 0], ['teamaster', 1, 0, 6], ['dumpling', 10, 1.4, 10], ['beetle', 8, 1.8, 16], ['wisp', 12, 1.1, 22]] },
   ];
   FB.MAX_WAVE = 20; FB.SECRET_WAVE = 21;
+
+  /** Secret surprises. at = seconds into the wave, T = how long the visit lasts. Always friendly, never needed to win.
+      spirit: a wandering tea spirit, tap it for coins (it leaves a smaller tip if nobody does)
+      petals: a petal shower hastens every bear    koi: the golden koi leaps and its splash chills all foes
+      tortoise: an old tea pedlar strolls by and mends hearts */
+  FB.SURPRISES = { spirit: { T: 9, tap: 14, tip: 5 }, petals: { T: 6 }, koi: { T: 2.4, hit: 1.1, slow: 0.4, slowT: 4 }, tortoise: { T: 8, hit: 4, heal: 2 } };
+  const SECRET = { 3: ['spirit', 2.5], 8: ['petals', 5], 12: ['koi', 5], 14: ['spirit', 5], 16: ['koi', 8], 17: ['tortoise', 4], 19: ['petals', 8] }, LOOP = ['koi', 'spirit', 'petals', 'tortoise'];
+  FB.surpriseFor = (wave) => { const s = SECRET[wave] || (wave > 21 && wave % 5 === 3 ? [LOOP[((wave / 5) | 0) % 4], 5] : null); return s ? { kind: s[0], at: s[1] } : null; };
 
   /* Endless: composition rotates, health compounds, a returning boss every fifth wave. */
   const MIX = [[['dust', 22, 0.4], ['kite', 12, 0.7], ['beetle', 8, 1.1]], [['rice', 16, 0.7], ['mouse', 14, 0.6], ['chime', 4, 2.4]], [['wisp', 18, 0.6], ['dumpling', 12, 0.9], ['mouse', 10, 0.8]], [['beetle', 14, 0.9], ['kite', 16, 0.6], ['chime', 5, 2]], [['dust', 14, 0.6], ['wisp', 10, 0.9]]];

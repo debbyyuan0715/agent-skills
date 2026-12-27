@@ -37,6 +37,8 @@
     coinWedge: [0, 0.6, 2, 6, 8, 10, 12], // payout as a multiple of spin cost, by coin rings (a golden wedge counts as two)
     sell: [0, 5, 12, 28],
     autoStartSec: 15, skipCoins: 10,
+    brewSec: 6, brewSpeed: 0.2,           // Fresh Brew: a matched bear's whole kind attacks faster for a while
+    teapotCoins: 8, teapotHaste: 8, teapotHeal: 1, earlyMend: 2, // secret Golden Teapot: all three rings match; earlyMend: hearts mended after each of waves 1-5 on Normal
   };
 
   /** Enemy archetypes. counter = bear that is especially good (documentation + Stage 2 codex). */
@@ -66,7 +68,7 @@
   FB.DIFFICULTY = {
     normal: { hp: 1,    speed: 1,    coins: 1, house: 0,  leaves: 1,   name: 'Normal' },
     hard:   { hp: 1.3, speed: 1.05, coins: 1, house: -4, leaves: 1.5, name: 'Hard' },
-    master: { hp: 1.45, speed: 1.1,  coins: 1, house: -8, leaves: 2.2, name: 'Master' },
+    master: { hp: 1.64, speed: 1.1,  coins: 1, house: -8, leaves: 2.2, name: 'Master' },
   };
   FB.DIFF_IDS = ['normal', 'hard', 'master'];
 
@@ -108,13 +110,15 @@
     fifth_seat:  { name: 'Spare Cushion', tag: '+1 bear on the field', icon: 'cushion', max: 1, cost: [100],            per: { cap: 1 } },
   };
 
-  /** NG+ Encore: every five waves a playful rule change takes over. */
+  /** NG+ Encore: every five waves a playful rule change takes over. twist = a small undocumented extra for players to find:
+      cupHeal: a teacup wedge mends a heart; bonk: crits stop small foes for a blink; wheel: the wheel spins faster;
+      petals: a match also shakes loose a hasty petal shower; royalCoin: a royal crit that beats a foe pays a coin. */
   FB.MUTATORS = [
-    { id: 'teacup',  name: 'Golden Teacup',        tag: 'Teacup wedges double your bears!', color: '#ffc02e', wheel: [[0, 'cup'], [2, 'cup']] },
-    { id: 'bighead', name: 'Big-Head Crit Fiesta', tag: '+18% crit for everyone!',          color: '#ff7fb0', mods: { allCrit: 0.18 }, head: 1.3 },
-    { id: 'turbo',   name: 'Turbo Tea-Wind',       tag: 'Bears +35% speed, foes hurry too!', color: '#5cc8e8', mods: { atkSpeed: 0.35 }, enemySpeed: 1.15 },
-    { id: 'rainbow', name: 'Rainbow Lotus Jackpot', tag: 'More wild lotus, jackpots pay +12!', color: '#b06cf0', wheel: [[0, 'lotus'], [1, 'lotus'], [2, 'lotus']], jackpotPay: 12 },
-    { id: 'crown',   name: 'Tea-Master Crowns',    tag: 'Every 4th attack is a royal crit!', color: '#ffd23e', royal: 4, crown: true },
+    { id: 'teacup',  name: 'Golden Teacup',        tag: 'Teacup wedges double your bears!', color: '#ffc02e', twist: { cupHeal: 1 }, wheel: [[0, 'cup'], [2, 'cup']] },
+    { id: 'bighead', name: 'Big-Head Crit Fiesta', tag: '+18% crit for everyone!',          color: '#ff7fb0', mods: { allCrit: 0.18 }, twist: { bonk: 0.12 }, head: 1.3 },
+    { id: 'turbo',   name: 'Turbo Tea-Wind',       tag: 'Bears +35% speed, foes hurry too!', color: '#5cc8e8', mods: { atkSpeed: 0.35 }, twist: { wheel: 1.6 }, enemySpeed: 1.15 },
+    { id: 'rainbow', name: 'Rainbow Lotus Jackpot', tag: 'More wild lotus, jackpots pay +12!', color: '#b06cf0', twist: { petals: 4 }, wheel: [[0, 'lotus'], [1, 'lotus'], [2, 'lotus']], jackpotPay: 12 },
+    { id: 'crown',   name: 'Tea-Master Crowns',    tag: 'Every 4th attack is a royal crit!', color: '#ffd23e', royal: 4, twist: { royalCoin: 1 }, crown: true },
   ];
   FB.NG = { hp: 1.35, leaves: 1.5 };
   FB.tierOf = (wave) => (wave <= 21 ? Math.min(4, Math.floor((wave - 1) / 5)) : Math.floor((wave - 22) / 5) % 5);

@@ -6,7 +6,8 @@
   const mid = (r) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
 
   FB.UI = class {
-    constructor(game) { this.g = game; this.t = 0; this.shown = { coins: 0, hp: 20, boss: 1 }; this.titleAnims = FB.BEAR_IDS.reduce((m, id) => ((m[id] = FB.newAnim()), m), {}); this.logo = null; }
+    constructor(game) { this.g = game; this.t = 0; this.shown = { coins: 0, hp: 20, boss: 1 }; this.spots = []; // bears that giggle when poked (title and tea party)
+      this.titleAnims = FB.BEAR_IDS.reduce((m, id) => ((m[id] = FB.newAnim()), m), {}); this.logo = null; }
     st(key, off) { const g = this.g; return { press: g.pressed === key, hover: g.hoverKey === key && !off, off }; }
 
     /* ---------- static panels painted into the background canvas ---------- */
@@ -63,7 +64,7 @@
       if (g.view.mut && !g.menus.top) this.mutBanner(c, g.view.mut);
       if (!g.menus.top) this.hint(c);
       for (const gh of g.view.ghosts) if (gh.ui) FB.drawBear(c, gh.bear, gh.x, gh.y, gh.size, gh.a, { shadow: false });
-      g.view.fx.draw(c, true);
+      g.view.fx.draw(c, true); FB.drawGoldenTeapot(g.view, c);
       if (g.drag && g.drag.moved) { const b = g.drag.bear, sz = L.u * (p ? 1.08 : 1); D.softShadow(c, g.drag.x, g.drag.y + sz * 0.46, sz * 0.36, sz * 0.12, 0.4); g.view.drawBearFull(c, b, g.drag.x, g.drag.y + sz * 0.36, sz, { shadow: false }); }
     }
     img(c, sp, x, y, w) { c.drawImage(sp, x - w / 2, y - w / 2, w, w); }
@@ -192,7 +193,8 @@
       const lg = this.buildLogo(L), lx = p ? W / 2 - lg.w / 2 : L.playButton.x + L.playButton.w / 2 + 28 * s - lg.w / 2, ly = p ? 66 * s : L.playButton.y - 316 * s; c.drawImage(lg.k, lx, ly + Math.sin(t * 1.3) * 3 * s, lg.w, lg.h);
       const cub = (p ? 98 : 152) * s, fy = p ? H - 178 * s : H - 40 * s, A = this.titleAnims, crown = S.finale > 0;
       const spots = p ? [['pop', 0.36, -46, 1.06], ['bao', 0.72, -40, 1], ['ink', 0.17, 0, 1], ['mochi', 0.51, 6, 1], ['dot', 0.84, 2, 1]].map(([id, x, y, k]) => [id, W * x, fy + y * s, k]) : [['pop', 398, -38, 1.12], ['ink', 640, -4, 1], ['mochi', 500, 14, 1], ['dot', 270, 12, 1], ['bao', 120, -8, 1.04]].map(([id, x, y, k]) => [id, W - x * s, fy + y * s, k]);
-      for (const [id, x, y, k] of spots) { FB.drawCushion(c, x, y - 2 * s, cub * (id === 'pop' ? 0.62 : 0.46) * k, 1, t, 0.26); FB.drawBear(c, id, x, y - 5 * s, cub * k, A[id], { shadow: false, crown }); }
+      for (const [id, x, y, k] of spots) { FB.drawCushion(c, x, y - 2 * s, cub * (id === 'pop' ? 0.62 : 0.46) * k, 1, t, 0.26); FB.drawBear(c, id, x, y - 5 * s, cub * k, A[id], { shadow: false, crown: crown || g.hugT > 0 }); }
+      this.spots = spots.map(([id, x, y, k]) => { const S = FB.BEAR_LOOK[id].S * k; return { id, a: A[id], x, y: y - cub * S * 0.5, r: cub * S * 0.42 }; });
       g.view.fx.draw(c, false);
       // difficulty: one, two or three peppers of trouble
       L.diffButtons.forEach((r, i) => { const id = FB.DIFF_IDS[i], on = S.difficulty === id, q = D.button(c, r, on ? ['#5fb548', '#ffa52e', '#d8485c'][i] : '#c9ac84', this.st('diff' + i)), m = mid(r), y = m.y - 2 + q, z = r.h * 0.13; for (let j = 0; j <= i; j++) I.skull(c, m.x + (j - i / 2) * z * 2.5, y - r.h * 0.17, z, on ? '#fff' : '#f2e2c4'); D.text(c, FB.DIFFICULTY[id].name, m.x, y + r.h * 0.2, r.h * 0.29, '#fff', on ? '#4a2412' : '#8a6a44'); });
@@ -207,18 +209,6 @@
 
     /* ---------- overlays ---------- */
     leaves(c, x, y, s, n) { const w = 92 * s; D.rr(c, x - w / 2, y - 15 * s, w, 30 * s, 15 * s); D.fs(c, '#e4f5cc', '#5a9a3c', 2.4); I.leaf(c, x - w * 0.24, y, 11 * s, '#7cc04e'); D.text(c, '+' + n, x + w * 0.16, y + 1, 18 * s, '#3f7a24'); }
-    /** The true ending: every bear crowned and dancing, fireworks, no paper card in the way. */
-    finale(c) {
-      const g = this.g, L = g.layout, s = L.s, { W, H } = L, p = L.portrait, t = this.t, q = g.overlayT, cx = W / 2, a0 = clamp(q * 2, 0, 1);
-      const bg = c.createRadialGradient(cx, H * 0.55, 10, cx, H * 0.55, Math.max(W, H) * 0.75); bg.addColorStop(0, 'rgba(255,214,110,.96)'); bg.addColorStop(0.5, 'rgba(224,110,70,.95)'); bg.addColorStop(1, 'rgba(92,34,72,.97)'); c.globalAlpha = a0; c.fillStyle = bg; c.fillRect(0, 0, W, H);
-      c.save(); c.translate(cx, H * 0.6); for (let i = 0; i < 20; i++) { c.save(); c.rotate((i * TAU) / 20 + t * 0.12); c.beginPath(); c.moveTo(0, 0); c.lineTo(-60 * s, -900 * s); c.lineTo(60 * s, -900 * s); c.fillStyle = 'rgba(255,240,170,.16)'; c.fill(); c.restore(); } c.restore();
-      const ts = (p ? 40 : 76) * s, ty = p ? H * 0.13 : 84 * s, word = 'TEA MASTERS!'; [...word].forEach((h, i) => { const x = cx + (i - (word.length - 1) / 2) * ts * 0.73, y = ty + Math.sin(t * 4 + i * 0.55) * 6 * s, k = FB.ease.outBack(clamp((q - 0.2 - i * 0.05) / 0.35, 0, 1)); D.text(c, h, x, y, ts * k, ['#fff', '#ffe45a'][i % 2], '#7a2418', ts * 0.24); });
-      const cub = (p ? 104 : 172) * s, fy = p ? H * 0.61 : H * 0.735, pos = p ? [['pop', 0.32, -112, 0.98], ['bao', 0.7, -108, 0.94], ['ink', 0.18, 0, 1], ['mochi', 0.5, 14, 1], ['dot', 0.82, 0, 1]].map(([i, x, y, k]) => [i, W * x, fy + y * s, k]) : [['ink', -390, 0, 1], ['mochi', -215, 14, 1], ['pop', 0, -6, 1.04], ['dot', 215, 14, 1], ['bao', 392, 0, 1]].map(([i, x, y, k]) => [i, cx + x * s, fy + y * s, k]);
-      for (const [id, x, y, k] of pos) { const A = this.titleAnims[id], i = FB.BEAR_IDS.indexOf(id); A.expr = 'happy'; A.exprT = 0.2; if (A.hop === 0 && Math.sin(t * 3.2 + i * 1.26) > 0.93) FB.Anim.hop(A, 230); FB.drawCushion(c, x, y - 2 * s, cub * (id === 'pop' ? 0.6 : 0.44) * k, 3, t, 0.28); FB.drawBear(c, id, x, y - 4 * s, cub * k, A, { shadow: false, crown: true }); }
-      const y = p ? H * 0.695 : H * 0.8; D.rr(c, cx - 190 * s, y - 20 * s, 380 * s, 40 * s, 20 * s); D.fs(c, 'rgba(255,250,228,.95)', '#a8690e', 2.6); const sim = g.sim; [['heart', sim.houseHp], ['kill', sim.stats.kills], ['star', sim.stats.merges], ['leaf', '+' + g.earned]].forEach(([ic, v], i) => { const x = cx + (i - 1.5) * 92 * s; if (ic === 'kill') this.img(c, FB.enemySprite('dust', 60), x - 20 * s, y, 26 * s); else I[ic](c, x - 20 * s, y, 11 * s); D.text(c, String(v), x + 12 * s, y + 1, 19 * s, INK); });
-      this.overlayButtons(c); c.globalAlpha = 1; g.view.fx.draw(c, true);
-      if (q > 0.6 && (this.fwT = (this.fwT || 0) - 1 / 60) <= 0) { this.fwT = 0.42; const col = FB.pick(['#ff7fb0', '#ffe45a', '#6cd0f8', '#9fe07a', '#ffffff']), x = FB.rand(W * 0.08, W * 0.92), yy = FB.rand(H * 0.06, H * 0.42); g.view.fx.burst('star', x, yy, 16, 230 * s, { ui: true, size: 8 * s, life: 1, drag: 1.6, col }); g.view.fx.add({ kind: 'ring', x, y: yy, size: 70 * s, col, life: 0.5, lw: 6, ui: true }); if (Math.random() < 0.6) g.view.confetti(8, x, yy); }
-    }
     overlayButtons(c) {
       const g = this.g, O = g.overlayBtns, s = g.layout.s, paused = g.mode === 'paused';
       const bt = (key, col, fn) => { const q = O[key]; if (!q) return; if (key === 'secret') { D.rr(c, q.x - 5, q.y - 5, q.w + 10, q.h + 10, 20 * s); D.fs(c, `hsla(${(this.t * 70) % 360},95%,65%,.85)`); } const o = D.button(c, q, col, this.st('o_' + key)), z = mid(q); fn(z.x, z.y - 2 + o, q.h * 0.27); };
@@ -229,7 +219,7 @@
     }
     overlay(c) {
       const g = this.g, L = g.layout, s = L.s, m = g.mode, r = L.card, win = m === 'victory', sim = g.sim, k = FB.ease.outBack(clamp(g.overlayT / 0.35, 0, 1));
-      if (win && sim.final) return this.finale(c);
+      if (win && sim.final) return FB.drawTeaParty(this, c);
       c.fillStyle = win ? 'rgba(90,50,10,.5)' : 'rgba(40,20,24,.55)'; c.globalAlpha = clamp(g.overlayT * 4, 0, 1); c.fillRect(0, 0, L.W, L.H); c.globalAlpha = 1;
       c.save(); c.translate(L.W / 2, L.H / 2); c.scale(k, k); c.translate(-L.W / 2, -L.H / 2);
       if (win) { c.save(); c.translate(L.W / 2, r.y + 70 * s); for (let i = 0; i < 14; i++) { c.rotate(TAU / 14); c.beginPath(); c.moveTo(0, 0); c.lineTo(-46 * s, -520 * s); c.lineTo(46 * s, -520 * s); c.fillStyle = 'rgba(255,226,110,.2)'; c.fill(); } c.restore(); }

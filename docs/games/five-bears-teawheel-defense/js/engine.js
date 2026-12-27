@@ -401,6 +401,7 @@
         c.globalAlpha = a; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(p.x, p.y); for (let i = 1; i < 6; i++) { const q = i / 6, j = Math.sin(i * 7.3 + p.rot * 9 + p.t * 60) * s; c.lineTo(p.x + (p.x2 - p.x) * q + j, p.y + (p.y2 - p.y) * q - j * 0.7); } c.lineTo(p.x2, p.y2); D.fs(c, null, '#e8951a', 7); D.fs(c, null, '#fffbd0', 3); break;
       }
       case 'leaf': c.globalAlpha = Math.min(1, a * 2); c.save(); c.translate(p.x, p.y); c.rotate(p.rot); I.leaf(c, 0, 0, s, '#a9e27a', '#3f8a30'); c.restore(); break;
+      case 'cup': c.globalAlpha = Math.min(1, p.t * 2, (p.life - p.t)) * 0.75; c.save(); c.translate(p.x + Math.sin(p.t * 1.7) * 8, p.y); c.rotate(Math.sin(p.t * 2 + p.size) * 0.18); I.cup(c, 0, 0, s); c.restore(); break;
       case 'heart': c.globalAlpha = Math.min(1, a * 2); I.heart(c, p.x, p.y, s, '#ff7d95'); break;
     }
   }

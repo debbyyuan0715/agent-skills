@@ -40,11 +40,14 @@
       this.waveT = 0;
       this.boss = null;
       this.lastBoss = null;
-      this.stats = { spins: 0, merges: 0, summons: 0, kills: 0, damage: 0, jackpots: 0, lost: 0 };
+      this.stats = { spins: 0, merges: 0, summons: 0, kills: 0, damage: 0, jackpots: 0, lost: 0, teapots: 0, spirits: 0 };
       this.wheelResult = null;
       this.jackpot = false;
       this.forced = null;
+      this.brew = null;                    // Fresh Brew {bear, t}
+      this.event = null; this.surprise = null; // secret visitor on stage {kind, t, T, done}, and the one still to come
     }
+    get twist() { const m = this.mutator; return (m && m.twist) || NONE; }
 
     /* ---------- modifiers ---------- */
     recalcMods() {
@@ -145,7 +148,7 @@
       return {
         ev,
         dmg: s.dmg * S.dmg[n] * (mul.dmg || 1) * (1 + m.dmg + (au.bond || 0) + (team || 0) + this.courage),
-        cd: (s.cd * S.cd[n] * (mul.cd || 1)) / (1 + m.atkSpeed + b.buff + (this.hasteT > 0 ? 0.35 : 0)),
+        cd: (s.cd * S.cd[n] * (mul.cd || 1)) / (1 + m.atkSpeed + b.buff + (this.hasteT > 0 ? 0.35 : 0) + (this.brew && this.brew.bear === b.bear ? FB.ECON.brewSpeed : 0)),
         range: (s.range + S.range[n]) * (1 + m.range),
         splash: ev.cleave ? ev.cleave * (1 + m.splash) : s.splash ? (s.splash + S.range[n] * 0.8) * (mul.splash || 1) * (1 + m.splash) : 0,
         crit: (s.crit ? s.crit + m.crit + (n - 1) * 0.07 : 0) + m.allCrit,
@@ -188,13 +191,45 @@
       this.jackpot = r.matches >= 2;
       if (this.jackpot) this.stats.jackpots++;
       const mu = this.mutator, pay = Math.round(p.cost * FB.ECON.coinWedge[r.coins]) + (this.jackpot && mu && mu.jackpotPay ? mu.jackpotPay : 0);
-      if (this.has('party')) { this.hasteT = 6; this.bus.emit('haste', {}); }
+      if (this.has('party')) { this.hasteT = Math.max(this.hasteT, 6); this.bus.emit('haste', {}); }
+      if (this.jackpot) { this.brew = { bear: r.bear, t: FB.ECON.brewSec }; this.bus.emit('brew', { bear: r.bear }); if (this.twist.petals) { this.hasteT = Math.max(this.hasteT, this.twist.petals); this.bus.emit('haste', { petals: true }); } }
+      if (r.cups && this.twist.cupHeal) this.mend(this.twist.cupHeal);
       if (pay) this.earn(pay, 'wheel');
       const made = [];
       for (let i = 0; i < r.copies; i++) { const b = this.summon(r.bear, r.star); if (b) made.push(b); }
       const out = { result: p.result, matches: r.matches, cups: r.cups, bear: r.bear, star: r.star, bears: made, pay };
+      if (r.matches >= 3) { this.stats.teapots++; this.hasteT = Math.max(this.hasteT, FB.ECON.teapotHaste); this.earn(FB.ECON.teapotCoins, 'wheel'); this.mend(FB.ECON.teapotHeal); this.bus.emit('goldenTeapot', { bear: r.bear }); }
       this.bus.emit('spinEnd', out);
       return out;
+    }
+    /** Heal the tea house, never past its maximum. */
+    mend(n) { n = Math.min(n, this.houseMaxHp - this.houseHp); if (n > 0 && !this.outcome) { this.houseHp += n; this.bus.emit('houseHeal', { n }); } }
+
+    /* ---------- secret surprises ---------- */
+    beginEvent(kind) {
+      const d = FB.SURPRISES[kind]; if (!d || !this.inBattle) return false;
+      this.endEvent(); this.event = { kind, t: 0, T: d.T, done: false }; this.bus.emit('surprise', { kind });
+      if (kind === 'petals') { this.hasteT = Math.max(this.hasteT, d.T); this.event.done = true; }
+      return true;
+    }
+    stepEvent(dt) {
+      const e = this.event, d = FB.SURPRISES[e.kind]; e.t += dt;
+      if (!e.done && d.hit && e.t >= d.hit) this.eventPay(e, d);
+      if (e.t >= e.T) this.endEvent();
+    }
+    eventPay(e, d) {
+      e.done = true;
+      if (e.kind === 'koi') { for (const x of this.enemies) if (!x.dead) { x.slow = Math.max(x.slow, d.slow); x.slowT = Math.max(x.slowT, d.slowT); } this.bus.emit('splash', {}); }
+      else if (e.kind === 'tortoise') this.mend(d.heal);
+      else if (e.kind === 'spirit') { const p = this.spiritPos(); this.earn(d.tip, 'spirit', p.x, p.y); }
+    }
+    /** Leaves the stage; a visitor who has not paid yet does so on the way out, so a fast win never costs the gift. */
+    endEvent() { const e = this.event; if (!e) return; if (!e.done) this.eventPay(e, FB.SURPRISES[e.kind]); this.event = null; }
+    /** World position of the wandering spirit: a slow bob along the open strip beside the first row. */
+    spiritPos() { const e = this.event, k = e ? e.t / e.T : 0; return { x: 2.4 + k * 6.8, y: 0.62 + Math.sin(k * 15) * 0.16 }; }
+    catchSpirit() {
+      const e = this.event; if (!e || e.kind !== 'spirit' || e.done) return false;
+      const p = this.spiritPos(); e.done = true; this.stats.spirits++; this.bus.emit('spiritCaught', p); this.earn(FB.SURPRISES.spirit.tap, 'spirit', p.x, p.y); this.event = null; return true;
     }
     /** Bench first; overflow lands on a free tile, and if even that is full it becomes coins. */
     summon(type, star) {
@@ -275,14 +310,14 @@
     startWave() {
       if (this.inBattle || this.outcome) return false;
       this.inBattle = true; this.waveT = 0; this.lastBoss = null; this.draft = null; this.guard = this.has('daruma') ? 1 : 0;
-      this.queue = FB.buildSpawns(this.wave);
+      this.queue = FB.buildSpawns(this.wave); this.event = null; this.surprise = FB.surpriseFor(this.wave);
       this.bus.emit('waveStart', { wave: this.wave, boss: FB.waveDef(this.wave).boss || null });
       return true;
     }
     gotoWave(n) {
       this.wave = clamp(n | 0, 1, 999); this.endless = this.wave > FB.SECRET_WAVE; this.final = false; this.draft = null; this.syncTier();
       this.enemies.length = this.projectiles.length = this.queue.length = 0;
-      this.boss = null; this.lastBoss = null; this.inBattle = false; this.outcome = null;
+      this.boss = null; this.lastBoss = null; this.inBattle = false; this.outcome = null; this.event = this.surprise = this.brew = null; this.hasteT = 0;
       if (this.houseHp <= 0) this.houseHp = this.houseMaxHp;
     }
     clearWave() {
@@ -290,12 +325,13 @@
       const base = Math.round((e.waveBase + this.wave * e.wavePer) * (1 + this.mods.coins) * this.diff.coins);
       const boss = !!FB.waveDef(this.wave).boss, leaves = Math.round((1 + (boss ? 4 : 0)) * this.diff.leaves * (1 + this.mods.leaves) * (this.ng ? FB.NG.leaves : 1));
       this.inBattle = false; this.projectiles.length = 0;
-      this.teaLeaves += leaves; this.hasteT = 0;
+      this.teaLeaves += leaves; this.endEvent(); this.surprise = null; this.hasteT = 0; this.brew = null;
       this.earn(base + interest, 'wave');
       const cleared = this.wave;
       let heal = 0;
       for (const b of this.grid.values()) { b.stun = 0; b.wind = 0; const ev = b.evo && FB.evoById(b.evo); if (ev && ev.heal) heal += ev.heal; }
-      heal = Math.min(heal, 2, this.houseMaxHp - this.houseHp); if (heal > 0) { this.houseHp += heal; this.bus.emit('houseHeal', { n: heal }); }
+      heal = Math.min(heal, 2); if (cleared <= 5 && this.difficulty === 'normal') heal += e.earlyMend; // newcomers get their breath back
+      heal = Math.min(heal, this.houseMaxHp - this.houseHp); if (heal > 0) { this.houseHp += heal; this.bus.emit('houseHeal', { n: heal }); }
       if (cleared === FB.MAX_WAVE || cleared === FB.SECRET_WAVE) { this.outcome = 'victory'; this.final = cleared === FB.SECRET_WAVE; this.bus.emit('waveClear', { wave: cleared, base, interest }); this.bus.emit('victory', { final: this.final }); return; }
       this.wave++; this.draftLucky = boss; this.draft = FB.Relics.roll(this, 3, boss);
       this.bus.emit('waveClear', { wave: cleared, base, interest });
@@ -306,7 +342,7 @@
       const s = FB.ENEMIES[type], w = FB.waveDef(this.wave);
       const hp = Math.round((s.boss ? w.bossHp || s.hp * 3 : s.hp * w.hp) * this.diff.hp * (this.ng ? FB.NG.hp : 1)), mu = this.mutator;
       const e = {
-        id: this.nextId++, type, hp, maxHp: hp, d: d || 0, speed: s.speed * this.diff.speed * ((mu && mu.enemySpeed) || 1), lane: s.boss ? 0 : (this.rng() - 0.5) * 0.42,
+        id: this.nextId++, type, hp, maxHp: hp, d: d || 0, speed: s.speed * (w.pace || 1) * this.diff.speed * ((mu && mu.enemySpeed) || 1), lane: s.boss ? 0 : (this.rng() - 0.5) * 0.42,
         x: 0, y: 0, dx: 0, dy: 1, fly: s.fly || 0, armor: (s.armor || 0) * (s.boss ? 1 : Math.sqrt(w.hp)), slow: 0, slowT: 0, stun: 0, hitT: 9, t: this.rng() * 5,
         boss: !!s.boss, size: s.size, shield: 0, shieldMax: 0, phase: 1, haste: 0, hidden: 0, cd: s.healCd || 0, act: 5, cast: 0, sit: 0, dizzy: 0,
       };
@@ -339,8 +375,9 @@
       e.hp -= left; e.hitT = 0;
       this.stats.damage += real + (dmg - left);
       if (o.src) o.src.dealt += real;
+      if (o.crit && !e.boss && this.twist.bonk) e.stun = Math.max(e.stun, this.twist.bonk);
       this.bus.emit('hit', { e, dmg, crit: !!o.crit, kind: o.kind, shield: left < dmg });
-      if (e.hp <= 0) this.kill(e);
+      if (e.hp <= 0) { this.kill(e); if (o.royal && this.twist.royalCoin) this.earn(this.twist.royalCoin, 'kill', e.x, e.y); }
       return dmg;
     }
     kill(e) {
@@ -383,7 +420,9 @@
     step(dt) {
       this.time += dt;
       if (!this.inBattle) return;
-      this.waveT += dt; if (this.hasteT > 0) this.hasteT -= dt;
+      this.waveT += dt; if (this.hasteT > 0) this.hasteT -= dt; if (this.brew && (this.brew.t -= dt) <= 0) this.brew = null;
+      if (this.surprise && this.waveT >= this.surprise.at) { const k = this.surprise.kind; this.surprise = null; this.beginEvent(k); }
+      if (this.event) this.stepEvent(dt);
       while (this.queue.length && this.queue[0].t <= this.waveT) this.spawn(this.queue.shift().type, 0);
       this.stepEnemies(dt);
       if (this.outcome) return;
@@ -552,7 +591,7 @@
         const hit = []; this.bus.emit('slam', { bear: b, r: st.splash, ev });
         this.area(b.x, b.y, st.splash, (e) => {
           if (e.fly && !ev.air) return; hit.push(e);
-          this.hurt(e, e === t ? dmg : dmg * FB.SPLASH_FALLOFF, { src: b, kind: 'slam', area: true, crit });
+          this.hurt(e, e === t ? dmg : dmg * FB.SPLASH_FALLOFF, { src: b, kind: 'slam', area: true, crit, royal });
           if (!e.boss) { e.stun = Math.max(e.stun, ev.stun || s.stun); if (ev.push && !e.dead && e.d < HOUSE_D - 0.6 && (e.pushed || 0) < 5) { e.pushed = (e.pushed || 0) + ev.push; e.d = Math.max(0.4, e.d - ev.push); } }
         });
         if (ev.chain) { let from = b; for (let i = 0; i < ev.chain; i++) { let n = null, best = 2.4; for (const e of this.enemies) if (!e.dead && e.hidden <= 0 && e.d > 0.35 && !hit.includes(e)) { const q = dist(e.x, e.y, from.x, from.y); if (q < best) { best = q; n = e; } } if (!n) break; hit.push(n); this.bus.emit('zap', { from, to: n }); this.hurt(n, dmg * 0.6, { src: b, kind: 'zap', area: true }); from = n; } }
@@ -590,7 +629,7 @@
         if (k < 1) continue;
         p.done = true;
         this.bus.emit('impact', { p });
-        const o = { src: p.src, kind: p.kind, crit: p.crit, sure: p.sure, pierce: p.pierce };
+        const o = { src: p.src, kind: p.kind, crit: p.crit, royal: p.royal, sure: p.sure, pierce: p.pierce };
         if (p.splash) this.area(p.tx, p.ty, p.splash, (x) => {
           if (p.slow) { x.slow = Math.max(x.slow, p.slow); x.slowT = Math.max(x.slowT, p.slowT); }
           this.hurt(x, x === e ? p.dmg : p.dmg * (p.fall || FB.SPLASH_FALLOFF), Object.assign({ area: true }, o));

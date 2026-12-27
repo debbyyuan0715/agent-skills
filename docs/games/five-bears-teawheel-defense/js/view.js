@@ -6,10 +6,10 @@
   const EVO_SFX = { pop_bell: 'gong', ink_blade: 'blade', mochi_glacier: 'roll', mochi_storm: 'storm', bao_cannon: 'cannon', bao_mortar: 'mortar' };
   FB.View = class {
     constructor(game) {
-      this.g = game; this.fx = new FB.Particles(); this.tw = new FB.Tweens();
+      this.g = game; this.fx = new FB.Particles(); this.tw = new FB.Tweens(); this.nums = new FB.DamageNumbers(this); this.POT_T = 3;
       this.reset();
     }
-    reset() { this.anims = new Map(); this.ghosts = []; this.shake = 0; this.hurtFlash = 0; this.coinPulse = 0; this.capShake = 0; this.banner = null; this.fx.list.length = 0; this.tw.clear(); this.petT = 0; this.hidden = new Set(); this.t = 0; this.houseHit = 0; this.mut = null; this.texts = 0; this.aim = null; }
+    reset() { this.anims = new Map(); this.ghosts = []; this.shake = 0; this.hurtFlash = 0; this.coinPulse = 0; this.capShake = 0; this.banner = null; this.fx.list.length = 0; this.tw.clear(); this.petT = 0; this.hidden = new Set(); this.t = 0; this.houseHit = 0; this.mut = null; this.aim = null; this.pot = null; this.nums.clear(); }
     get L() { return this.g.layout; }
     anim(b) { let a = this.anims.get(b.id); if (!a) this.anims.set(b.id, (a = FB.newAnim())); return a; }
     cub(b) { return b.slot >= 0 ? this.L.benchSlots[0].w * 0.62 : this.L.u * (this.L.portrait ? 0.96 : 0.86); }
@@ -22,6 +22,8 @@
       const p = L.project(b.x, b.y); return { x: p.x, y: p.y + L.u * L.k * 0.26 };
     }
     head(b) { const f = this.feet(b); return { x: f.x, y: f.y - this.cub(b) * FB.BEAR_LOOK[b.bear].S * 0.62 }; }
+    /** Every bear on the courtyard bounces for joy, rippling outwards from a spot (world tiles). */
+    party(sec, x, y) { const s = this.g.sim; if (s) for (const b of s.grid.values()) Anim.party(this.anim(b), sec, x == null ? Math.random() * 0.25 : Math.hypot(b.x - x, b.y - y) * 0.07); }
     enemyPos(e) { const p = this.L.project(e.x, e.y); return { x: p.x, y: p.y, cy: p.y - this.L.u * (0.42 * e.size + (e.fly || 0) * 0.55) }; }
 
     /* ---------- event wiring ---------- */
@@ -42,8 +44,13 @@
       on('guard', ({ e }) => { const h = this.L.house; au.play('guard'); e.dead = true; fx.add({ kind: 'ring', x: h.x, y: h.y - h.w * 0.3, size: h.w * 0.8, col: '#ffd23e', life: 0.5, lw: 10 }); fx.burst('star', h.x, h.y - h.w * 0.3, 12, 200, { size: 8 * this.L.s, life: 0.7 }); });
       on('houseHeal', ({ n }) => { const h = this.L.house; fx.text(h.x, h.y - h.w * 0.6, '+' + n, '#9ff08a', 24 * this.L.s, { life: 1.2, edge: '#1d5a24' }); fx.burst('heart', h.x, h.y - h.w * 0.35, 6, 70, { size: 7 * this.L.s, g: -60, life: 0.9 }); });
       on('boom', ({ e }) => { const p = this.enemyPos(e); fx.add({ kind: 'ring', x: p.x, y: p.y, size: 0.95 * this.L.u, sq: this.L.k, col: '#ffb27a', life: 0.35, lw: 7 }); fx.burst('puff', p.x, p.cy, 5, 110, { col: '#fff', drag: 3, size: 9 * this.L.s, life: 0.45 }); });
-      on('haste', () => { for (const b of sim.grid.values()) { const h = this.head(b); fx.burst('line', h.x, h.y, 3, 150, { size: 7 * this.L.s, life: 0.3, col: '#fff27a' }); Anim.hop(this.anim(b), 90); } });
-      on('mutator', ({ m }) => { this.mut = { m, t: 0 }; });
+      on('haste', (o) => { if (o.petals) FB.petalGust(this, this.g.lowFx ? 10 : 26); for (const b of sim.grid.values()) { const h = this.head(b); fx.burst('line', h.x, h.y, 3, 150, { size: 7 * this.L.s, life: 0.3, col: '#fff27a' }); Anim.hop(this.anim(b), 90); } });
+      on('mutator', ({ m }) => { this.mut = { m, t: 0 }; this.party(1.4); });
+      on('brew', ({ bear }) => { let n = 0; for (const b of sim.grid.values()) if (b.bear === bear) { const h = this.head(b); Anim.hop(this.anim(b), 130); Anim.express(this.anim(b), 'happy', 0.9); for (let i = 0; i < 4; i++) fx.add({ kind: 'steam', x: h.x + FB.rand(-12, 12) * this.L.s, y: h.y, vy: -36, size: 8 * this.L.s, life: 1.1, rot: i }); if (!n++) fx.text(h.x, h.y - 26 * this.L.s, 'FRESH BREW!', '#eaffb8', 15 * this.L.s, { life: 1.2, vy: -24, g: 8, edge: '#33611c' }); } });
+      on('goldenTeapot', () => { this.pot = { t: 0 }; au.play('teapot'); this.party(1.8); });
+      on('surprise', ({ kind }) => { au.play('surprise'); if (kind === 'petals') { FB.petalGust(this, this.g.lowFx ? 24 : 60); this.party(1.2); } });
+      on('spiritCaught', ({ x, y }) => { const p = this.L.project(x, y); au.play('spirit'); fx.burst('star', p.x, p.y, 16, 220, { size: 8 * this.L.s, life: 0.8, drag: 2 }); fx.burst('leaf', p.x, p.y, 7, 150, { size: 7 * this.L.s, life: 0.9, drag: 2 }); fx.add({ kind: 'ring', x: p.x, y: p.y, size: 60 * this.L.s, col: '#fff3a0', life: 0.45, lw: 8 }); this.party(0.9, x, y); });
+      on('splash', () => { const P = this.L.pond, s = this.L.s; au.play('koi'); if (P) { fx.burst('bubble', P.x, P.y, 14, 240 * s, { size: 6 * s, life: 0.9, g: 240 }); for (let i = 0; i < 3; i++) fx.add({ kind: 'ring', x: P.x, y: P.y, size: (70 + i * 60) * s, sq: this.L.k, col: '#bfeaff', life: 0.6 + i * 0.2, lw: 7 }); } for (const e of sim.enemies) if (!e.dead) { const p = this.enemyPos(e); fx.burst('flake', p.x, p.cy, 3, 70, { size: 5 * s, life: 0.6 }); } });
       on('rings', ({ rings, changed }) => { this.g.wheel.setRings(rings, changed); });
       on('bossBack', ({ e }) => { const p = this.enemyPos(e); fx.burst('puff', p.x, p.y, 16, 130, { col: '#efe2b8', drag: 3, size: 13 * this.L.s, life: 0.7 }); });
       on('bossDizzy', ({ e }) => { const p = this.enemyPos(e); au.play('shatter'); this.shake = 9; fx.text(p.x, p.cy - 40 * this.L.s, 'DIZZY!', '#ffe45a', 28 * this.L.s, { life: 1.4, vy: -30, g: 10, edge: '#5a2010' }); fx.burst('leaf', p.x, p.cy, 14, 230, { size: 9 * this.L.s, life: 1, drag: 1.6 }); });
@@ -55,10 +62,10 @@
         this.shake = Math.max(this.shake, 1.6 + bear.star);
       });
       on('impact', ({ p }) => this.impact(p));
-      on('hit', ({ e, dmg, crit, kind, shield }) => { // numbers are summed per enemy and handed to flush(), so they never pile up
-        const p = this.enemyPos(e), s = this.L.s; e.dn = (e.dn || 0) + dmg; e.dc = e.dc || crit; e.dk = shield ? 'shield' : kind;
+      on('hit', ({ e, dmg, crit, kind, shield }) => { // numbers are summed per enemy and handed to the number layer, so they never pile up
+        const p = this.enemyPos(e), s = this.L.s; this.nums.add(e, dmg, crit, shield ? 'shield' : kind);
         if (crit) { if (fx.list.length < 170) { fx.add({ kind: 'slash', x: p.x, y: p.cy, size: 26 * s, rot: FB.rand(-0.9, 0.9), life: 0.2, col: '#fff7d0' }); fx.burst('spark', p.x, p.cy, 3, 120, { life: 0.3, size: 6 * s }); } au.play('crit'); } else au.play('hit');
-        if (e.hp <= 0) this.number(e, p);
+        if (e.hp <= 0) this.nums.last(e); // a boss leaves with one last big number
       });
       on('miss', ({ e }) => { const p = this.enemyPos(e); fx.burst('puff', p.x, p.cy, 3, 36, { col: '#cfc6e6', life: 0.35, size: 6 }); fx.add({ kind: 'line', x: p.x - 10, y: p.cy, vx: 160, vy: -20, size: 9, life: 0.22, col: '#e8e0ff' }); });
       on('kill', ({ e }) => {
@@ -88,7 +95,7 @@
       on('chime', ({ e }) => { const p = this.enemyPos(e); fx.add({ kind: 'ring', x: p.x, y: p.cy, size: 1.7 * this.L.u, sq: this.L.k, col: '#8df0dc', life: 0.6, lw: 4 }); au.play('chime'); });
       on('leak', ({ e, dmg }) => { const h = this.L.house; this.hurtFlash = 1; this.houseHit = 1; this.shake = Math.max(this.shake, e.boss ? 14 : 6); au.play('leak'); fx.text(h.x, h.y - h.w * 0.62, '-' + dmg, '#ff5a6a', 26 * this.L.s, { life: 1 }); for (let i = 0; i < Math.min(8, dmg * 2); i++) fx.add({ kind: 'heart', x: h.x, y: h.y - h.w * 0.3, vx: FB.rand(-90, 90), vy: FB.rand(-150, -60), g: 260, size: 7 * this.L.s, life: 0.8 }); for (const b of sim.grid.values()) Anim.express(this.anim(b), 'hit', 0.5); });
       on('waveStart', ({ wave, boss }) => { this.banner = { t: 0, wave, boss }; au.play(boss ? 'boss' : 'wave'); for (const b of sim.grid.values()) { const a = this.anim(b); Anim.hop(a, 120 + Math.random() * 60); Anim.express(a, 'attack', 0.7); } });
-      on('waveClear', () => { au.play('clear'); for (const b of sim.grid.values()) { const a = this.anim(b); a.atk = -1; Anim.express(a, 'happy', 1.6); Anim.hop(a, 150 + Math.random() * 50); } });
+      on('waveClear', () => { au.play('clear'); for (const b of sim.grid.values()) { const a = this.anim(b); a.atk = -1; Anim.party(a, 0.9, Math.random() * 0.3); } });
       on('bossSpawn', () => { this.shake = 8; });
       on('kill', ({ e }) => { if (e.boss) this.aim = null; });
       on('bossCast', ({ e, kind }) => { const p = this.enemyPos(e); au.play('cast'); fx.add({ kind: 'ring', x: p.x, y: p.cy, r0: 90 * this.L.s, size: 12, col: { wind: '#ffd25a', ward: '#ff8a3c', steam: '#ffffff', slash: '#b48cff', brew: '#9fe07a', pour: '#ffffff' }[kind], life: 0.8, lw: 7 }); });
@@ -101,24 +108,9 @@
       on('shogunSlash', ({ e, r }) => { const p = this.enemyPos(e), R = r * this.L.u; au.play('crit'); this.shake = Math.max(this.shake, 7); fx.add({ kind: 'ring', x: p.x, y: p.y, size: R, sq: this.L.k, col: '#b48cff', life: 0.4, lw: 12 }); for (let i = 0; i < 3; i++) fx.add({ kind: 'slash', x: p.x, y: p.cy, size: R * 0.9, rot: i * 1.05 - 0.5, life: 0.3, col: '#efe4ff' }); });
       const smoke = ({ e }) => { const p = this.enemyPos(e); fx.burst('puff', p.x, p.cy, 14, 110, { col: '#6a50b4', drag: 3, size: 15 * this.L.s, life: 0.7 }); au.play('blink'); };
       on('blinkOut', smoke); on('blinkIn', smoke);
-      on('bossDown', ({ e }) => { this.shake = 16; au.play('bossDown'); const p = this.enemyPos(e); fx.add({ kind: 'glow', x: p.x, y: p.cy, size: 190 * this.L.s, life: 0.8, a: 0.9 }); this.confetti(34, p.x, p.cy); });
+      on('bossDown', ({ e }) => { this.shake = 16; au.play('bossDown'); this.party(2.6, e.x, e.y); for (const b of sim.grid.values()) { const h = this.head(b); fx.burst('heart', h.x, h.y - 10 * this.L.s, 2, 60, { size: 6 * this.L.s, g: -50, life: 1.1 }); } FB.petalGust(this, this.g.lowFx ? 8 : 24); const p = this.enemyPos(e); fx.add({ kind: 'glow', x: p.x, y: p.cy, size: 190 * this.L.s, life: 0.8, a: 0.9 }); this.confetti(34, p.x, p.cy); });
     }
 
-    /** One tidy number: bosses get a slow five-column fountain above their head, others one small pop. */
-    number(e, p) {
-      const n = Math.round(e.dn || 0), crit = e.dc, k = e.dk, L = this.L, s = L.s * (L.portrait ? 0.92 : 1); if (n < 1) return;
-      const str = (n >= 10000 ? (n / 1000).toFixed(1) + 'k' : String(n)) + (crit ? '!' : ''), col = crit ? '#ffc21c' : k === 'shield' ? '#ffe98a' : k === 'snow' ? '#c4f0ff' : k === 'steam' ? '#ffd0a8' : '#ffffff', edge = crit ? '#7a1f08' : k === 'snow' ? '#1f5a80' : '#3a1a0c';
-      const size = (e.boss ? (crit ? 25 : 20) : crit ? 21 : 15) * s, hw = str.length * size * 0.3, live = this.fx.list.filter((q) => q.kind === 'text' && q.life - (q.t || 0) > 0.12);
-      if (!e.boss && live.length > (crit ? 9 : 6)) return;
-      const big = !e.boss && this.g.sim.boss; if (big) { const q = this.enemyPos(big); if (Math.abs(q.x - p.x) < L.u * big.size * 0.9 && Math.abs(q.cy - p.cy) < L.u * big.size) return; } // the boss's own numbers win around it
-      const free = (x, y) => live.every((q) => Math.abs(q.x - x) > hw + (q.hw || 16 * s) || Math.abs(q.y - y) > (size + (q.size || size)) * 0.46);
-      let slots; if (e.boss) { const w = L.u * e.size * 0.62 + hw, top = p.y - L.u * e.size * 0.95, side = p.x + w < L.board.x + L.board.w - 8 ? 1 : -1; slots = top > L.board.y + 70 * s ? [0, -2, 2, -1, 1].map((x) => [p.x + x * 30 * s, top + Math.abs(x) * 7 * s]) : [0, 1, 2, 3].map((x) => [p.x + side * w, p.cy + (x - 1) * size * 1.05]); }
-      else slots = [[0, 0], [0, -1.05], [1.5, -0.4], [-1.5, -0.4]].map(([x, y]) => [p.x + x * size, p.cy - 14 * s + y * size]);
-      if (L.portrait) for (const q of slots) q[1] = Math.max(q[1], L.charmStrip.y + L.charmStrip.h + size * 0.7); // keep clear of the charm row
-      const at = slots.find(([x, y]) => x > hw && free(x, y)); if (!at) return; // no room: keep adding up and show one bigger number a moment later
-      e.dn = 0; e.dc = false; e.dnT = this.t; this.fx.text(at[0], at[1], str, col, size, { life: e.boss ? 0.8 : 0.55, edge, hw, vy: L.portrait && at[1] < L.board.y + 130 * s ? -12 : e.boss ? -38 : -46, g: e.boss ? 22 : undefined });
-    }
-    flush(sim) { for (const e of sim.enemies) if (e.dn > 0 && this.t - (e.dnT == null ? -9 : e.dnT) > (e.boss ? 0.36 : 0.45)) this.number(e, this.enemyPos(e)); }
     confetti(n, x, y) { if (this.g.lowFx) n = n >> 1; for (let i = 0; i < n; i++) this.fx.add({ kind: 'confetti', x, y, vx: FB.rand(-240, 240), vy: FB.rand(-330, -60), g: 340, drag: 0.8, size: FB.rand(6, 11), life: FB.rand(1.1, 2.1), rot: Math.random() * 6, vr: FB.rand(-6, 6), col: FB.pick(['#ff7fb0', '#ffd23e', '#6cc0e8', '#8fd06a', '#ff8a2a']), ui: true }); }
 
     impact(p) {
@@ -141,7 +133,7 @@
       this.tw.add(0.26, (q) => { gh.x = lerp(p0.x, p1.x, q); gh.y = lerp(p0.y, p1.y, q) - Math.sin(q * Math.PI) * 42 * L.s; }, () => {
         this.ghosts.splice(this.ghosts.indexOf(gh), 1); a.mergeHide = 0; a.pop = 0.35; a.flash = 1; Anim.squash(a, 6); Anim.hop(a, 190); this.g.audio.play('merge', star);
         const y = p1.y - gh.size * 0.55; fx.add({ kind: 'glow', x: p1.x, y, size: 90 * L.s, life: 0.5, a: 1, ui }); fx.add({ kind: 'ring', x: p1.x, y, size: 74 * L.s, col: '#ffe04a', life: 0.5, lw: 9, ui }); fx.add({ kind: 'ring', x: p1.x, y, size: 48 * L.s, col: '#fff', life: 0.35, lw: 6, ui });
-        fx.burst('star', p1.x, y, star === 3 ? 22 : 13, 240, { ui, size: 9 * L.s, life: 0.8, drag: 2.4 }); fx.burst('spark', p1.x, y, 8, 160, { ui, size: 10 * L.s, life: 0.7, drag: 2 }); if (star === 3) { this.confetti(22, p1.x, y); this.shake = 5; }
+        fx.burst('star', p1.x, y, star === 3 ? 22 : 13, 240, { ui, size: 9 * L.s, life: 0.8, drag: 2.4 }); fx.burst('spark', p1.x, y, 8, 160, { ui, size: 10 * L.s, life: 0.7, drag: 2 }); if (star === 3) { this.confetti(22, p1.x, y); this.shake = 5; Anim.party(a, 1.8); if (bear.col >= 0) this.party(1.1, bear.x, bear.y); else this.party(1.1); fx.burst('heart', p1.x, y, 7, 110 * L.s, { ui, size: 7 * L.s, g: -70, life: 1.1 }); }
       }, 0, FB.ease.inOut);
     }
 
@@ -152,7 +144,7 @@
       if (this.banner && (this.banner.t += dt) > (this.banner.boss ? 2.6 : 1.5)) this.banner = null;
       const sim = this.g.sim;
       if (this.mut && !this.g.menus.top) { if (!this.mut.t) this.g.audio.play('mutator'); if ((this.mut.t += dt) > 3.6) this.mut = null; }
-      if (sim) { for (const b of sim.bears()) Anim.update(this.anim(b), b.bear, simDt); this.flush(sim); const mu = sim.mutator; if (mu && mu.id === 'turbo' && this.g.live && Math.random() < dt * 9) { const L = this.L; this.fx.add({ kind: 'line', x: FB.rand(-20, L.board.w * 0.7), y: FB.rand(L.board.h * 0.12, L.board.h), vx: 720 * L.s, vy: FB.rand(-20, 20), size: 26 * L.s, life: 0.7, col: 'rgba(214,248,255,.6)' }); } }
+      if (sim) { for (const b of sim.bears()) Anim.update(this.anim(b), b.bear, simDt); this.nums.update(dt); this.nums.flush(sim, this.t); if (this.pot && (this.pot.t += dt) > this.POT_T) this.pot = null; const mu = sim.mutator; if (mu && this.g.live) FB.mutatorAmbient(this, mu.id, dt); if (sim.event && sim.event.kind === 'petals' && Math.random() < dt * 14) FB.petalGust(this, 1); }
       for (const gh of this.ghosts) Anim.update(gh.a, gh.bear, dt);
       const L = this.L;
       if ((this.petT -= dt) <= 0) { this.petT = 0.45; this.fx.add({ kind: 'petal', x: FB.rand(-20, L.W * 0.9), y: -10, vx: FB.rand(12, 34), vy: FB.rand(24, 46), size: FB.rand(4, 7.5) * L.s, life: 9, vr: FB.rand(-1.4, 1.4), col: FB.pick(['#ffc3d6', '#ffd9e6', '#ff9f6a']) }); if (this.g.lowFx) this.fx.list.pop(); if (!sim && L.pot) this.fx.add({ kind: 'steam', x: L.pot.x, y: L.pot.y, vy: -30, size: 11 * L.s, life: 2.2, rot: Math.random() * 6 }); if (sim && L.house) this.fx.add({ kind: 'steam', x: L.house.x + FB.rand(-3, 3), y: L.house.y - L.house.w * 0.28, vy: -20, size: 6 * L.s, life: 1.8, rot: Math.random() * 6 }); }
@@ -160,7 +152,7 @@
 
     drawBearFull(c, b, x, y, size, o) {
       const a = this.anim(b), z = this.scaleOf(b), S = FB.BEAR_LOOK[b.bear].S * z, L = this.L;
-      const mu = this.g.sim && this.g.sim.mutator, big = (mu && mu.head) || 1;
+      const mu = this.g.sim && this.g.sim.mutator, big = mu && mu.head ? mu.head * (1 + 0.035 * Math.sin(this.t * 6 + b.id)) : 1; // big heads bob to the beat
       FB.drawBear(c, b.bear, x, y, size, a, Object.assign({ trueScale: z, evo: b.evo, head: big, crown: !!(mu && mu.crown) }, o));
       if (a.flash > 0.02) { c.globalAlpha = a.flash * 0.85; c.fillStyle = '#fffbe0'; D.ell(c, x, y - size * S * 0.5, size * S * 0.5, size * S * 0.58); c.fill(); c.globalAlpha = 1; }
       const n = b.star, r = Math.max(5.2, size * (n === 3 ? 0.125 : 0.11)), ty = y - size * S * (b.bear === 'pop' ? 1.12 : 1.08) - (a.hop * size) / 100 - r * 0.4 - (b.evo ? size * 0.07 : 0) - (big - 1) * size * 0.42 - (mu && mu.crown ? size * 0.2 : 0) + Math.sin(a.t * 2.4) * 1.2;
@@ -174,7 +166,7 @@
       const g = this.g, sim = g.sim, L = this.L, u = L.u, list = [], drag = g.drag && g.drag.moved ? g.drag.bear : null, sel = g.selected ? sim.find(g.selected) : null, act = drag || sel;
       c.save(); c.beginPath(); c.rect(L.board.x, L.board.y, L.board.w, L.board.h); c.clip();
       if (this.shake > 0.3) c.translate(Math.sin(this.t * 71) * this.shake, Math.cos(this.t * 83) * this.shake * 0.7);
-      this.drawKoi(c);
+      this.drawKoi(c); if (sim.mutator) FB.mutatorBack(this, c, sim.mutator.id);
       if (g.mode === 'prep' && !g.menus.top) this.drawRoute(c);
       for (const e of sim.enemies) if (e.aim) { // tea-master pour warning
         const p = L.project(e.aim.x, e.aim.y), k = clamp(1 - e.cast / 1.4, 0, 1), rx = e.aim.r * u, ry = rx * L.k; D.ell(c, p.x, p.y, rx, ry); D.fs(c, `rgba(255,70,60,${0.2 + 0.12 * Math.sin(this.t * 14)})`, '#fff', 3.4); D.ell(c, p.x, p.y, rx * k, ry * k); D.fs(c, 'rgba(255,90,70,.4)');
@@ -211,7 +203,7 @@
       }
       for (const gh of this.ghosts) if (!gh.ui) FB.drawBear(c, gh.bear, gh.x, gh.y, gh.size, gh.a, { shadow: false });
       for (const p of sim.projectiles) this.drawProj(c, p);
-      this.fx.draw(c, false);
+      FB.drawSurprise(this, c); this.fx.draw(c, false); this.nums.draw(c);
       if (this.houseHit > 0) { const h = L.house; c.globalAlpha = this.houseHit * 0.5; c.fillStyle = '#ff4a4a'; D.rr(c, h.x - h.w * 0.5, h.y - h.w * 0.7, h.w, h.w * 0.72, 12); c.fill(); c.globalAlpha = 1; }
       c.restore();
       if (this.hurtFlash > 0) { const B = L.board, v = c.createRadialGradient(B.w / 2, B.h / 2, Math.min(B.w, B.h) * 0.3, B.w / 2, B.h / 2, Math.max(B.w, B.h) * 0.7); v.addColorStop(0, 'rgba(255,40,40,0)'); v.addColorStop(1, `rgba(230,30,40,${0.55 * this.hurtFlash})`); c.fillStyle = v; c.fillRect(B.x, B.y, B.w, B.h); }

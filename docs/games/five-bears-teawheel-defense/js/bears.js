@@ -53,11 +53,17 @@
   FB.newAnim = () => ({
     t: Math.random() * 20, blink: 0, blinkT: FB.rand(0.6, 3), ear: 0, earT: FB.rand(1, 4), tilt: 0, tiltTo: 0, tiltT: FB.rand(1, 5), sq: 0, sqv: 0, hop: 0, hopv: 0,
     face: 1, faceTo: 1, lx: 0, ly: 0, lxT: 0, lyT: 0, lookT: FB.rand(1, 4), atk: -1, atkDur: 0.5, windK: 0.35, expr: null, exprT: 0, act: 0, actT: FB.rand(1.5, 5), pop: 1, combo: 0, prop: 1, flash: 0,
+    mood: null, moodT: 0, moodN: FB.rand(1.5, 5), party: 0, partyD: 0, lag: 0,
   });
+  /** Little idle faces, picked by personality. They only show while nothing louder is going on. */
+  const MOODS = { pop: ['joy', 'wink', 'proud'], dot: ['wink', 'sparkle', 'joy'], mochi: ['joy', 'shy', 'sparkle'], ink: ['smirk', 'proud', 'wink'], bao: ['yum', 'joy', 'sparkle'] };
   const A = (FB.Anim = {});
   A.squash = (a, v) => { a.sqv += v; };
   A.hop = (a, v) => { a.hopv = v; };
   A.express = (a, e, t) => { a.expr = e; a.exprT = t; };
+  A.mood = (a, m, t) => { a.mood = m; a.moodT = t; };
+  /** Joyful celebration bounce for t seconds, starting after an optional delay so a row of bears ripples. */
+  A.party = (a, t, delay) => { a.party = Math.max(a.party, t); a.partyD = delay || 0; };
   A.spawn = (a) => { a.pop = 0; A.squash(a, 3); A.express(a, 'happy', 0.9); };
   A.attack = (a, wind, cd) => { a.atk = 0; a.atkDur = clamp(cd * 0.92, 0.3, 0.62 + wind); a.windK = clamp(wind / a.atkDur, 0.15, 0.6); a.combo++; A.express(a, 'attack', a.atkDur + 0.12); };
   A.lookAt = (a, dx, dy) => { const m = Math.hypot(dx, dy) || 1; a.lxT = dx / m; a.lyT = dy / m; a.lookT = 1.2; if (Math.abs(dx) > 0.15 * m) a.faceTo = dx > 0 ? 1 : -1; };
@@ -78,7 +84,14 @@
     if (a.hop > 0 || a.hopv > 0) { a.hop += a.hopv * h; a.hopv -= 620 * h; if (a.hop <= 0) { a.hop = 0; a.hopv = 0; A.squash(a, -4.2); } }
     if (a.pop < 1) a.pop = Math.min(1, a.pop + dt * 2.6);
     if (a.exprT > 0 && (a.exprT -= dt) <= 0) a.expr = null;
-    if (a.atk >= 0 && (a.atk += dt / a.atkDur) >= 1) a.atk = -1;
+    if (a.atk >= 0 && (a.atk += dt / a.atkDur) >= 1) { a.atk = -1; if (Math.random() < 0.24) { a.expr = null; a.exprT = 0; A.mood(a, id === 'ink' ? 'smirk' : FB.pick(['wink', 'joy']), 0.7); } } // pleased with that one
+    if (a.party > 0) {
+      if (a.partyD > 0) a.partyD -= dt;
+      else { a.party -= dt; if (a.atk < 0 && a.expr !== 'hit') { a.expr = 'cheer'; a.exprT = 0.12; if (a.hop === 0) A.hop(a, 165); } }
+    }
+    if (a.moodT > 0) { if ((a.moodT -= dt) <= 0) a.mood = null; }
+    else if ((a.moodN -= dt) <= 0) { a.moodN = FB.rand(3, 7.5); if (!a.expr) { A.mood(a, FB.pick(MOODS[id]), FB.rand(0.9, 1.7)); a.ear = 1; } }
+    a.lag = FB.damp(a.lag, clamp(a.hopv / 420, -1, 1) - a.sq * 0.8, 14, dt); // ears trail behind every bounce
     a.flash = Math.max(0, a.flash - dt * 3);
     a.prop = Math.min(1, a.prop + dt * 2.4);
     if (a.act > 0) a.act = Math.max(0, a.act - dt); else if ((a.actT -= dt) <= 0) { a.act = 1.6; a.actT = FB.rand(3, 7); if (id === 'ink' || id === 'dot') A.hop(a, 0); }
@@ -106,7 +119,8 @@
     if (id === 'mochi') { p.rot += Math.sin(t * 1.35) * 0.055; p.sq -= act * 0.05; p.ly -= act * 5; p.ry -= act * 5; p.doze = act; }
     if (id === 'bao') { p.ly = lerp(p.ly, -38, act); p.ry = lerp(p.ry, -40, act); p.nib = act; p.rot += Math.sin(t * 1.7) * 0.02; }
     if (id === 'pop') { p.rot += Math.sin(t * 1.15) * 0.03; p.lx -= Math.sin(t * 1.15) * 2; p.rx -= Math.sin(t * 1.15) * 2; }
-    if (a.expr === 'happy') { const b = Math.sin(t * 13) * 3; p.lx = -LOOK[id].hx - 9; p.ly = -58 - b; p.rx = LOOK[id].hx + 9; p.ry = -58 + b; p.nib = 0; p.blow = 0; if (id === 'bao') { p.lx = -12; p.ly = -25 - b; p.rx = 15; p.ry = -27 - b; } }
+    if (a.expr === 'cheer') { p.rot += Math.sin(t * 8.5) * 0.13; p.sq += Math.sin(t * 17) * 0.02; }
+    if (a.expr === 'happy' || a.expr === 'cheer') { const b = Math.sin(t * 13) * (a.expr === 'cheer' ? 7 : 3); p.lx = -LOOK[id].hx - 9; p.ly = -58 - b; p.rx = LOOK[id].hx + 9; p.ry = -58 + b; p.nib = 0; p.blow = 0; if (id === 'bao') { p.lx = -12; p.ly = -25 - b; p.rx = 15; p.ry = -27 - b; } }
     if (a.atk >= 0) {
       const k = a.atk, w = a.windK;
       if (k < w) p = mixPose(p, set.wind, FB.ease.outCubic(k / w));
@@ -198,6 +212,7 @@
     } else if (kind === 'o') { D.ell(c, 0, y + w * 0.3, w * 0.24, w * 0.32); D.fs(c, '#9c2f38', '#5a2a1c', 1.6); }
     else if (kind === 'chew') { D.ell(c, 0, y + w * 0.22, w * (0.34 + 0.08 * Math.sin(t * 22)), w * (0.14 + 0.1 * Math.abs(Math.sin(t * 11)))); D.fs(c, '#9c2f38', '#5a2a1c', 1.5); }
     else if (kind === 'sad') { c.beginPath(); c.moveTo(-w * 0.42, y + w * 0.44); c.quadraticCurveTo(0, y + w * 0.02, w * 0.42, y + w * 0.44); c.stroke(); }
+    else if (kind === 'grin') { c.beginPath(); c.moveTo(-w * 0.4, y + 0.6); c.quadraticCurveTo(w * 0.24, y + w * 0.62, w * 0.72, y - w * 0.18); c.stroke(); c.beginPath(); c.arc(w * 0.74, y - w * 0.16, w * 0.1, -1.2, 1.6); c.stroke(); }
     else smile(1);
   }
 
@@ -234,9 +249,9 @@
   /* ---------- head ---------- */
   function drawHead(c, id, a, expr, p) {
     const L = LOOK[id], G = grads(c, id), panda = id === 'bao';
-    const wig = a.ear > 0 ? Math.sin(a.ear * 22) * a.ear * 0.2 : 0;
+    const wig = a.ear > 0 ? Math.sin(a.ear * 22) * a.ear * 0.24 : 0, lag = (a.lag || 0) * 0.34, mood = !expr && a.mood, cheer = expr === 'cheer', sparkle = cheer || mood === 'sparkle';
     for (const s of [-1, 1]) {
-      c.save(); c.translate(s * L.earX, L.earY); c.rotate(s * wig + (expr === 'attack' ? s * 0.16 : expr === 'sad' ? s * 0.35 : 0));
+      c.save(); c.translate(s * L.earX, L.earY); c.rotate(s * (wig + lag) + (mood === 'shy' ? s * 0.22 : 0) + (expr === 'attack' ? s * 0.16 : expr === 'sad' ? s * 0.35 : 0));
       const ec = panda ? L.limb : L.fur, el = panda ? L.limbLine : L.line;
       D.ell(c, s * 2, -3, L.earR, L.earR * 0.98); D.fs(c, ec, el, 2.3);
       D.ell(c, s * 1.6, -1.8, L.earR * 0.58, L.earR * 0.55); D.fs(c, L.ear);
@@ -257,7 +272,7 @@
     // everything on the face shifts slightly with gaze for a 3D head-turn feel
     c.save(); c.translate(a.lx * 2 + 1.2, a.ly * 1.3);
     if (panda) for (const s of [-1, 1]) { c.save(); c.translate(s * (L.eyeX + 1), L.eyeY + 1.6); c.rotate(s * 0.55); D.ell(c, 0, 0, 9.8, 12.2); D.fs(c, '#38343f'); c.restore(); }
-    for (const s of [-1, 1]) { c.save(); c.translate(s * (L.hx * 0.69), L.eyeY + 11.5); c.scale(1.05, 0.78); c.fillStyle = G.blush; c.fillRect(-9, -9, 18, 18); c.restore(); }
+    for (const s of [-1, 1]) { const q = mood === 'shy' || cheer ? 1.28 : 1; c.save(); c.translate(s * (L.hx * 0.69), L.eyeY + 11.5); c.scale(1.05 * q, 0.78 * q); c.fillStyle = G.blush; c.fillRect(-9, -9, 18, 18); if (q > 1) c.fillRect(-9, -9, 18, 18); c.restore(); }
     const [mw, mh, my] = L.mz;
     if (id !== 'mochi' && !panda) { D.ell(c, 0, my + 0.4, mw, mh); D.fs(c, L.muzzle, FB.rgba(L.line, id === 'ink' ? 0.55 : 0.3), 1.2); D.ell(c, -mw * 0.3, my - mh * 0.42, mw * 0.4, mh * 0.26); D.fs(c, 'rgba(255,255,255,.55)'); }
     else { D.ell(c, 0, my + 0.4, mw, mh); D.fs(c, 'rgba(255,255,255,.9)', 'rgba(160,140,160,.28)', 1.1); }
@@ -267,17 +282,22 @@
     let open = 1 - L.lids * 0.55, slant = 0, mode = null, wide = false;
     if (id === 'mochi' && p && p.doze) open -= p.doze * 0.3;
     if (id === 'ink') slant = 0.2;
-    if (expr === 'attack') { slant = id === 'pop' ? 0.6 : 0.72; open = 0.97; }
-    else if (expr === 'happy') mode = 'happy';
+    if (expr === 'attack') { slant = id === 'ink' ? 0.6 : 0.42; // plucky, never grumpy
+      open = 0.97; }
+    else if (expr === 'happy' || mood === 'joy' || mood === 'proud' || mood === 'yum') mode = 'happy';
+    else if (mood === 'shy') open *= 0.72;
+    else if (cheer && Math.sin(a.t * 5) > 0.35) mode = 'happy'; // beaming, then squeezing the eyes shut with joy
     else if (expr === 'hit') { wide = true; open = 1; slant = 0; }
     else if (expr === 'sad') { slant = -0.55; open = 0.86; }
     if (a.blink > 0 && !mode && !wide && expr !== 'attack') open *= 1 - Math.sin(Math.min(1, a.blink) * Math.PI) * 1;
     for (const s of [-1, 1]) {
       c.save(); c.translate(s * L.eyeX, L.eyeY);
       let o = open; if (id === 'dot' && p && p.blow > 0.4 && s > 0 && expr !== 'attack') o *= 0.6; // Dot squints one eye while aiming a bubble
-      eye(c, L, G, s, { open: o, slant, mode, wide, ink: mode && (panda) ? '#fff8f0' : mode && id === 'ink' ? '#ffe9cf' : ink, skin, lx: a.lx, ly: a.ly });
+      const m = mood === 'wink' && s > 0 ? 'happy' : mode;
+      eye(c, L, G, s, { open: o, slant: mood === 'smirk' && s > 0 ? 0 : slant, mode: m, wide, ink: m && panda ? '#fff8f0' : m && id === 'ink' ? '#ffe9cf' : ink, skin, lx: mood === 'shy' ? 0.9 : a.lx, ly: mood === 'shy' ? 0.7 : a.ly });
+      if (sparkle && !m) { const z = L.eR * (0.5 + 0.1 * Math.sin(a.t * 12)); D.star(c, -L.eR * 0.22, -L.eR * 0.26, z, 0.32, 4, a.t * 0.8); D.fs(c, '#fff'); D.star(c, L.eR * 0.34, L.eR * 0.36, z * 0.5, 0.32, 4, 0); D.fs(c, '#fff'); }
       // brows
-      const by = -L.eR * (panda ? 1.95 : 1.72) - (wide ? 2.4 : 0) - (mode ? 1.2 : 0);
+      const by = -L.eR * (panda ? 1.95 : 1.72) - (wide ? 2.4 : 0) - (mode ? 1.2 : 0) - (sparkle || mood === 'proud' ? 2 : 0) - (mood === 'smirk' && s > 0 ? 3.4 : 0);
       const inn = expr === 'attack' ? 3.4 : expr === 'sad' ? -2.6 : id === 'ink' ? 2 : id === 'pop' ? -0.9 : -0.3, out = expr === 'attack' ? -1.4 : expr === 'sad' ? 1.6 : 0.7;
       c.beginPath(); c.moveTo(-s * L.eR * 0.6, by + inn); c.quadraticCurveTo(0, by - 1.7 + (inn + out) * 0.3, s * L.eR * 0.68, by + out);
       c.strokeStyle = L.brow; c.lineWidth = id === 'ink' ? 3 : id === 'pop' ? 3 : 2.1; c.lineCap = 'round'; if (!panda || expr) c.stroke();
@@ -287,7 +307,7 @@
     const ny = my - mh * 0.44, nw = id === 'pop' ? 6 : 4.4;
     c.beginPath(); c.moveTo(-nw, ny - nw * 0.36); c.quadraticCurveTo(0, ny - nw * 0.95, nw, ny - nw * 0.36); c.quadraticCurveTo(nw * 0.85, ny + nw * 0.56, 0, ny + nw * 0.78); c.quadraticCurveTo(-nw * 0.85, ny + nw * 0.56, -nw, ny - nw * 0.36); c.closePath(); D.fs(c, L.nose, '#26120e', 1);
     D.ell(c, -nw * 0.3, ny - nw * 0.26, nw * 0.34, nw * 0.18, -0.2); D.fs(c, 'rgba(255,255,255,.8)');
-    const mk = expr === 'attack' ? (id === 'dot' ? 'o' : 'fierce') : expr === 'happy' ? 'open' : expr === 'hit' ? 'o' : expr === 'sad' ? 'sad' : p && p.blow > 0.4 ? 'o' : p && p.nib > 0.4 ? 'chew' : 'smile';
+    const mk = expr === 'attack' ? (id === 'dot' ? 'o' : 'fierce') : expr === 'happy' || cheer || mood === 'sparkle' ? 'open' : mood === 'yum' ? 'chew' : mood === 'smirk' || mood === 'wink' ? 'grin' : expr === 'hit' ? 'o' : expr === 'sad' ? 'sad' : p && p.blow > 0.4 ? 'o' : p && p.nib > 0.4 ? 'chew' : 'smile';
     const m0 = ny + nw * 0.78;
     if (mk === 'smile') { c.beginPath(); c.moveTo(0, m0); c.lineTo(0, m0 + 1.8); c.strokeStyle = '#5a2a1c'; c.lineWidth = 1.5; c.lineCap = 'round'; c.stroke(); }
     mouth(c, mk, m0 + (mk === 'smile' ? 1.7 : 1.2), id === 'pop' ? 9.6 : 7.6, a.t);
@@ -334,7 +354,7 @@
     const over = (s) => (s < 0 ? p.ly : p.ry) < L.hY - L.hy * 0.55;
     for (const s of [-1, 1]) if (over(s) || !front(s)) arm(s);
     if (id === 'dot') bowtie(c, -36, a.t);
-    c.save(); c.translate(0, L.hY); c.rotate(a.tilt * (a.atk >= 0 ? 0.2 : 1) + p.rot * 0.7);
+    c.save(); c.translate(0, L.hY); c.rotate(a.tilt * (a.atk >= 0 ? 0.2 : 1) + p.rot * 0.7 + (!a.expr && a.mood ? { proud: -0.09, shy: 0.13, wink: 0.1, smirk: -0.05 }[a.mood] || 0 : 0));
     if (o.head && o.head !== 1) { c.translate(0, -L.hy * (o.head - 1) * 0.86); c.scale(o.head, o.head); } // big-head mutator
     drawHead(c, id, a, a.expr || o.expr, p);
     layer('head'); layer('top');

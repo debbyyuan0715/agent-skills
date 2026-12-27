@@ -47,7 +47,7 @@
     constructor(onTick) {
       this.rot = [0.2, -0.5, 0.9]; this.spin = null; this.onTick = onTick || (() => {});
       this.glow = 0; this.flash = 0; this.result = null; this.matched = [false, false, false]; this.t = 0; this.kick = 0; this.cache = null; this.idle = true;
-      this.rings = FB.RINGS.map((r) => r.slice()); this.fresh = []; this.waiting = null; this.preview = null; this.rainbow = false;
+      this.rings = FB.RINGS.map((r) => r.slice()); this.fresh = []; this.waiting = null; this.preview = null; this.rainbow = false; this.petals = 0; this.speed = 1;
     }
     /** Swap in a new ring table; changed = [[ring, sector]] gets a pop-in glow. Waits for a running spin. */
     setRings(rings, changed) {
@@ -72,7 +72,7 @@
       };
     }
     update(dt) {
-      this.t += dt;
+      this.t += dt; this.petals += dt * (this.spin ? 2.6 : 0.3);
       if (this.fresh.length) { for (const f of this.fresh) f.t += dt; this.fresh = this.fresh.filter((f) => f.t < 2.6); }
       this.flash = Math.max(0, this.flash - dt * 1.6);
       this.kick *= Math.exp(-14 * dt);
@@ -82,7 +82,7 @@
         return;
       }
       const s = this.spin;
-      s.t += dt;
+      s.t += dt * this.speed;
       let live = false;
       s.rings.forEach((r, i) => {
         if (r.stop) return;
@@ -189,13 +189,26 @@
       if (this.flash > 0) { c.globalAlpha = this.flash * 0.3; c.fillStyle = '#fff8d8'; D.ell(c, 0, 0, R, R); c.fill(); c.globalAlpha = 1; }
       if (this.glow > 0) { const a = Math.min(1, this.glow); for (const [w, q] of [[13, 0.25], [6, 0.6], [2.4, 1]]) { c.beginPath(); c.arc(0, 0, R * 1.05, 0, TAU); c.strokeStyle = `rgba(255,222,70,${a * q * (0.8 + 0.2 * Math.sin(this.t * 10))})`; c.lineWidth = w * u; c.stroke(); } }
       if (this.rainbow) for (let i = 0; i < 24; i++) { const a = (i / 24) * TAU + this.t * 0.8; c.beginPath(); c.arc(0, 0, R * 1.06, a, a + TAU / 24 + 0.01); c.strokeStyle = `hsla(${(i * 15) | 0},95%,62%,${0.75 + 0.25 * Math.sin(this.t * 4 + i)})`; c.lineWidth = 6 * u; c.stroke(); }
-      this.drawHub(c, R * 0.27, u);
+      this.drawHub(c, R * 0.27, u); if (!o.plain) this.drawTeaAir(c, R, u);
       if (o.pointer !== false) { // pointer: lacquered peg that flicks on every plank
         c.save(); c.translate(0, -R * 1.09); c.rotate(-this.kick * 0.22 * (this.spin ? 1 : 0.4));
         c.beginPath(); c.moveTo(0, 27 * u); c.lineTo(-13 * u, -2 * u); c.arc(0, -4 * u, 13 * u, Math.PI, 0); c.closePath(); c.lineJoin = 'round';
         const g = c.createLinearGradient(-12 * u, 0, 12 * u, 0); g.addColorStop(0, '#ff7a68'); g.addColorStop(1, '#c4242c'); D.fs(c, g, '#64101a', 2.6 * u);
         D.ell(c, 0, -4 * u, 5 * u, 5 * u); D.fs(c, '#ffe07a', '#8a5312', 1.4 * u);
         c.restore();
+      }
+      c.restore();
+    }
+    /** Steam curling off the hub cup and a few blossom petals drifting round the rim. Driven by time alone, no particles. */
+    drawTeaAir(c, R, u) {
+      const t = this.t, hot = this.spin ? 1.7 : this.glow > 0 ? 1.4 : 1; c.save(); c.lineCap = 'round';
+      for (let i = 0; i < 3; i++) {
+        const k = (t * 0.32 * hot + i / 3) % 1, x = (i - 1) * R * 0.075, y = -k * R * 0.42, w = R * 0.05 * (1 + k); c.globalAlpha = Math.sin(k * Math.PI) * 0.4;
+        c.beginPath(); c.moveTo(x, y); c.bezierCurveTo(x + Math.sin(t * 2 + i) * w * 2, y - R * 0.06, x - Math.sin(t * 2 + i) * w * 2, y - R * 0.12, x + Math.sin(t * 1.6 + i * 2) * w, y - R * 0.18); c.strokeStyle = '#fff'; c.lineWidth = (5 + k * 7) * u; c.stroke();
+      }
+      for (let i = 0; i < 7; i++) {
+        const a = this.petals * (0.8 + (i % 3) * 0.12) + i * 0.9, r = R * (1.02 + 0.07 * Math.sin(t * 0.9 + i * 2)), z = R * (0.034 + (i % 3) * 0.008); c.save(); c.translate(Math.cos(a) * r, Math.sin(a) * r); c.rotate(a * 2 + t * 0.7); c.scale(1, 0.55 + 0.4 * Math.sin(t * 1.8 + i)); c.globalAlpha = 0.92;
+        c.beginPath(); c.moveTo(0, z); c.quadraticCurveTo(-z * 1.3, -z * 0.2, -z * 0.3, -z); c.lineTo(0, -z * 0.6); c.lineTo(z * 0.3, -z); c.quadraticCurveTo(z * 1.3, -z * 0.2, 0, z); FB.D.fs(c, i % 2 ? '#ffb3cc' : '#ffdbe7', 'rgba(190,80,120,.55)', u); c.restore();
       }
       c.restore();
     }

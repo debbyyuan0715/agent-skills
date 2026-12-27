@@ -8,8 +8,11 @@
      bears    addBear(type, star, 'bench'|'grid'|{col,row})  placeBear(slot,col,row)  merge(idA,idB)  chooseEvolution(0|1)
      charms   offerDraft([ids])  chooseDraft(0..2)  skipDraft()  addRelic(id)
      combat   damageEnemy(id,n)  killAllEnemies()  setHouseHp(n)
+     secrets  triggerSurprise('spirit'|'petals'|'koi'|'tortoise')  catchSpirit()  goldenTeapot() = next spin is a three-of-a-kind  pokeBear(id) (title, tea party)
+              showTeaParty() = jump to the wave 21 curtain call   getNumbers() = on-screen damage numbers [{x,y,w,h,crit,boss}]
      menus    openSettings()  openAchievements()  openTeaHouse()  openCharms()  closeModal()  setVolume(key,0..1)  giveLeaves(n)  buyUpgrade(id)
-   getState().modal is null or 'evolve' | 'draft' | 'settings' | 'trophies' | 'teahouse' | 'charms'; an open modal freezes the battle. */
+   getState().modal is null or 'evolve' | 'draft' | 'settings' | 'trophies' | 'teahouse' | 'charms'; an open modal freezes the battle.
+   getState().surprise is the visitor on stage or null; .brew the bear kind enjoying a Fresh Brew; .teapots and .spirits count this run's finds. */
 (function () {
   'use strict';
   const FB = window.FB, STEP = 1 / 60;
@@ -52,7 +55,7 @@
       this.c = this.canvas.getContext('2d', { willReadFrequently: this.soft }); this.b = this.bg.getContext('2d', { alpha: false, willReadFrequently: this.soft });
       this.yt = new PlayablesAdapter(); this.audio = new FB.Audio(); this.music = new FB.Music(this.audio); this.save = freshSave(); this.focus = null; this.usingPad = false; this.autoSpin = false; this.spinT = 0; this.draftT = 0; this.earned = 0; this.lowFx = false; this.nav = new FB.Nav(this); this.menus = new FB.Menus(this);
       this.mode = 'title'; this.prevMode = 'prep'; this.speed = 1; this.auto = false; this.autoT = 0; this.sim = null;
-      this.selected = null; this.drag = null; this.pressed = null; this.hoverKey = null; this.hoverCell = null; this.overlayT = 0; this.frames = 0; this.fps = 60; this.fpsN = 0; this.fpsT = 0; this.acc = 0; this.dropPoint = null; this.saveT = 0;
+      this.selected = null; this.drag = null; this.pressed = null; this.hoverKey = null; this.hoverCell = null; this.overlayT = 0; this.frames = 0; this.fps = 60; this.fpsN = 0; this.fpsT = 0; this.acc = 0; this.dropPoint = null; this.saveT = 0; this.poked = new Set(); this.hugT = 0;
       this.wheel = new FB.Wheel((ring, k, stop) => this.audio.play(stop ? 'stop' : 'tick', ring)); this.titleWheel = new FB.Wheel();
       this.view = new FB.View(this); this.ui = new FB.UI(this);
       this.ach = new FB.AchievementTracker([], (a) => { this.menus.toast(a); this.persist(); });
@@ -138,6 +141,7 @@
       const wasTitle = this.mode === 'title'; if (m === 'paused') this.prevMode = this.mode;
       this.mode = m; this.overlayT = 0; this.hoverKey = null; this.pressed = null;
       this.focus = null; if (this.usingPad) this.nav.focusFirst(); if (m === 'victory') { this.view.confetti(60, this.layout.W / 2, this.layout.H * 0.3); this.view.shake = 0; }
+      if (m === 'victory' && this.sim.final) { this.ui.toastN = null; this.view.pot = null; this.poked.clear(); for (const id of FB.BEAR_IDS) Object.assign(this.ui.titleAnims[id], { bowed: false, expr: null, party: 0 }); }
       if (wasTitle !== (m === 'title')) { this.view.fx.list.length = 0; this.paintBg(); }
     }
     /** Checkpoint is always a prep-phase state, so leaving mid-battle resumes at the start of that wave. */
@@ -158,6 +162,7 @@
         case 'autoSpin': if (!live) return false; this.autoSpin = !this.autoSpin; this.spinT = 0; this.audio.play('click'); this.persist(); return true;
         case 'settings': case 'trophies': case 'teahouse': this.menus.open(name); return true;
         case 'charms': if (live) this.menus.open('charms'); return live;
+        case 'spirit': return live && !this.menus.top && !!this.sim && this.sim.catchSpirit();
         case 'secret': case 'endless': return this.continueRun(name);
         case 'continue': if (m === 'title' && this.save.run) { this.audio.play('click'); this.startRun({}, this.save.run); } return true;
         case 'spin': return live && this.spin();
@@ -186,6 +191,14 @@
       fx.burst('star', w.x, w.y, big ? 26 : 13, big ? 420 : 300, { ui: true, size: 11 * this.layout.s, life: 1, drag: 1.8 });
       this.view.confetti(big ? 48 : 16, w.x, w.y); fx.text(w.x, w.y + w.r * 0.52, big ? '★ ★ ★' : '★ ★', '#ffe04a', w.r * 0.34, { ui: true, life: 1.3, vy: -26, g: 10, edge: '#8a3a08' });
       if (big) this.view.shake = 7;
+    }
+    /** Bears on the title and at the tea party love to be poked; greeting all five starts a group hug. */
+    poke(x, y) { const l = this.mode === 'title' || (this.mode === 'victory' && this.sim.final) ? this.ui.spots : [], b = l.slice().reverse().find((q) => Math.hypot(x - q.x, y - q.y) < q.r); return b ? this.pokeBear(b.id) : false; }
+    pokeBear(id) {
+      const b = this.ui.spots.find((q) => q.id === id), s = this.layout.s, fx = this.view.fx; if (!b || !(this.mode === 'title' || this.mode === 'victory')) return false;
+      FB.Anim.party(b.a, 0.9); FB.Anim.squash(b.a, -5); this.audio.play('giggle'); fx.burst('heart', b.x, b.y - b.r * 0.8, 5, 90 * s, { ui: true, size: 8 * s, g: -70, life: 1 }); this.poked.add(id);
+      if (this.poked.size === 5) { this.poked.clear(); this.hugT = 8; this.audio.play('cheers'); for (const q of this.ui.spots) FB.Anim.party(q.a, 3, Math.random() * 0.3); this.view.confetti(70, this.layout.W / 2, this.layout.H * 0.35); FB.petalGust(this.view, 40); fx.text(this.layout.W / 2, this.layout.H * (this.layout.portrait ? 0.3 : 0.2), 'FAMILY HUG!', '#ffe45a', 38 * s, { ui: true, life: 2.4, vy: -16, g: 0, edge: '#7a2f08' }); }
+      return true;
     }
     startWave() { if (this.mode !== 'prep' || !this.sim || this.menus.top || this.sim.draft || this.sim.evoQueue.length) return false; this.persist(true); if (!this.sim.startWave()) return false; this.setMode('battle'); return true; }
     setSpeed(n) { n = n | 0; if (![1, 2, 3].includes(n)) return false; this.speed = n; this.audio.play('click'); this.persist(); return true; }
@@ -219,6 +232,7 @@
         else if (k === 'KeyM') this.act('mute');
         else if (k === 'KeyA') this.act('autoSpin');
         else if (k === 'KeyC') this.act('charms');
+        else if (k === 'KeyT') this.act('spirit');
         else if (k === 'KeyO') { if (this.mode === 'title' || this.mode === 'paused') this.act('settings'); }
         else if (k === 'KeyX' || k === 'Delete') this.act('sell');
       });
@@ -230,7 +244,8 @@
       if (m === 'title') { add('play', L.playButton); if (this.save.run) add('continue', L.continueButton); if (this.save.ngUnlocked) add('ng', L.ngButton); L.diffButtons.forEach((r, i) => add('diff' + i, r)); ['teahouse', 'trophies', 'settings'].forEach((k, i) => add(k, L.titleIcons[L.portrait ? i : 2 - i])); add('titleMute', L.titleMute); return l; }
       if (!this.live) { const O = this.overlayBtns; for (const k in O) add('o_' + k, O[k]); return l; }
       add('spin', L.spinButton); add('autoSpin', L.autoSpinButton); add('start', L.startWaveButton); add('auto', L.autoButton); add('pause', L.pauseButton); add('mute', L.muteButton);
-      L.speedButtons.forEach((r, i) => add('speed' + i, r)); L.benchSlots.forEach((r, i) => add('bench' + i, r)); add('sell', L.sellButton); if (this.sim && this.sim.relics.length) add('charms', L.charmStrip); return l;
+      L.speedButtons.forEach((r, i) => add('speed' + i, r)); L.benchSlots.forEach((r, i) => add('bench' + i, r)); add('sell', L.sellButton); if (this.sim && this.sim.relics.length) add('charms', L.charmStrip);
+      const ev = this.sim && this.sim.event; if (ev && ev.kind === 'spirit') { const p = FB.spiritAt(this.sim, L), r = L.u * 0.5; add('spirit', { x: p.x - r, y: p.y - r, w: r * 2, h: r * 2 }); } return l;
     }
     /** Name of the interactive element at a point. */
     hit(x, y) {
@@ -249,7 +264,8 @@
       const k = this.hit(x, y), live = this.live && !this.menus.top; this.move(x, y, touch);
       if (k && k.startsWith('m_sl_')) { this.menus.drag = k.slice(2); this.menus.slide(this.menus.drag, x); }
       this.pressed = k && !k.startsWith('bench') ? k : null;
-      if (!live) return;
+      if (k === 'spirit') { this.pressed = null; this.act('spirit'); return; } // it moves, so touching it is enough
+      if (!live) { if (!k && !this.menus.top) this.poke(x, y); return; }
       const b = this.bearAt(x, y);
       this.downAt = { x, y };
       if (b && !this.view.hidden.has(b.id)) this.drag = { bear: b, x, y, sx: x, sy: y, moved: false, lift: touch ? 34 * this.layout.s : 0 };
@@ -301,7 +317,7 @@
     /* ---------- frame ---------- */
     /** Advance everything by real seconds dt. rate = battle speed multiplier. */
     update(dt, rate) {
-      this.ui.update(dt); this.menus.update(dt); this.music.setMood(this.mode === 'title' ? 'title' : this.mode === 'victory' ? 'finale' : this.mode === 'battle' ? (this.sim.boss ? 'boss' : 'battle') : this.mode === 'paused' ? this.music.mood || 'calm' : 'calm');
+      this.ui.update(dt); this.menus.update(dt); if (this.hugT > 0) this.hugT -= dt; const tw = this.sim && this.sim.twist; this.wheel.speed = (tw && tw.wheel) || 1; this.music.setMood(this.mode === 'title' ? 'title' : this.mode === 'victory' ? 'finale' : this.mode === 'battle' ? (this.sim.boss ? 'boss' : 'battle') : this.mode === 'paused' ? this.music.mood || 'calm' : 'calm');
       if (this.mode === 'title') { this.titleWheel.update(dt); this.view.update(dt, dt); return; }
       this.overlayT += dt;
       if (this.mode === 'paused') return;
@@ -355,6 +371,7 @@
           enemies: s ? s.enemies.filter((e) => !e.dead).map((e) => ({ id: e.id, type: e.type, hp: e.hp, maxHp: e.maxHp, progress: Math.max(0, e.d / FB.PATH_LEN), slowed: e.slowT > 0, boss: e.boss })) : [],
           enemiesKilled: s ? s.stats.kills : 0, totalDamageDealt: s ? Math.round(s.stats.damage) : 0,
           boss: b ? { type: b.type, hp: b.hp, maxHp: b.maxHp, phase: b.phase, defeated: false } : lb ? Object.assign({}, lb) : null,
+          surprise: s && s.event ? s.event.kind : null, brew: s && s.brew ? s.brew.bear : null, teapots: s ? s.stats.teapots | 0 : 0, spirits: s ? s.stats.spirits | 0 : 0,
           relics: s ? s.relics.slice() : [], difficulty: s ? s.difficulty : 'normal', achievements: [...g.ach.unlocked], audioEnabled: g.audio.enabled, ytgameDetected: g.yt.detected, frames: g.frames, fps: Math.round(g.fps * 10) / 10,
           spins: s ? s.stats.spins : 0, merges: s ? s.stats.merges : 0, summons: s ? s.stats.summons : 0,
         };
@@ -389,6 +406,12 @@
       skipDraft() { const s = S(); if (!s || !s.draft) return false; if (g.menus.kind === 'draft') g.menus.close(); return s.skipDraft(); },
       offerDraft(ids) { const s = S(); if (!s) return false; s.draft = ids && ids.length ? ids.filter((x) => FB.Relics.get(x)) : FB.Relics.roll(s, 3, false); g.draftT = 0; return s.draft.slice(); },
       addRelic: (id) => (S() ? S().addRelic(id) : false),
+      triggerSurprise(kind) { const s = S(); if (!s || !FB.SURPRISES[kind]) return false; if (!s.inBattle && !g.startWave()) return false; return s.beginEvent(kind); },
+      catchSpirit: () => g.act('spirit'),
+      goldenTeapot() { const s = S(); if (!s) return false; const b = FB.BEAR_IDS.find((id) => s.rings.every((r) => r.includes(id))); s.forced = [b, b, b]; return b; },
+      pokeBear: (id) => g.pokeBear(id),
+      showTeaParty() { if (!S()) g.startRun(); const s = S(); g.menus.stack.length = 0; s.gotoWave(FB.SECRET_WAVE); s.startWave(); s.queue.length = 0; s.clearWave(); return g.mode === 'victory' && s.final; },
+      getNumbers: () => g.view.nums.list.map((q) => ({ x: q.x - q.hw, y: q.y0 - q.rise * FB.ease.outCubic(Math.min(1, q.t / q.life)) - q.size * 0.6, w: q.hw * 2, h: q.size * 1.2, crit: q.crit, boss: q.boss })),
       startNGPlus() { g.save.ngUnlocked = true; g.startRun({ ng: true }); return true; },
       unlockNGPlus() { g.save.ngUnlocked = true; g.persist(); return true; },
       getMutator() { const m = S() && S().mutator; return m ? { id: m.id, name: m.name, tag: m.tag } : null; },
