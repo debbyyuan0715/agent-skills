@@ -1,9 +1,9 @@
 # agent-skills
 
-一組給 AI 助理（Claude、Cursor、Codex 等支援 `SKILL.md` 格式的工具）使用的自訂技能，共 22 個，涵蓋內容創作、市場研究、成衣工廠現場作業與 Gemini 工具使用。每個技能都以繁體中文搭配英文撰寫。
-A collection of custom agent skills (the `SKILL.md` format used by Claude, Cursor, Codex and similar tools), 22 in total, for content creation, market research, garment-factory floor operations, and Gemini tooling. Every skill is written in both Traditional Chinese and English.
+一組給 AI 助理（Claude、Cursor、Codex 等支援 `SKILL.md` 格式的工具）使用的自訂技能，共 27 個，涵蓋內容創作、市場研究、成衣工廠現場作業、Gemini 工具使用、助理管理、免費資源分享、LINE 機器人與音訊品管。每個技能都以繁體中文搭配英文撰寫。
+A collection of custom agent skills (the `SKILL.md` format used by Claude, Cursor, Codex and similar tools), 27 in total, for content creation, market research, garment-factory floor operations, Gemini tooling, assistant onboarding, free-resource sharing, LINE bots and audio QC. Every skill is written in both Traditional Chinese and English.
 
-## 技能清單 / Skills（22）
+## 技能清單 / Skills（27）
 
 | 分類 / Category | 技能 / Skill | 用途 / Purpose |
 |---|---|---|
@@ -28,6 +28,11 @@ A collection of custom agent skills (the `SKILL.md` format used by Claude, Curso
 | 成衣工廠 Garment factory | [garment-line-balancing](skills/garment-line-balancing/SKILL.md)<br>車縫產線平衡與小時產量效率<br>Sewing Line Balancing and Hourly Output & Efficiency | 車縫產線平衡（節拍、瓶頸、平衡率、Pitch 圖、SAM）與小時產量、效率看板（中英對照）。<br>Sewing line balancing (takt, bottleneck, balancing rate, Pitch diagram, SAM) and hourly output / efficiency (bilingual). |
 | 成衣工廠 Garment factory | [garment-aql-inspection](skills/garment-aql-inspection/SKILL.md)<br>AQL 成品抽檢<br>AQL Finished-Goods Inspection | ANSI/ASQ Z1.4 正常一次抽樣 AQL 成品抽檢：樣本數、Ac/Re 與 PASS/FAIL 判定（中英對照）。<br>ANSI/ASQ Z1.4 normal single-sampling AQL inspection: sample size, Ac/Re and PASS/FAIL (bilingual). |
 | 成衣工廠 Garment factory | [garment-fabric-inventory](skills/garment-fabric-inventory/SKILL.md)<br>布捲／輔料盤點與 QR 標籤<br>Fabric Roll & Trims Inventory and QR Labels | 布捲／輔料盤點、碼↔公尺換算與 QR 標籤（中英對照）。<br>Fabric-roll / trims inventory, yards ↔ meters conversion and QR labels (bilingual). |
+| 助理管理 Assistants | [bot-onboarding-guardrails](skills/bot-onboarding-guardrails/SKILL.md)<br>新助理入職與省額度把關<br>Bot Onboarding & Low-Token Guardrails | 依「聘用／訓練／自動化／把關」四階段設定新助理，沒變化就安靜結束，四行回報，附第一則訊息範本。<br>Set up a new assistant in four stages (Hire / Train / Automate / Guard), stay quiet on no-change runs, report in four lines; includes a first-message template. |
+| 內容創作 Content | [bilingual-1plus1-resource-card](skills/bilingual-1plus1-resource-card/SKILL.md)<br>雙語易翻譯 1+1 免費資源圖卡<br>Bilingual, Translation-Friendly 1+1 Resource Card | 把主流＋冷門寶藏免費網站做成高對比、中英雙語的 4:5 圖卡，各國讀者都能輕鬆翻譯，附純文字草稿與產生腳本。<br>Make a high-contrast bilingual 4:5 card pairing a mainstream and a hidden-gem free site, easy for readers anywhere to translate, with a plain-text draft and render script. |
+| 網站 Sites | [free-resources-1plus1-site](skills/free-resources-1plus1-site/SKILL.md)<br>免費資源 1+1 靜態網站<br>Free Resources 1+1 Static Site | 用純 Python 產生 GitHub Pages 雙語免費資源庫，每天新增一組 1+1，附中英切換、搜尋與篩選。<br>Generate a bilingual GitHub Pages free-resource library with pure Python, add one 1+1 pair per day, with language toggle, search and filters. |
+| 工具 Tools | [line-workers-ai-bot](skills/line-workers-ai-bot/SKILL.md)<br>LINE × Cloudflare Workers AI 機器人範本<br>LINE Bot Template on Cloudflare Workers AI | 省 token 的 LINE webhook 範本：群組被叫到才回覆、KV 短期記憶、看圖、語音轉文字、免費即時匯率／股價／新聞，附 46 項單元測試。<br>Low-token LINE webhook template: replies in groups only when addressed, KV short-term memory, vision, voice transcription, free live FX/stock/news, with 46 unit tests. |
+| 影像創作 Video | [tts-audio-qc](skills/tts-audio-qc/SKILL.md)<br>TTS 與旁白音訊品管<br>TTS and Narration Audio QC | 拆開造成爆音的雙層 TTS WAV，逐段檢查音高、響度、音色與爆音，對齊字幕，核對讀音。<br>Unwrap double-wrapped TTS WAVs that cause pops, check pitch, loudness, timbre and clicks per segment, align subtitles and verify pronunciation. |
 | 成衣工廠 Garment factory | [zh-id-factory-translate](skills/zh-id-factory-translate/SKILL.md)<br>中文 ↔ 印尼文 工廠訊息翻譯<br>Chinese ↔ Bahasa Indonesia Factory Message Translation | 成衣工廠現場的中文 ↔ 印尼文訊息翻譯。<br>Chinese ↔ Bahasa Indonesia translation for the factory floor. |
 
 想直接使用現成的 Excel 抽檢報表，可用 [三語 AQL 抽檢報表 Excel（US$9）](https://debbydreams6.gumroad.com/l/ziqdhf)；免費線上計算工具見 [成衣現場工具](https://debbyyuan0715.github.io/garment-floor-tools/)。
@@ -39,12 +44,17 @@ Want a ready-to-use Excel spreadsheet? See the [trilingual AQL inspection Excel 
   A trilingual AQL inspection report in Excel that follows the same sampling logic as `garment-aql-inspection`: enter lot size, inspection level and AQL to get sample size n and Ac/Re, with an automatic PASS/FAIL verdict. US$9.
   [Gumroad](https://debbydreams6.gumroad.com/l/ziqdhf) · 免費線上工具 / Free online tool: https://debbyyuan0715.github.io/garment-floor-tools/offline/
 
+## 目標進度 / Progress Toward 100 Skills
+
+**27 / 100**（2026-12-28 更新：新增 5 個自寫技能）。每三週審視一次，把新的自寫或重新組合的技能整理上架。
+**27 / 100** (updated 2026-12-28: 5 new original skills). Reviewed every three weeks to package and publish new original or recomposed skills.
+
 ## 使用方式 / Usage
 
 1. 複製需要的技能資料夾（例如 `skills/comment-mining/`）到你的工具讀取技能的目錄，例如 Claude Code 的 `~/.claude/skills/` 或專案內的 `.claude/skills/`。
    Copy the skill folder you need into your tool's skills directory, e.g. `~/.claude/skills/` for Claude Code or `.claude/skills/` inside a project.
-2. 每個技能資料夾只含 `SKILL.md`（`self-verify` 另附 `templates/` 三個原則檔範本）。部分技能提到的輔助腳本或離線工具（以 `<scripts-dir>`、`<tool-dir>` 表示）**不包含在本倉庫**，請依自己的環境準備或改用等效工具。
-   Each skill folder contains only `SKILL.md` (`self-verify` also includes three principle-file templates in `templates/`). Helper scripts or offline tools referenced by some skills (shown as `<scripts-dir>` / `<tool-dir>`) are **not included**; supply your own or use an equivalent.
+2. 大多數技能資料夾只含 `SKILL.md`（`self-verify` 另附 `templates/` 三個原則檔範本）；`bot-onboarding-guardrails`、`bilingual-1plus1-resource-card`、`free-resources-1plus1-site`、`line-workers-ai-bot`、`tts-audio-qc` 另外附上可直接使用的範本或腳本。部分技能提到的輔助腳本或離線工具（以 `<scripts-dir>`、`<tool-dir>` 表示）**不包含在本倉庫**，請依自己的環境準備或改用等效工具。
+   Most skill folders contain only `SKILL.md` (`self-verify` also includes three principle-file templates in `templates/`); `bot-onboarding-guardrails`, `bilingual-1plus1-resource-card`, `free-resources-1plus1-site`, `line-workers-ai-bot` and `tts-audio-qc` also ship ready-to-use templates or scripts. Helper scripts or offline tools referenced by some skills (shown as `<scripts-dir>` / `<tool-dir>`) are **not included**; supply your own or use an equivalent.
 3. 需要 API 金鑰的技能（如 Gemini API、SocialClaw）只從環境變數讀取，請勿把金鑰寫進檔案。
    Skills that need API keys read them from environment variables only; never write keys into files.
 

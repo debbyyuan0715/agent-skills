@@ -1,0 +1,17 @@
+{
+  "brand": "@your-handle · Your Brand",
+  "theme_en": "Free University Learning",
+  "title_zh": "免費名校自學 1+1",
+  "subtitle_zh": "一個大型免費課程圖書館，加上一個幫你排好學習順序的路線圖。",
+  "main_name": "Example OpenCourseWare",
+  "main_url": "https://example.com/",
+  "main_desc_zh": "名校公開課程的講義、作業與錄影免費看。",
+  "main_desc_en": "Free lecture notes, assignments and videos from a university open-course site.",
+  "gem_name": "Example Study Roadmap",
+  "gem_url": "https://www.example.org/",
+  "gem_desc_zh": "把多所名校的免費課照學習順序排好，不用自己找從哪裡開始。",
+  "gem_desc_en": "Orders free courses from several universities into a study sequence.",
+  "footer_zh": "先收藏，有空挑一門開始",
+  "footer_en": "Bookmark and start with one course",
+  "date": "2026.01.05"
+}

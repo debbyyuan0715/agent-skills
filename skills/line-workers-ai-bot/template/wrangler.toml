@@ -1,0 +1,17 @@
+name = "line-ai-bot"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[ai]
+binding = "AI"
+
+# Short-term conversation memory (last 6 user+assistant turns, 24h TTL).
+# Namespace title: LINE_BOT_MEMORY
+[[kv_namespaces]]
+binding = "MEMORY"
+id = "YOUR_KV_NAMESPACE_ID"
+
+# Secrets are set as encrypted Worker secrets, never stored here:
+#   wrangler secret put LINE_CHANNEL_SECRET
+#   wrangler secret put LINE_CHANNEL_ACCESS_TOKEN

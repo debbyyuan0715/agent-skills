@@ -1,0 +1,45 @@
+{
+  "site": {
+    "name_zh": "免費資源 1+1",
+    "name_en": "Free 1+1 Picks",
+    "handle": "@your-handle",
+    "url": "https://example.github.io/free-resources-1plus1/",
+    "updated": "2026-01-05"
+  },
+  "pairs": [
+    {
+      "id": "pair-01",
+      "number": 1,
+      "date": "2026-01-05",
+      "theme_zh": "免費名校自學",
+      "theme_en": "Free University Learning",
+      "category": "learning",
+      "mainstream_id": "example-ocw",
+      "gem_id": "example-roadmap"
+    }
+  ],
+  "resources": [
+    {
+      "id": "example-ocw",
+      "name": "Example OpenCourseWare",
+      "name_en": "Example OpenCourseWare",
+      "url": "https://example.com/",
+      "tier": "mainstream",
+      "category": "learning",
+      "desc_zh": "名校公開課程的講義、作業與錄影免費看。",
+      "desc_en": "Free lecture notes, assignments and videos from a university open-course site.",
+      "added_date": "2026-01-05"
+    },
+    {
+      "id": "example-roadmap",
+      "name": "Example Study Roadmap",
+      "name_en": "Example Study Roadmap",
+      "url": "https://example.org/",
+      "tier": "gem",
+      "category": "learning",
+      "desc_zh": "把多所名校的免費課照學習順序排好，不用自己找從哪裡開始。",
+      "desc_en": "Orders free courses from several universities into a study sequence, so you know where to start.",
+      "added_date": "2026-01-05"
+    }
+  ]
+}

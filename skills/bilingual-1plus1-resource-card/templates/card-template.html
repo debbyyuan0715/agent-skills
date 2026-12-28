@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1080px;
+    height: 1350px;
+    background: #F8FAFC;
+    font-family: "Noto Sans CJK TC", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Inter", system-ui, -apple-system, sans-serif;
+    color: #0F172A;
+    padding: 64px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 3px solid #0F172A;
+    padding-bottom: 24px;
+  }
+  .brand {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: #0F172A;
+  }
+  .badge {
+    background: #0F172A;
+    color: #FFFFFF;
+    font-size: 22px;
+    font-weight: 700;
+    padding: 10px 22px;
+    border-radius: 999px;
+    letter-spacing: 0.06em;
+  }
+  .hero {
+    margin-top: 36px;
+    margin-bottom: 32px;
+  }
+  .hero-en {
+    font-size: 24px;
+    font-weight: 700;
+    color: #2563EB;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .hero h1 {
+    font-size: 56px;
+    font-weight: 900;
+    line-height: 1.22;
+    color: #0F172A;
+  }
+  .hero p {
+    margin-top: 16px;
+    font-size: 28px;
+    color: #475569;
+    line-height: 1.5;
+  }
+  .cards {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+    flex: 1;
+  }
+  .card {
+    background: #FFFFFF;
+    border: 2px solid #CBD5E1;
+    border-radius: 24px;
+    padding: 40px 44px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+  }
+  .card.gem {
+    border-color: #2563EB;
+    background: #EFF6FF;
+  }
+  .tag-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+  }
+  .tag {
+    display: inline-block;
+    font-size: 22px;
+    font-weight: 800;
+    padding: 8px 18px;
+    border-radius: 10px;
+    letter-spacing: 0.04em;
+  }
+  .tag-main {
+    background: #E2E8F0;
+    color: #1E293B;
+  }
+  .tag-gem {
+    background: #2563EB;
+    color: #FFFFFF;
+  }
+  .url {
+    font-size: 26px;
+    font-weight: 700;
+    color: #1D4ED8;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  .site-name {
+    font-size: 44px;
+    font-weight: 900;
+    color: #0F172A;
+    margin-bottom: 14px;
+  }
+  .desc {
+    font-size: 28px;
+    line-height: 1.55;
+    color: #1E293B;
+    font-weight: 500;
+  }
+  .desc-en {
+    margin-top: 12px;
+    font-size: 23px;
+    line-height: 1.45;
+    color: #475569;
+    font-weight: 500;
+  }
+  .footer {
+    margin-top: 32px;
+    padding-top: 24px;
+    border-top: 2px solid #CBD5E1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 24px;
+    color: #334155;
+    font-weight: 700;
+  }
+  .footer-note {
+    color: #0F172A;
+  }
+</style>
+</head>
+<body>
+  <div class="top-bar">
+    <div class="brand">{{BRAND}}</div>
+    <div class="badge">FREE 1+1 PICK</div>
+  </div>
+
+  <div class="hero">
+    <div class="hero-en">{{THEME_EN}} · Mainstream + Hidden Gem</div>
+    <h1>{{TITLE_ZH}}</h1>
+    <p>{{SUBTITLE_ZH}}</p>
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <div class="tag-row">
+        <span class="tag tag-main">01 · MAINSTREAM 主流必收</span>
+        <span class="url">{{MAIN_DOMAIN}}</span>
+      </div>
+      <div class="site-name">{{MAIN_NAME}}</div>
+      <div class="desc">{{MAIN_DESC_ZH}}</div>
+      <div class="desc-en" lang="en">{{MAIN_DESC_EN}}</div>
+    </div>
+
+    <div class="card gem">
+      <div class="tag-row">
+        <span class="tag tag-gem">02 · HIDDEN GEM 非主流寶藏</span>
+        <span class="url">{{GEM_DOMAIN}}</span>
+      </div>
+      <div class="site-name">{{GEM_NAME}}</div>
+      <div class="desc">{{GEM_DESC_ZH}}</div>
+      <div class="desc-en" lang="en">{{GEM_DESC_EN}}</div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div class="footer-note">{{FOOTER_ZH}} · {{FOOTER_EN}}</div>
+    <div>{{DATE}}</div>
+  </div>
+</body>
+</html>
