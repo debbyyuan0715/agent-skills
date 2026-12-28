@@ -15,6 +15,12 @@
       this.diff = FB.DIFFICULTY[this.difficulty];
       this.meta = o.meta || {};
       this.ng = !!o.ng;                    // NG+ Encore run with per-tier mutators
+      this.asc = clamp(o.asc | 0, 0, FB.MAX_ASCENSION); this.ascM = FB.ascensionMods(this.asc); // Ascension level and its summed rules
+      this.pity = 0;                       // Lucky Spin gauge, 0..STRATEGY.pityMax
+      this.focusBear = null;               // family the wheel leans towards
+      this.waveRerolls = 0;                // smart rerolls bought this wave (each costs more)
+      this.lastSpin = null;                // what a smart reroll would refresh
+      this.synKey = '';
       this.endless = false; this.final = false; this.banked = 0; this.hasteT = 0; this.guard = 0;
       this.relics = [];                    // ids, repeated when stacked
       this.tiles = [];                     // permanent wheel edits [ring, sector, symbol]
@@ -45,6 +51,7 @@
       this.jackpot = false;
       this.forced = null;
       this.brew = null;                    // Fresh Brew {bear, t}
+      if (this.mods.guest && this.wave === 1) this.toBench(this.makeBear(FB.pickWeighted(this.rng, FB.BEAR_IDS, () => 1), 1), 0);
       this.event = null; this.surprise = null; // secret visitor on stage {kind, t, T, done}, and the one still to come
     }
     get twist() { const m = this.mutator; return (m && m.twist) || NONE; }
@@ -55,8 +62,15 @@
       for (const id of this.relics) { const r = FB.Relics.get(id); if (r) FB.addMods(m, r.mods); }
       for (const id in this.meta) { const u = FB.META_UPGRADES[id]; if (u) FB.addMods(m, u.per, clamp(this.meta[id] | 0, 0, u.max)); }
       const mu = this.mutator; if (mu && mu.mods) FB.addMods(m, mu.mods);
+      for (const q of (this.synergies = FB.synergiesOf(this))) if (q.active) FB.addMods(m, q.def.mods);
+      m.spinCost += this.ascM.spinCost; m.rerollCost += this.ascM.rerollCost;
     }
-    calcMaxHp() { return Math.max(4, FB.ECON.houseHp + this.diff.house + Math.round(this.mods.houseHp)); }
+    /** Call after anything that can switch a synergy on or off. */
+    syncSynergies() {
+      this.recalcMods(); const l = this.synergies.filter((q) => q.active), key = l.map((q) => q.def.id).join(), old = this.synKey.split(','); if (key === this.synKey) return;
+      this.synKey = key; this.bus.emit('synergy', { active: l.length, fresh: l.filter((q) => !old.includes(q.def.id)).map((q) => q.def) });
+    }
+    calcMaxHp() { return Math.max(4, FB.ECON.houseHp + this.diff.house + this.ascM.house + Math.round(this.mods.houseHp)); }
     count(id) { let n = 0; for (const r of this.relics) if (r === id) n++; return n; }
     has(id) { return this.relics.includes(id); }
     addRelic(id) {
@@ -64,7 +78,7 @@
       if (!r || this.count(id) >= r.max) return false;
       this.relics.push(id);
       if (r.tile) { for (const e of this.tileEdits(id)) this.tiles.push(e); this.buildRings(); }
-      this.recalcMods();
+      this.syncSynergies();
       const max = this.calcMaxHp(); if (max > this.houseMaxHp) this.houseHp += max - this.houseMaxHp; this.houseMaxHp = max;
       this.bus.emit('relic', { id }); return true;
     }
@@ -129,14 +143,14 @@
     }
     detach(b) {
       if (b.slot >= 0) { this.bench[b.slot] = null; b.slot = -1; }
-      if (b.col >= 0) { this.grid.delete(b.col + ',' + b.row); b.col = b.row = -1; }
+      if (b.col >= 0) { this.grid.delete(b.col + ',' + b.row); b.col = b.row = -1; if (this.relics.length) this.syncSynergies(); }
     }
     toBench(b, slot) {
       this.detach(b); this.bench[slot] = b; b.slot = slot; b.wind = 0; b.buff = 0; b.stun = 0;
     }
     toGrid(b, col, row) {
       this.detach(b); this.grid.set(col + ',' + row, b); b.col = col; b.row = row;
-      const p = FB.cellPos(col, row); b.x = p.x; b.y = p.y; b.cd = 0.45; b.wind = 0;
+      const p = FB.cellPos(col, row); b.x = p.x; b.y = p.y; b.cd = 0.45; b.wind = 0; if (this.relics.length) this.syncSynergies();
     }
 
     /** Final combat stats of a bear, including stars, relics, evolution, Dot buff and Family Bond. */
@@ -161,13 +175,13 @@
     /** Team-wide bonuses that depend on who is standing on the courtyard. */
     calcAura() {
       const on = new Set([...this.grid.values()].map((b) => b.bear));
-      return { bond: FB.BOND[on.size] * (this.has('feast') ? 1.6 : 1), trio: this.has('trio') && CUBS.every((x) => on.has(x)) ? 0.3 : 0, folks: this.has('folks') && on.has('pop') && on.has('bao') ? 0.3 : 0 };
+      return { bond: FB.BOND[on.size] * (this.has('feast') ? 1.6 : 1) * (1 + this.mods.bond), trio: this.has('trio') && CUBS.every((x) => on.has(x)) ? 0.3 : 0, folks: this.has('folks') && on.has('pop') && on.has('bao') ? 0.3 : 0 };
     }
 
     /* ---------- wheel economy ---------- */
     get spinCost() {
       const e = FB.ECON;
-      return Math.max(1, Math.round(Math.min(e.spinMax, e.spinBase + this.stats.spins * e.spinGrow) * (1 + this.mods.spinCost)));
+      return Math.max(1, Math.round(Math.min(e.spinMax, e.spinBase + this.stats.spins * e.spinGrow) * (1 + this.mods.spinCost + (this.focusBear ? FB.STRATEGY.focusFee : 0))));
     }
     canSpin() { return !this.outcome && this.coins >= this.spinCost && this.freeBench() >= 0; }
     /** Pays for a spin and rolls the three rings. Rewards are granted by settleSpin once the wheel stops. */
@@ -175,12 +189,51 @@
       if (!this.canSpin()) return null;
       const cost = this.spinCost;
       this.coins -= cost; this.stats.spins++;
-      const result = this.forced || FB.rollRings(this.rng, this.rings);
-      this.forced = null;
-      this.pending = { result, cost };
+      const lucky = !this.forced && this.pity >= FB.STRATEGY.pityMax, result = this.forced || (lucky ? this.luckyRings() : this.rollRings());
+      this.forced = null; if (lucky) this.pity = 0;
+      this.pending = { result, cost, lucky }; this.lastSpin = null;
       this.wheelResult = null; this.jackpot = false;
       this.bus.emit('spin', { cost, result });
       return result;
+    }
+    /* ---------- wheel control: focus, lucky spins, smart rerolls ---------- */
+    get focusWeight() { return FB.STRATEGY.focusWeight * (1 + this.mods.focus); }
+    setFocus(id) { if (id != null && !FB.BEARS[id]) return false; this.focusBear = id === this.focusBear ? null : id || null; this.bus.emit('focus', { bear: this.focusBear }); return true; }
+    rollRings() { const f = this.focusBear, w = this.focusWeight; return f ? this.rings.map((r) => FB.pickWeighted(this.rng, r, (s) => (s === f ? w : 1))) : FB.rollRings(this.rng, this.rings); }
+    /** Copies of a family still waiting for a partner; decides what a lucky or smart spin aims for. */
+    wants(id) { let n = 0; for (const b of this.bears()) if (b.bear === id && b.star < 3) n += b.star; return n; }
+    /** A guaranteed match for the focused family, or else the one that helps the team most. */
+    luckyRings() {
+      const out = this.rollRings(), fits = (id) => this.rings.map((r, i) => (r.includes(id) ? i : -1)).filter((i) => i >= 0), l = FB.BEAR_IDS.filter((id) => fits(id).length >= 2); if (!l.length) return out;
+      const f = this.focusBear, id = f && l.includes(f) ? f : l.reduce((a, b) => (this.wants(b) > this.wants(a) ? b : a)), at = fits(id), n = this.mods.promise ? 3 : 2;
+      const skip = at.length > n ? at[(this.rng() * at.length) | 0] : -1; for (const i of at) if (i !== skip) out[i] = id; return out;
+    }
+    /** Which bear a smart reroll keeps, and which rings hold it. */
+    rerollPlan() {
+      const p = this.lastSpin; if (!p) return null; const seen = [...new Set(p.result.filter((s) => FB.BEARS[s]))]; let id = p.bear;
+      if (p.matches < 2 && seen.length) id = this.focusBear && seen.includes(this.focusBear) ? this.focusBear : seen.reduce((a, b) => (this.wants(b) > this.wants(a) ? b : a));
+      return { bear: id, keep: p.result.map((s) => s === id || s === 'lotus') };
+    }
+    get rerollCost() { const e = FB.ECON, S = FB.STRATEGY, base = Math.min(e.spinMax, e.spinBase + this.stats.spins * e.spinGrow); return Math.max(1, Math.round(base * (S.rerollBase + S.rerollGrow * this.waveRerolls) * Math.max(0.2, 1 + this.mods.rerollCost))); }
+    /** '' when a smart reroll is possible, otherwise why not: 'none' | 'best' | 'used' | 'coins'. */
+    get rerollBlock() {
+      const p = this.lastSpin; if (!p || this.pending || this.outcome) return 'none'; if (p.matches >= 3) return 'best';
+      if (!p.bears.length || !p.bears.every((b) => this.find(b.id) === b && b.star === p.star)) return 'used'; return this.coins < this.rerollCost ? 'coins' : '';
+    }
+    /** Keeps the useful rings of the last spin and rolls the others again; the cub from that spin goes back on the wheel. */
+    beginReroll() {
+      if (this.rerollBlock) return null; const p = this.lastSpin, plan = this.rerollPlan(), cost = this.rerollCost, f = this.focusBear, w = this.focusWeight;
+      this.coins -= cost; this.waveRerolls++; this.stats.rerolls = (this.stats.rerolls || 0) + 1; const at = p.bears.map((b) => ({ id: b.id, bear: b.bear, slot: b.slot, col: b.col, x: b.x, y: b.y })); for (const b of p.bears) this.detach(b);
+      const result = p.result.map((s, i) => (plan.keep[i] ? s : FB.pickWeighted(this.rng, this.rings[i].filter((q) => q !== s), (q) => (q === f ? w : 1)))); // never the same wedge twice
+      this.pending = { result, cost, reroll: true, was: p.matches }; this.lastSpin = null; this.wheelResult = null; this.jackpot = false;
+      this.bus.emit('reroll', { cost, result, keep: plan.keep, bears: at }); return { result, keep: plan.keep };
+    }
+    fillPity(n) { const max = FB.STRATEGY.pityMax, was = this.pity; this.pity = Math.min(max, this.pity + n * (1 + this.mods.pity)); if (was < max && this.pity >= max) this.bus.emit('pityFull', {}); }
+    /** Chance of a match and of each family, by walking all 512 wheel outcomes. */
+    odds() {
+      const f = this.focusBear, w = this.focusWeight, W = this.rings.map((r) => { const t = r.reduce((a, s) => a + (s === f ? w : 1), 0), m = {}; for (const s of r) m[s] = (m[s] || 0) + (s === f ? w : 1) / t; return m; }), out = { match: 0, triple: 0, bear: {} };
+      for (const a in W[0]) for (const b in W[1]) for (const c in W[2]) { const p = W[0][a] * W[1][b] * W[2][c], j = FB.judgeRings([a, b, c], () => 0); if (j.matches >= 2) out.match += p; if (j.matches >= 3) out.triple += p; out.bear[j.bear] = (out.bear[j.bear] || 0) + p; }
+      return out;
     }
     settleSpin() {
       const p = this.pending;
@@ -197,7 +250,9 @@
       if (pay) this.earn(pay, 'wheel');
       const made = [];
       for (let i = 0; i < r.copies; i++) { const b = this.summon(r.bear, r.star); if (b) made.push(b); }
-      const out = { result: p.result, matches: r.matches, cups: r.cups, bear: r.bear, star: r.star, bears: made, pay };
+      const out = { result: p.result, matches: r.matches, cups: r.cups, bear: r.bear, star: r.star, bears: made, pay, reroll: !!p.reroll, was: p.was || 0, lucky: !!p.lucky };
+      this.lastSpin = { result: p.result, bear: r.bear, star: r.star, matches: r.matches, bears: made.length === r.copies ? made : [] };
+      if (r.matches < 2) this.fillPity(p.reroll ? FB.STRATEGY.pityReroll : 1);
       if (r.matches >= 3) { this.stats.teapots++; this.hasteT = Math.max(this.hasteT, FB.ECON.teapotHaste); this.earn(FB.ECON.teapotCoins, 'wheel'); this.mend(FB.ECON.teapotHeal); this.bus.emit('goldenTeapot', { bear: r.bear }); }
       this.bus.emit('spinEnd', out);
       return out;
@@ -258,6 +313,7 @@
       this.stats.merges++;
       this.bus.emit('merge', { bear: b, from, eaten: a, star: b.star });
       if (this.has('needle')) this.earn(6, 'merge', b.x, b.y);
+      if (this.mods.mergeLuck > 0 && this.freeBench() >= 0 && this.rng() < this.mods.mergeLuck) { const cub = this.summon(b.bear, 1); if (cub) this.bus.emit('luckyHug', { bear: cub }); }
       if (b.star === 3) { this.evoQueue.push(b.id); this.bus.emit('evolutionReady', { bear: b, options: FB.EVOLUTIONS[b.bear] }); }
       return true;
     }
@@ -317,14 +373,14 @@
     gotoWave(n) {
       this.wave = clamp(n | 0, 1, 999); this.endless = this.wave > FB.SECRET_WAVE; this.final = false; this.draft = null; this.syncTier();
       this.enemies.length = this.projectiles.length = this.queue.length = 0;
-      this.boss = null; this.lastBoss = null; this.inBattle = false; this.outcome = null; this.event = this.surprise = this.brew = null; this.hasteT = 0;
+      this.boss = null; this.lastBoss = null; this.inBattle = false; this.outcome = null; this.lastSpin = null; this.waveRerolls = 0; this.event = this.surprise = this.brew = null; this.hasteT = 0;
       if (this.houseHp <= 0) this.houseHp = this.houseMaxHp;
     }
     clearWave() {
       const e = FB.ECON, interest = Math.min(e.interestMax + this.mods.interest, Math.floor(this.coins / e.interestPer));
-      const base = Math.round((e.waveBase + this.wave * e.wavePer) * (1 + this.mods.coins) * this.diff.coins);
-      const boss = !!FB.waveDef(this.wave).boss, leaves = Math.round((1 + (boss ? 4 : 0)) * this.diff.leaves * (1 + this.mods.leaves) * (this.ng ? FB.NG.leaves : 1));
-      this.inBattle = false; this.projectiles.length = 0;
+      const base = Math.round((e.waveBase + this.wave * e.wavePer) * (1 + this.mods.coins) * this.diff.coins * (1 + this.ascM.wave));
+      const boss = !!FB.waveDef(this.wave).boss, leaves = Math.round((1 + (boss ? 4 + Math.round(this.mods.bounty * 4) : 0)) * (1 + this.asc * FB.ASC_LEAVES) * this.diff.leaves * (1 + this.mods.leaves) * (this.ng ? FB.NG.leaves : 1));
+      this.inBattle = false; this.projectiles.length = 0; this.waveRerolls = 0;
       this.teaLeaves += leaves; this.endEvent(); this.surprise = null; this.hasteT = 0; this.brew = null;
       this.earn(base + interest, 'wave');
       const cleared = this.wave;
@@ -340,9 +396,9 @@
 
     spawn(type, d, o) {
       const s = FB.ENEMIES[type], w = FB.waveDef(this.wave);
-      const hp = Math.round((s.boss ? w.bossHp || s.hp * 3 : s.hp * w.hp) * this.diff.hp * (this.ng ? FB.NG.hp : 1)), mu = this.mutator;
+      const hp = Math.round((s.boss ? w.bossHp || s.hp * 3 : s.hp * w.hp) * this.diff.hp * (this.ng ? FB.NG.hp : 1) * (1 + this.ascM.hp) * (s.boss ? 1 + this.ascM.bossHp : 1)), mu = this.mutator;
       const e = {
-        id: this.nextId++, type, hp, maxHp: hp, d: d || 0, speed: s.speed * (w.pace || 1) * this.diff.speed * ((mu && mu.enemySpeed) || 1), lane: s.boss ? 0 : (this.rng() - 0.5) * 0.42,
+        id: this.nextId++, type, hp, maxHp: hp, d: d || 0, speed: s.speed * (w.pace || 1) * this.diff.speed * (1 + this.ascM.speed) * (s.boss ? 1 + this.ascM.bossSpeed : 1) * ((mu && mu.enemySpeed) || 1), lane: s.boss ? 0 : (this.rng() - 0.5) * 0.42,
         x: 0, y: 0, dx: 0, dy: 1, fly: s.fly || 0, armor: (s.armor || 0) * (s.boss ? 1 : Math.sqrt(w.hp)), slow: 0, slowT: 0, stun: 0, hitT: 9, t: this.rng() * 5,
         boss: !!s.boss, size: s.size, shield: 0, shieldMax: 0, phase: 1, haste: 0, hidden: 0, cd: s.healCd || 0, act: 5, cast: 0, sit: 0, dizzy: 0,
       };
@@ -386,7 +442,7 @@
       const s = FB.ENEMIES[e.type];
       this.stats.kills++;
       this.bus.emit('kill', { e });
-      this.earn(s.coin * (1 + this.mods.coins) * this.diff.coins, 'kill', e.x, e.y);
+      this.earn(s.coin * (1 + this.mods.coins) * this.diff.coins * (e.boss ? 1 + this.mods.bounty : 1), 'kill', e.x, e.y);
       if (s.split) for (let i = 0; i < s.split[1]; i++) this.spawn(s.split[0], Math.max(0, e.d - 0.12 + i * 0.3), { lane: i % 2 ? 0.2 : -0.2 });
       if (this.has('steam') && !e.boss && !this.bursting) { this.bursting = true; this.bus.emit('boom', { e }); this.area(e.x, e.y, 0.95, (x) => this.hurt(x, e.maxHp * 0.14, { area: true, kind: 'steam' })); this.bursting = false; }
       if (e.boss) { this.bossGone(e, true); }
@@ -646,13 +702,14 @@
     /* ---------- run persistence (checkpoint at the start of each prep phase) ---------- */
     snapshot() {
       return {
-        v: 1, wave: this.wave, coins: this.coins, leaves: this.teaLeaves, hp: this.houseHp, diff: this.difficulty, stats: Object.assign({}, this.stats), relics: this.relics.slice(), tiles: this.tiles.slice(), draft: this.draft, lucky: this.draftLucky, rerolls: this.rerolls, ng: this.ng, endless: this.endless, banked: this.banked,
+        v: 1, wave: this.wave, coins: this.coins, leaves: this.teaLeaves, hp: this.houseHp, diff: this.difficulty, stats: Object.assign({}, this.stats), relics: this.relics.slice(), tiles: this.tiles.slice(), draft: this.draft, lucky: this.draftLucky, rerolls: this.rerolls, ng: this.ng, endless: this.endless, banked: this.banked, asc: this.asc, pity: this.pity, focus: this.focusBear, waveRerolls: this.waveRerolls,
         bears: this.bears().map((b) => [b.bear, b.star, b.slot, b.col, b.row, b.evo]),
       };
     }
     restore(s) {
       this.ng = !!s.ng; this.wave = clamp(s.wave | 0, 1, 999); this.endless = !!s.endless; this.coins = s.coins | 0; this.teaLeaves = s.leaves | 0; this.banked = s.banked | 0;
-      Object.assign(this.stats, s.stats);
+      Object.assign(this.stats, s.stats); this.bench.fill(null); this.grid.clear();
+      this.asc = clamp(s.asc | 0, 0, FB.MAX_ASCENSION); this.ascM = FB.ascensionMods(this.asc); this.pity = clamp(+s.pity || 0, 0, FB.STRATEGY.pityMax); this.focusBear = FB.BEARS[s.focus] ? s.focus : null; this.waveRerolls = Math.max(0, s.waveRerolls | 0);
       this.relics = (s.relics || []).filter((id) => FB.Relics.get(id));
       this.tiles = (s.tiles || []).filter((e) => Array.isArray(e) && FB.RINGS[e[0]] && FB.RINGS[e[0]][e[1]] !== undefined && (FB.BEARS[e[2]] || e[2] === 'gold' || e[2] === 'lotus'));
       this.tierId = undefined; this.rings = null; this.syncTier();

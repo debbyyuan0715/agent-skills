@@ -46,6 +46,15 @@
       n.connect(b); b.connect(g); g.connect(this.sfx); n.start(t, Math.random() * 0.5); n.stop(t + dur + 0.03);
     }
     bell(f, vol, at, dur) { this.tone(f, dur || 0.7, 'sine', vol, { at }); this.tone(f * 2.76, (dur || 0.7) * 0.4, 'sine', vol * 0.3, { at }); }
+    /** Shamisen string (Karplus-Strong), rendered once per pitch. */
+    string(f) {
+      const x = this.ctx, key = Math.round(f), S = (this.strings = this.strings || {}); if (S[key]) return S[key]; const sr = x.sampleRate, n = Math.max(2, Math.round(sr / f)), len = (sr * 1.1) | 0, b = x.createBuffer(1, len, sr), d = b.getChannelData(0), damp = 0.991 - Math.min(0.012, f / 90000);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (i < n * 0.45 ? 1 : 0.5); for (let i = n; i < len; i++) d[i] = (d[i - n] * 0.52 + d[i - n + 1 < i ? i - n + 1 : i - n] * 0.48) * damp; return (S[key] = b);
+    }
+    pluck(f, vol, at, out) { const x = this.ctx, t = x.currentTime + (at || 0), n = x.createBufferSource(), g = x.createGain(), hp = x.createBiquadFilter(); n.buffer = this.string(f); hp.type = 'highpass'; hp.frequency.value = 160; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.05); n.connect(hp); hp.connect(g); g.connect(out || this.sfx); n.start(t); n.stop(t + 1.08); if (!out) this.noise(0.018, vol * 0.4, 2600, 1.2, { at }); }
+    /** Hyoshigi: two hardwood blocks. */
+    clap(vol, at) { this.tone(1950, 0.07, 'triangle', vol, { at, to: 1700 }); this.tone(3120, 0.05, 'sine', vol * 0.6, { at }); this.noise(0.03, vol * 0.7, 2800, 3, { at }); }
+    taiko(vol, at, f) { f = f || 118; this.tone(f, 0.55, 'sine', vol, { at, to: f * 0.4, slide: 0.2 }); this.tone(f * 1.6, 0.16, 'triangle', vol * 0.35, { at, to: f * 0.7 }); this.noise(0.06, vol * 0.4, 380, 0.9, { at }); }
     /** Rate limited so 3x speed with a full board never turns into noise. */
     play(name, arg) {
       if (!this.ctx || !this.enabled || this.ctx.state !== 'running' || !SFX[name]) return;
@@ -59,9 +68,19 @@
     tick: (a, ring) => { const f = [980, 760, 600][ring || 0] * (0.96 + Math.random() * 0.08); a.tone(f, 0.05, 'triangle', 0.2, { to: f * 0.6 }); a.noise(0.025, 0.16, f * 2.4, 3); },
     stop: (a, ring) => { a.tone(230 - (ring || 0) * 26, 0.16, 'triangle', 0.5, { to: 90 }); a.noise(0.07, 0.38, 900, 1.2); },
     spin: (a) => { a.noise(0.55, 0.22, 380, 0.8, { to: 2200, a: 0.12 }); a.tone(180, 0.3, 'triangle', 0.22, { to: 420 }); },
-    summon: (a) => { a.tone(300, 0.16, 'sine', 0.4, { to: 860 }); a.bell(YO[5], 0.14, 0.08); a.bell(YO[7], 0.12, 0.15); },
+    summon: (a) => { a.tone(300, 0.16, 'sine', 0.34, { to: 860 }); a.pluck(YO[2], 0.34, 0.02); a.pluck(YO[4], 0.3, 0.1); a.bell(YO[7], 0.12, 0.17); },
+    reroll: (a) => { a.clap(0.16, 0); a.noise(0.4, 0.2, 500, 0.8, { to: 2600, a: 0.08 }); [4, 3, 2].forEach((n, i) => a.pluck(YO[n], 0.3, 0.04 + i * 0.06)); },
+    focus: (a, i) => { if (i < 0) { a.pluck(YO[0], 0.28); return; } a.pluck(YO[i], 0.36); a.pluck(YO[i + 2], 0.3, 0.07); a.bell(YO[i + 5], 0.08, 0.12, 0.8); },
+    lucky: (a) => { a.clap(0.16, 0); a.clap(0.2, 0.12); [0, 2, 4, 5, 7].forEach((n, i) => a.bell(YO[n] * 2, 0.12, 0.2 + i * 0.05, 1.3)); },
+    synergy: (a) => { [0, 2, 4].forEach((n) => { a.pluck(YO[n], 0.26, 0.02); a.bell(YO[n + 5], 0.12, 0.14, 1.4); }); },
+    lantern: (a, n) => { a.noise(0.14, 0.1, 1400, 0.8, { to: 3600, a: 0.03 }); a.pluck(YO[Math.min(9, n | 0)], 0.32, 0.04); },
     jackpot: (a, n) => { const l = n >= 3 ? 10 : 6; for (let i = 0; i < l; i++) a.bell(YO[i % 10], 0.2, i * 0.075, 0.9); a.tone(98, 0.7, 'triangle', 0.42, { to: 78 }); if (n >= 3) for (let i = 0; i < 3; i++) a.bell(YO[7 + i], 0.18, 0.85 + i * 0.09, 1.4); },
-    merge: (a, st) => { a.tone(220, 0.2, 'triangle', 0.3, { to: 700 }); [2, 4, 6].concat(st >= 3 ? [7, 9] : []).forEach((n, i) => a.bell(YO[n], 0.22, 0.1 + i * 0.085, 1)); },
+    /** A chord that swells and climbs with the merge tier. */
+    merge: (a, st) => {
+      const top = st >= 3, root = top ? 2 : 0; a.tone(YO[root] / 2, top ? 1.3 : 0.7, 'triangle', 0.26, { a: top ? 0.28 : 0.12 }); if (top) a.taiko(0.6, 0.3, 104);
+      [0, 2, 4].forEach((n, i) => { a.pluck(YO[root + n], 0.3, i * 0.045); a.tone(YO[root + n], top ? 1.2 : 0.6, 'sine', 0.09 + i * 0.015, { a: top ? 0.32 : 0.14 }); });
+      (top ? [2, 4, 5, 7, 8, 9] : [2, 4, 5]).forEach((n, i) => a.bell(YO[n], 0.13 + i * 0.018, 0.14 + i * 0.07, top ? 1.7 : 1)); if (top) [5, 7, 9].forEach((n) => a.bell(YO[n], 0.13, 0.6, 2.2));
+    },
     place: (a) => { a.tone(210, 0.11, 'triangle', 0.4, { to: 110 }); a.noise(0.05, 0.16, 700, 1); },
     pick: (a) => a.tone(480, 0.07, 'sine', 0.22, { to: 660 }),
     click: (a) => { a.tone(620, 0.05, 'triangle', 0.26, { to: 420 }); a.noise(0.02, 0.1, 2200, 2); },
@@ -79,7 +98,7 @@
     sell: (a) => { for (let i = 0; i < 4; i++) a.tone(1100 + i * 130, 0.09, 'square', 0.045, { at: i * 0.05 }); },
     leak: (a) => { a.tone(240, 0.3, 'sawtooth', 0.2, { to: 80 }); a.noise(0.2, 0.3, 300, 0.7); },
     chime: (a) => { a.bell(YO[8], 0.07, 0, 0.5); a.bell(YO[9], 0.06, 0.08, 0.5); },
-    wave: (a) => { for (const t of [0, 0.17, 0.34]) { a.tone(110, 0.22, 'sine', 0.6, { to: 62, at: t }); a.noise(0.05, 0.16, 420, 1, { at: t }); } a.bell(YO[2], 0.14, 0.36); },
+    wave: (a) => { [0, 0.24, 0.42, 0.54, 0.62].forEach((t, i) => a.clap(0.12 + i * 0.03, t)); a.taiko(0.55, 0.74); a.pluck(YO[0], 0.28, 0.74); a.pluck(YO[2], 0.24, 0.78); },
     zap: (a) => { a.noise(0.16, 0.3, 5200, 0.8, { to: 900 }); a.tone(1400, 0.14, 'sawtooth', 0.08, { to: 120 }); },
     gong: (a) => { for (const [f, v] of [[196, 0.3], [293, 0.16], [421, 0.1], [610, 0.06]]) a.tone(f, 0.7, 'sine', v, { to: f * 0.985 }); a.noise(0.05, 0.16, 900, 1); },
     blade: (a) => { a.noise(0.16, 0.2, 1800, 1.6, { to: 6200, a: 0.02 }); a.tone(1900, 0.18, 'sine', 0.05, { to: 2600 }); },
@@ -100,7 +119,7 @@
     guard: (a) => { a.tone(300, 0.2, 'triangle', 0.4, { to: 160 }); a.bell(YO[6], 0.2, 0.03, 0.8); },
     mutator: (a) => { [0, 4, 2, 5, 7].forEach((n, i) => a.bell(YO[n] * 2, 0.13, i * 0.09, 0.8)); a.noise(0.5, 0.12, 900, 0.8, { to: 5000, a: 0.2 }); },
     drink: (a) => { a.noise(0.5, 0.2, 700, 2, { to: 1800, a: 0.2 }); a.bell(YO[1] / 2, 0.24, 0.3, 1.2); },
-    boss: (a) => { a.tone(92, 1.1, 'sawtooth', 0.32, { to: 40 }); a.tone(97, 1.1, 'sawtooth', 0.24, { to: 43 }); a.noise(0.9, 0.3, 240, 0.7, { to: 90 }); for (const t of [0.2, 0.55]) a.tone(70, 0.3, 'sine', 0.6, { to: 38, at: t }); },
+    boss: (a) => { a.tone(92, 1.1, 'sawtooth', 0.32, { to: 40 }); a.tone(97, 1.1, 'sawtooth', 0.24, { to: 43 }); a.noise(0.9, 0.3, 240, 0.7, { to: 90 }); [0, 0.3, 0.6, 0.78, 0.92].forEach((t, i) => a.taiko(0.55 + i * 0.07, t, 92 - i * 4)); a.clap(0.2, 1.06); },
     cast: (a) => { a.tone(260, 0.5, 'sawtooth', 0.11, { to: 760, a: 0.1 }); },
     steam: (a) => a.noise(0.8, 0.34, 3800, 0.6, { to: 900, type: 'highpass' }),
     blink: (a) => { a.tone(900, 0.32, 'sine', 0.22, { to: 110 }); a.tone(160, 0.3, 'sine', 0.2, { to: 980, at: 0.3 }); },

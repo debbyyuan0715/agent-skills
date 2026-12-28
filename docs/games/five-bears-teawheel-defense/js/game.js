@@ -11,7 +11,9 @@
      secrets  triggerSurprise('spirit'|'petals'|'koi'|'tortoise')  catchSpirit()  goldenTeapot() = next spin is a three-of-a-kind  pokeBear(id) (title, tea party)
               showTeaParty() = jump to the wave 21 curtain call   getNumbers() = on-screen damage numbers [{x,y,w,h,crit,boss}]
      menus    openSettings()  openAchievements()  openTeaHouse()  openCharms()  closeModal()  setVolume(key,0..1)  giveLeaves(n)  buyUpgrade(id)
-   getState().modal is null or 'evolve' | 'draft' | 'settings' | 'trophies' | 'teahouse' | 'charms'; an open modal freezes the battle.
+     strategy reroll()  setFocus(bearId|null)  getPity() = {value,max,ready}  setPity(n)  getOdds()  getSynergies()  buyTalent(id)  getTalents()
+              setAscension(0..10)  unlockAscension(n)  openAscension()  openSynergies()  setGlow(bool)  setShake(bool)
+   getState().modal is null or 'evolve' | 'draft' | 'settings' | 'trophies' | 'teahouse' | 'charms' | 'ascend' | 'synergy'; an open modal freezes the battle.
    getState().surprise is the visitor on stage or null; .brew the bear kind enjoying a Fresh Brew; .teapots and .spirits count this run's finds. */
 (function () {
   'use strict';
@@ -45,21 +47,29 @@
     }
   }
   const SAVE_KEY = 'fivebears_teawheel_v1';
-  const freshSave = () => ({ v: 2, bestWave: 0, wins: 0, finale: 0, runs: 0, leaves: 0, muted: false, speed: 1, auto: false, autoSpin: false, difficulty: 'normal', ngUnlocked: false, achievements: [], meta: {}, settings: { master: 0.8, bgm: 0.6, sfx: 0.9, gfx: 'high' }, run: null });
+  const freshSave = () => ({ v: 3, ascension: 0, ascUnlocked: 0, bestAsc: 0, ascWaves: {}, bestWave: 0, wins: 0, finale: 0, runs: 0, leaves: 0, muted: false, speed: 1, auto: false, autoSpin: false, difficulty: 'normal', ngUnlocked: false, achievements: [], meta: {}, settings: { master: 0.8, bgm: 0.6, sfx: 0.9, gfx: 'high', glow: true, shake: true }, run: null });
+
+  /** Older saves simply lack the v3 fields (freshSave fills them in); this repairs anything malformed. */
+  function migrate(f) {
+    f.v = 3; const m = {}; for (const id in FB.META_UPGRADES) { const n = f.meta && f.meta[id] | 0; if (n > 0) m[id] = Math.min(n, FB.META_UPGRADES[id].max); } f.meta = m;
+    f.ascUnlocked = FB.clamp(f.ascUnlocked | 0, 0, FB.MAX_ASCENSION); f.bestAsc = FB.clamp(f.bestAsc | 0, 0, FB.MAX_ASCENSION); f.ascension = FB.clamp(f.ascension | 0, 0, f.ngUnlocked ? Math.max(1, f.ascUnlocked) : 0); if (!f.ascWaves || Array.isArray(f.ascWaves)) f.ascWaves = {};
+    f.settings.glow = f.settings.glow !== false; f.settings.shake = f.settings.shake !== false; return f;
+  }
 
   class Game {
     constructor() {
       this.canvas = document.getElementById('game'); this.bg = document.getElementById('bg');
       // Without a real GPU, accelerated canvas is emulated and far slower than plain CPU rasterising.
       this.soft = FB.softwareGL;
-      this.c = this.canvas.getContext('2d', { willReadFrequently: this.soft }); this.b = this.bg.getContext('2d', { alpha: false, willReadFrequently: this.soft });
-      this.yt = new PlayablesAdapter(); this.audio = new FB.Audio(); this.music = new FB.Music(this.audio); this.save = freshSave(); this.focus = null; this.usingPad = false; this.autoSpin = false; this.spinT = 0; this.draftT = 0; this.earned = 0; this.lowFx = false; this.nav = new FB.Nav(this); this.menus = new FB.Menus(this);
+      this.c = this.canvas.getContext('2d', { willReadFrequently: this.soft }); this.b = this.bg.getContext('2d', { alpha: false, willReadFrequently: this.soft }); FB.D.live.add(this.c);
+      this.eco = this.soft; this.layers = new Map(); this.rn = 0; this.snap = null; // see lazy() and render()
+      this.yt = new PlayablesAdapter(); this.audio = new FB.Audio(); this.music = new FB.Music(this.audio); this.save = freshSave(); this.focus = null; this.usingPad = false; this.autoSpin = false; this.spinT = 0; this.draftT = 0; this.earned = 0; this.lowFx = false; this.nav = new FB.Nav(this); this.menus = new FB.Menus(this); this.tips = new FB.Tips(this); this.isTouch = false;
       this.mode = 'title'; this.prevMode = 'prep'; this.speed = 1; this.auto = false; this.autoT = 0; this.sim = null;
       this.selected = null; this.drag = null; this.pressed = null; this.hoverKey = null; this.hoverCell = null; this.overlayT = 0; this.frames = 0; this.fps = 60; this.fpsN = 0; this.fpsT = 0; this.acc = 0; this.dropPoint = null; this.saveT = 0; this.poked = new Set(); this.hugT = 0;
       this.wheel = new FB.Wheel((ring, k, stop) => this.audio.play(stop ? 'stop' : 'tick', ring)); this.titleWheel = new FB.Wheel();
       this.view = new FB.View(this); this.ui = new FB.UI(this);
       this.ach = new FB.AchievementTracker([], (a) => { this.menus.toast(a); this.persist(); });
-      this.quality = 1; this.slowFor = 0;
+      this.quality = 1; this.slowFor = 0; this.ecoFor = 0;
       this.resize(); this.bindInput();
       this.yt.onPause(() => { this.hostPaused = true; this.pause(); this.audio.suspend(); });
       this.yt.onResume(() => { this.hostPaused = false; this.audio.unlock(); });
@@ -69,11 +79,14 @@
     }
     async boot() {
       const d = await this.yt.load();
-      if (d) { const f = freshSave(); for (const k in f) if (d[k] !== undefined && (f[k] === null || typeof d[k] === typeof f[k])) f[k] = k === 'settings' ? Object.assign(f[k], d[k]) : d[k]; if (!FB.DIFFICULTY[f.difficulty]) f.difficulty = 'normal'; this.save = f; }
+      if (d) { const f = freshSave(); for (const k in f) if (d[k] !== undefined && (f[k] === null || typeof d[k] === typeof f[k])) f[k] = k === 'settings' ? Object.assign(f[k], d[k]) : d[k]; if (!FB.DIFFICULTY[f.difficulty]) f.difficulty = 'normal'; this.save = migrate(f); }
       for (const k of ['master', 'bgm', 'sfx']) { const v = +this.save.settings[k]; this.audio.vol[k] = this.save.settings[k] = Number.isFinite(v) ? FB.clamp(v, 0, 1) : 0.7; } this.autoSpin = !!this.save.autoSpin; this.applyGfx();
       this.audio.setUser(!this.save.muted); this.speed = [1, 2, 3].includes(this.save.speed) ? this.save.speed : 1; this.auto = !!this.save.auto;
       this.ach.unlocked = new Set(this.save.achievements); this.loaded = true;
     }
+    /** Highest ascension the player may pick; opens with the first wave-20 clear. */
+    get ascMax() { return this.save.ngUnlocked ? FB.clamp(this.save.ascUnlocked, 1, FB.MAX_ASCENSION) : 0; }
+    setAscension(n) { n = FB.clamp(n | 0, 0, this.ascMax); this.save.ascension = n; this.audio.play('lantern', n); this.persist(); return n; }
     /** What is underneath a pause overlay. */
     get baseMode() { return this.mode === 'paused' ? this.prevMode : this.mode; }
 
@@ -87,19 +100,19 @@
     }
 
     /* ---------- settings ---------- */
-    applyGfx() { this.lowFx = this.save.settings.gfx === 'perf'; FB.MAX_P = this.lowFx ? 130 : 340; if (this.layout) this.resize(); }
+    applyGfx() { this.lowFx = this.save.settings.gfx === 'perf'; FB.MAX_P = this.lowFx ? 130 : 340; FB.glow.on = this.save.settings.glow !== false; FB.glow.low = this.lowFx || this.soft; this.eco = this.eco || this.lowFx; this.snap = null; if (this.layout) this.resize(); }
     setVolume(k, v) { this.save.settings[k] = FB.clamp(v, 0, 1); this.audio.unlock(); this.audio.setVol(k, this.save.settings[k]); }
     fullscreen() { try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else document.documentElement.requestFullscreen().catch(() => {}); } catch (e) { /* not allowed inside some hosts */ } }
 
     /* ---------- layout ---------- */
     resize() {
       const W = Math.max(240, window.innerWidth), H = Math.max(240, window.innerHeight);
-      const dpr = Math.min(window.devicePixelRatio || 1, this.lowFx ? 1 : 2) * this.quality, bench = this.sim ? this.sim.benchSize : FB.BENCH_SIZE;
+      const dpr = Math.min(window.devicePixelRatio || 1, this.lowFx ? 1 : this.soft ? 1.5 : 2) * this.quality, bench = this.sim ? this.sim.benchSize : FB.BENCH_SIZE;
       if (this.layout && this.layout.W === W && this.layout.H === H && this.dpr === dpr && this.benchN === bench) return; // spurious resize must not cancel a drag
       this.dpr = dpr;
       for (const k of [this.canvas, this.bg]) { k.width = Math.round(W * this.dpr); k.height = Math.round(H * this.dpr); k.style.width = W + 'px'; k.style.height = H + 'px'; }
       const moved = !this.layout || this.layout.W !== W || this.layout.H !== H;
-      this.benchN = bench; this.layout = FB.computeLayout(W, H, bench); this.ui.logo = null; this.menus.layout();
+      this.benchN = bench; FB.D.dpr = dpr; FB.D.dropPanels(); this.layers.clear(); this.snap = null; FB.glow.resize(W, H); this.layout = FB.computeLayout(W, H, bench); this.ui.logo = null; this.menus.layout();
       if (moved) { this.drag = null; this.hoverCell = null; this.view.fx.list.length = 0; } // a pure resolution change keeps the drag alive
       this.paintBg();
     }
@@ -111,12 +124,12 @@
     /* ---------- run lifecycle ---------- */
     startRun(o, snap) {
       o = o || {};
-      this.menus.stack.length = 0; this.sim = new FB.Sim({ difficulty: (snap && snap.diff) || o.difficulty || this.save.difficulty, ng: snap ? snap.ng : o.ng, wave: o.wave, seed: o.seed, meta: this.save.meta });
+      this.menus.stack.length = 0; this.sim = new FB.Sim({ difficulty: (snap && snap.diff) || o.difficulty || this.save.difficulty, ng: snap ? snap.ng : o.ng, asc: snap ? snap.asc : o.asc, wave: o.wave, seed: o.seed, meta: this.save.meta });
       if (snap) this.sim.restore(snap);
       this.resize(); this.view.reset(); this.view.attach(this.sim); this.ach.attach(this.sim); this.wheel.spin = null; this.wheel.preview = null; this.wheel.setRings(this.sim.rings, []); this.earned = 0; this.draftT = 0.2;
       if (this.sim.mutator && !(snap && snap.draft)) this.view.mut = { m: this.sim.mutator, t: 0 };
       const bus = this.sim.bus;
-      bus.on('waveClear', (d) => { if (this.sim.outcome) return; this.setMode('prep'); this.draftT = 1.1; this.autoT = FB.ECON.autoStartSec; this.save.bestWave = Math.max(this.save.bestWave, d.wave); this.persist(true); });
+      bus.on('waveClear', (d) => { if (this.sim.outcome) return; this.setMode('prep'); this.draftT = 1.1; this.autoT = FB.ECON.autoStartSec; this.save.bestWave = Math.max(this.save.bestWave, d.wave); this.noteAscension(d.wave); this.persist(true); });
       bus.on('victory', ({ final }) => { if (final) this.save.finale++; else this.save.wins++; this.save.ngUnlocked = true; this.endRun('victory'); });
       bus.on('defeat', () => this.endRun('defeat'));
       for (const e of ['spinEnd', 'place', 'merge', 'sell', 'evolve']) bus.on(e, () => { if (this.mode === 'prep') this.saveT = 0.6; });
@@ -125,8 +138,10 @@
       if (!snap) this.save.runs++;
       this.setMode('prep'); this.persist(true);
     }
+    noteAscension(wave) { const n = this.sim.asc, S = this.save; if (n) S.ascWaves[n] = Math.max(S.ascWaves[n] | 0, wave); }
     endRun(mode) {
-      const s = this.sim; this.selected = null; this.drag = null; this.wheel.spin = null;
+      const s = this.sim; if (mode === 'victory') { this.noteAscension(s.wave); if (!s.final) { this.save.bestAsc = Math.max(this.save.bestAsc, s.asc); this.save.ascUnlocked = Math.max(this.save.ascUnlocked, Math.min(FB.MAX_ASCENSION, s.asc + 1)); } }
+      this.selected = null; this.drag = null; this.wheel.spin = null;
       this.earned = s.teaLeaves - s.banked; s.banked = s.teaLeaves; this.save.leaves += this.earned; this.menus.stack.length = 0; if (mode === 'victory') this.save.bestWave = Math.max(this.save.bestWave, s.wave);
       // after wave 20 the door to the secret stage stays open even if the player leaves now
       if (mode === 'victory' && !s.final) { const q = s.snapshot(); q.wave = FB.SECRET_WAVE; q.hp = Math.min(s.houseMaxHp, q.hp + 5); this.save.run = q; } else this.save.run = null;
@@ -139,7 +154,7 @@
     }
     setMode(m) {
       const wasTitle = this.mode === 'title'; if (m === 'paused') this.prevMode = this.mode;
-      this.mode = m; this.overlayT = 0; this.hoverKey = null; this.pressed = null;
+      this.mode = m; this.overlayT = 0; this.hoverKey = null; this.pressed = null; this.tips.reset();
       this.focus = null; if (this.usingPad) this.nav.focusFirst(); if (m === 'victory') { this.view.confetti(60, this.layout.W / 2, this.layout.H * 0.3); this.view.shake = 0; }
       if (m === 'victory' && this.sim.final) { this.ui.toastN = null; this.view.pot = null; this.poked.clear(); for (const id of FB.BEAR_IDS) Object.assign(this.ui.titleAnims[id], { bowed: false, expr: null, party: 0 }); }
       if (wasTitle !== (m === 'title')) { this.view.fx.list.length = 0; this.paintBg(); }
@@ -157,10 +172,14 @@
       const m = this.mode, live = m === 'prep' || m === 'battle';
       switch (name) {
         case 'play': if (m === 'title') { this.audio.play('click'); this.startRun(); } return true;
-        case 'ng': if (this.save.ngUnlocked && (m === 'title' || m === 'victory')) { this.audio.play('click'); this.startRun({ ng: true }); return true; } return false;
+        case 'ng': if (this.save.ngUnlocked && (m === 'title' || m === 'victory')) { this.audio.play('click'); this.startRun({ ng: true, asc: Math.min(this.ascMax, this.save.ascension) }); return true; } return false;
         case 'diff': this.save.difficulty = FB.DIFF_IDS[arg] || 'normal'; this.audio.play('click'); this.persist(); return true;
         case 'autoSpin': if (!live) return false; this.autoSpin = !this.autoSpin; this.spinT = 0; this.audio.play('click'); this.persist(); return true;
-        case 'settings': case 'trophies': case 'teahouse': this.menus.open(name); return true;
+        case 'settings': case 'trophies': case 'teahouse': case 'ascend': this.menus.open(name); return true;
+        case 'synergy': if (live) this.menus.open('synergy'); return live;
+        case 'reroll': return live && this.reroll();
+        case 'focus': return live && !this.menus.top && this.setFocus(FB.BEAR_IDS[arg]);
+        case 'focusNext': { if (!live || this.menus.top) return false; const l = [...FB.BEAR_IDS, null], i = l.indexOf(this.sim.focusBear); return this.setFocus(l[(i + 1) % l.length]); }
         case 'charms': if (live) this.menus.open('charms'); return live;
         case 'spirit': return live && !this.menus.top && !!this.sim && this.sim.catchSpirit();
         case 'secret': case 'endless': return this.continueRun(name);
@@ -171,7 +190,7 @@
         case 'auto': this.auto = !this.auto; this.autoT = FB.ECON.autoStartSec; this.audio.play('click'); this.persist(); return true;
         case 'mute': this.audio.setUser(!this.audio.user); this.audio.play('click'); this.persist(); return true;
         case 'pause': return m === 'paused' ? this.resume() : this.pause();
-        case 'restart': { this.audio.play('click'); const s = this.sim; this.startRun(s ? { ng: s.ng, difficulty: s.difficulty } : {}); return true; }
+        case 'restart': { this.audio.play('click'); const s = this.sim; this.startRun(s ? { ng: s.ng, difficulty: s.difficulty, asc: s.asc } : {}); return true; }
         case 'home': this.audio.play('click'); this.toTitle(); return true;
         case 'sell': { const id = arg || this.selected; if (!live || !id) return false; this.selected = null; return this.sim.sell(id); }
       }
@@ -184,12 +203,19 @@
       this.audio.play('spin'); this.wheel.start(r, () => { const o = s.settleSpin(); if (o && o.matches >= 2) this.celebrate(o); });
       return true;
     }
+    /** Smart reroll: keeps the useful rings of the last spin and spins the others again. */
+    reroll() {
+      const s = this.sim; if (!s || this.menus.top || this.wheel.spinning || !this.live) return false;
+      const r = s.beginReroll(); if (!r) { this.audio.play('deny'); return false; }
+      this.audio.play('reroll'); this.wheel.start(r.result, () => { const o = s.settleSpin(); if (o && o.matches >= 2) this.celebrate(o); }, r.keep); return true;
+    }
+    setFocus(id) { const s = this.sim; if (!s || !s.setFocus(id)) return false; this.audio.play('focus', s.focusBear ? FB.BEAR_IDS.indexOf(s.focusBear) : -1); if (this.mode === 'prep') this.saveT = 0.6; return true; }
     celebrate(o) {
       const w = this.layout.wheel, fx = this.view.fx, big = o.matches >= 3;
       this.audio.play('jackpot', o.matches);
       fx.add({ kind: 'glow', x: w.x, y: w.y, size: w.r * 1.7, life: 0.9, a: 0.9, ui: true }); fx.add({ kind: 'ring', x: w.x, y: w.y, r0: w.r * 0.4, size: w.r * 1.5, col: '#ffe04a', life: 0.6, lw: 12, ui: true });
       fx.burst('star', w.x, w.y, big ? 26 : 13, big ? 420 : 300, { ui: true, size: 11 * this.layout.s, life: 1, drag: 1.8 });
-      this.view.confetti(big ? 48 : 16, w.x, w.y); fx.text(w.x, w.y + w.r * 0.52, big ? '★ ★ ★' : '★ ★', '#ffe04a', w.r * 0.34, { ui: true, life: 1.3, vy: -26, g: 10, edge: '#8a3a08' });
+      this.view.confetti(big ? 48 : 16, w.x, w.y); FB.burstOfLight(this.view, w.x, w.y + w.r * 0.2, big ? 3 : 2, { col: o.lucky ? '#ffb347' : '#7dffd0', k: 0.9 }); if (big) this.view.stop(0.05); if (o.lucky) fx.text(w.x, w.y - w.r * 0.62, 'LUCKY SPIN!', '#fff3b0', w.r * 0.24, { ui: true, life: 1.5, vy: -20, g: 8, edge: '#8a3a08' }); fx.text(w.x, w.y + w.r * 0.52, big ? '★ ★ ★' : '★ ★', '#ffe04a', w.r * 0.34, { ui: true, life: 1.3, vy: -26, g: 10, edge: '#8a3a08' });
       if (big) this.view.shake = 7;
     }
     /** Bears on the title and at the tea party love to be poked; greeting all five starts a group hug. */
@@ -203,7 +229,7 @@
     startWave() { if (this.mode !== 'prep' || !this.sim || this.menus.top || this.sim.draft || this.sim.evoQueue.length) return false; this.persist(true); if (!this.sim.startWave()) return false; this.setMode('battle'); return true; }
     setSpeed(n) { n = n | 0; if (![1, 2, 3].includes(n)) return false; this.speed = n; this.audio.play('click'); this.persist(); return true; }
     pause() { if (this.mode !== 'prep' && this.mode !== 'battle') return false; this.drag = null; this.setMode('paused'); this.persist(this.prevMode === 'prep'); return true; }
-    resume() { if (this.mode !== 'paused') return false; this.mode = this.prevMode; this.overlayT = 0; this.hoverKey = null; this.audio.play('click'); return true; }
+    resume() { if (this.mode !== 'paused') return false; this.mode = this.prevMode; this.overlayT = 0; this.hoverKey = null; this.tips.reset(); this.audio.play('click'); return true; }
 
     /* ---------- input ---------- */
     bindInput() {
@@ -231,6 +257,8 @@
         else if (k === 'Escape' || k === 'KeyP') { if (this.mode !== 'title' && !over) this.act('pause'); }
         else if (k === 'KeyM') this.act('mute');
         else if (k === 'KeyA') this.act('autoSpin');
+        else if (k === 'KeyR') this.act('reroll');
+        else if (k === 'KeyF') this.act('focusNext');
         else if (k === 'KeyC') this.act('charms');
         else if (k === 'KeyT') this.act('spirit');
         else if (k === 'KeyO') { if (this.mode === 'title' || this.mode === 'paused') this.act('settings'); }
@@ -241,10 +269,10 @@
     buttons() {
       const L = this.layout, m = this.mode, l = [], add = (key, r) => { if (r) l.push({ key, x: r.x, y: r.y, w: r.w, h: r.h }); };
       if (this.menus.top) { for (const b of this.menus.btns) add('m_' + b.key, b); return l; }
-      if (m === 'title') { add('play', L.playButton); if (this.save.run) add('continue', L.continueButton); if (this.save.ngUnlocked) add('ng', L.ngButton); L.diffButtons.forEach((r, i) => add('diff' + i, r)); ['teahouse', 'trophies', 'settings'].forEach((k, i) => add(k, L.titleIcons[L.portrait ? i : 2 - i])); add('titleMute', L.titleMute); return l; }
+      if (m === 'title') { add('play', L.playButton); if (this.save.run) add('continue', L.continueButton); if (this.save.ngUnlocked) add('ng', L.ngButton); L.diffButtons.forEach((r, i) => add('diff' + i, r)); ['teahouse', 'trophies', 'settings'].forEach((k, i) => add(k, L.titleIcons[L.portrait ? i : 2 - i])); add('ascend', L.titleIcons[3]); add('titleMute', L.titleMute); return l; }
       if (!this.live) { const O = this.overlayBtns; for (const k in O) add('o_' + k, O[k]); return l; }
-      add('spin', L.spinButton); add('autoSpin', L.autoSpinButton); add('start', L.startWaveButton); add('auto', L.autoButton); add('pause', L.pauseButton); add('mute', L.muteButton);
-      L.speedButtons.forEach((r, i) => add('speed' + i, r)); L.benchSlots.forEach((r, i) => add('bench' + i, r)); add('sell', L.sellButton); if (this.sim && this.sim.relics.length) add('charms', L.charmStrip);
+      add('spin', L.spinButton); add('autoSpin', L.autoSpinButton); add('start', L.startWaveButton); add('auto', L.autoButton); add('pause', L.pauseButton); add('mute', L.muteButton); add('reroll', L.rerollButton); L.focusButtons.forEach((r, i) => add('focus' + i, r));
+      L.speedButtons.forEach((r, i) => add('speed' + i, r)); L.benchSlots.forEach((r, i) => add('bench' + i, r)); add('sell', L.sellButton); if (this.sim && this.sim.relics.length) add('charms', L.charmStrip); add('synergy', L.synStrip);
       const ev = this.sim && this.sim.event; if (ev && ev.kind === 'spirit') { const p = FB.spiritAt(this.sim, L), r = L.u * 0.5; add('spirit', { x: p.x - r, y: p.y - r, w: r * 2, h: r * 2 }); } return l;
     }
     /** Name of the interactive element at a point. */
@@ -261,7 +289,7 @@
       return below ? this.sim.at(below.col, below.row) : null;
     }
     down(x, y, touch) {
-      const k = this.hit(x, y), live = this.live && !this.menus.top; this.move(x, y, touch);
+      const k = this.hit(x, y), live = this.live && !this.menus.top; this.isTouch = !!touch; this.move(x, y, touch);
       if (k && k.startsWith('m_sl_')) { this.menus.drag = k.slice(2); this.menus.slide(this.menus.drag, x); }
       this.pressed = k && !k.startsWith('bench') ? k : null;
       if (k === 'spirit') { this.pressed = null; this.act('spirit'); return; } // it moves, so touching it is enough
@@ -271,6 +299,7 @@
       if (b && !this.view.hidden.has(b.id)) this.drag = { bear: b, x, y, sx: x, sy: y, moved: false, lift: touch ? 34 * this.layout.s : 0 };
     }
     move(x, y, touch) {
+      this.tips.x = x; this.tips.y = y; this.tips.mute = false; this.isTouch = !!touch;
       if (this.menus.drag) { this.menus.slide(this.menus.drag, x); return; }
       const d = this.drag;
       if (d) {
@@ -292,7 +321,7 @@
     }
     press(k) {
       if (k.startsWith('m_')) return this.menus.press(k.slice(2));
-      if (k === 'titleMute') return this.act('mute'); if (k.startsWith('diff')) return this.act('diff', +k.slice(4));
+      if (k === 'titleMute') return this.act('mute'); if (k.startsWith('diff')) return this.act('diff', +k.slice(4)); if (k.startsWith('focus')) return this.act('focus', +k.slice(5));
       if (k.startsWith('o_') && k !== 'o_main') return this.act(k.slice(2));
       if (k === 'o_main') return this.mode === 'paused' ? this.resume() : this.act('restart');
       if (k.startsWith('speed')) return this.act('speed', +k.slice(5) + 1);
@@ -317,7 +346,7 @@
     /* ---------- frame ---------- */
     /** Advance everything by real seconds dt. rate = battle speed multiplier. */
     update(dt, rate) {
-      this.ui.update(dt); this.menus.update(dt); if (this.hugT > 0) this.hugT -= dt; const tw = this.sim && this.sim.twist; this.wheel.speed = (tw && tw.wheel) || 1; this.music.setMood(this.mode === 'title' ? 'title' : this.mode === 'victory' ? 'finale' : this.mode === 'battle' ? (this.sim.boss ? 'boss' : 'battle') : this.mode === 'paused' ? this.music.mood || 'calm' : 'calm');
+      this.ui.update(dt); this.menus.update(dt); this.tips.update(dt); this.wheel.focusSym = this.sim ? this.sim.focusBear : null; if (this.hugT > 0) this.hugT -= dt; const tw = this.sim && this.sim.twist; this.wheel.speed = (tw && tw.wheel) || 1; this.music.setMood(this.mode === 'title' ? 'title' : this.mode === 'victory' ? 'finale' : this.mode === 'battle' ? (this.sim.boss ? 'boss' : 'battle') : this.mode === 'paused' ? this.music.mood || 'calm' : 'calm');
       if (this.mode === 'title') { this.titleWheel.update(dt); this.view.update(dt, dt); return; }
       this.overlayT += dt;
       if (this.mode === 'paused') return;
@@ -337,21 +366,38 @@
       this.view.update(dt, dt * sp);
     }
     render() {
-      const c = this.c, L = this.layout; c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, L.W, L.H);
+      const c = this.c, L = this.layout, M = this.menus, S = this.snap, id = M.still ? M.kind + M.stack.length + this.mode : ''; this.rn++;
+      if (S && id && S.id === id) { c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'copy'; c.drawImage(S.k, 0, 0); c.globalCompositeOperation = 'source-over'; c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); return this.renderTop(c); }
+      c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, L.W, L.H);
       if (this.mode === 'title') this.ui.drawTitle(c);
       else { this.view.drawWorld(c); this.ui.draw(c); if (this.mode === 'paused' || this.mode === 'victory' || this.mode === 'defeat') this.ui.overlay(c); }
-      this.menus.draw(c); this.menus.drawToast(c); this.nav.draw(c);
+      M.drawBase(c);
+      if (id) { const k = S && S.k.width === this.canvas.width && S.k.height === this.canvas.height ? S.k : FB.D.canvas(this.canvas.width, this.canvas.height), n = k.getContext('2d'); n.globalCompositeOperation = 'copy'; n.drawImage(this.canvas, 0, 0); this.snap = { k, id }; } else if (S && !M.top) this.snap = null;
+      this.renderTop(c);
+    }
+    /**
+     * Economy mode (software canvas, performance setting, or a device that cannot keep up): slow-moving art is painted into its own layer
+     * every n-th frame and copied in between. phase staggers the repaints; (ax, ay) is the anchor the layer moves with.
+     */
+    lazy(c, id, n, phase, ax, ay, box, paint) {
+      if (!this.eco) return paint(c); const d = this.dpr, X = Math.round(ax * d), Y = Math.round(ay * d), l = Math.ceil(box[0] * d), t = Math.ceil(box[1] * d), w = l + Math.ceil(box[2] * d), h = t + Math.ceil(box[3] * d); let q = this.layers.get(id);
+      if (!q || q.k.width !== w || q.k.height !== h) { if (this.layers.size > 70) for (const [k, v] of this.layers) if (this.rn - v.used > 90) this.layers.delete(k); q = { k: FB.D.canvas(w, h), at: -1 }; q.c = q.k.getContext('2d'); FB.D.live.add(q.c); this.layers.set(id, q); }
+      if (q.at < 0 || this.rn - q.used > 1 || (this.rn + phase) % n === 0) { const z = q.c; z.setTransform(1, 0, 0, 1, 0, 0); z.globalAlpha = 1; z.clearRect(0, 0, w, h); z.setTransform(d, 0, 0, d, l - ax * d, t - ay * d); paint(z); q.at = this.rn; }
+      q.used = this.rn; c.drawImage(q.k, (X - l) / d, (Y - t) / d, w / d, h / d);
+    }
+    renderTop(c) {
+      this.menus.draw(c); FB.glow.flush(c, 0.8); this.menus.drawToast(c); this.nav.draw(c); this.tips.draw(c);
     }
     loop(now) {
       const raw = (now - this.last) / 1000; this.last = now;
       const dt = Math.min(0.1, Math.max(0, raw));
       this.fpsN++; this.fpsT += raw; if (this.fpsT >= 0.5) { this.fps = this.fpsN / this.fpsT; this.fpsN = 0; this.fpsT = 0; }
-      if (!this.hostPaused) { this.nav.poll(dt); this.wheel.rainbow = !!(this.sim && this.sim.mutator && this.sim.mutator.id === 'rainbow'); this.update(dt, this.speed); this.music.tick(); this.render(); this.adapt(dt); }
+      if (!this.hostPaused) { this.nav.poll(dt); this.wheel.rainbow = !!(this.sim && this.sim.mutator && this.sim.mutator.id === 'rainbow'); const st = this.view.stopT; if (st > 0) this.view.stopT = Math.max(0, st - dt); this.update(st > 0 ? dt * 0.06 : dt, this.speed); this.music.tick(); this.render(); this.adapt(dt); }
       this.frames++; this.yt.firstFrame(); if (this.loaded) this.yt.gameReady();
       requestAnimationFrame(this.loop);
     }
     /** Lower the internal resolution once on weak high-DPI devices. */
-    adapt(dt) { if (document.hidden || this.dpr <= 1.05 || this.drag) return; this.slowFor = this.fps < 36 ? this.slowFor + dt : 0; if (this.slowFor > 3) { this.slowFor = 0; this.quality *= 0.75; this.resize(); } }
+    adapt(dt) { if (!this.eco && !document.hidden) { this.ecoFor = this.fps < 48 ? this.ecoFor + dt : 0; if (this.ecoFor > 2) this.eco = true; } if (document.hidden || this.dpr <= 1.05 || this.drag) return; this.slowFor = this.fps < 36 ? this.slowFor + dt : 0; if (this.slowFor > 3) { this.slowFor = 0; this.quality *= 0.75; this.resize(); } }
   }
 
   const start = () => { const g = new Game(); window.__game = makeHook(g); Object.defineProperty(window.__game, '_g', { value: g }); };
@@ -364,7 +410,7 @@
       getState() {
         const s = S(), b = s && s.boss, lb = s && s.lastBoss;
         return {
-          mode: g.mode, modal: g.menus.kind, ng: !!(s && s.ng), endless: !!(s && s.endless), final: !!(s && s.final), mutator: s && s.mutator ? s.mutator.id : null, draft: s && s.draft ? s.draft.slice() : null, evoPending: s ? s.evoQueue.length : 0, rings: s ? s.rings.map((r) => r.slice()) : null, ngUnlocked: g.save.ngUnlocked, settings: Object.assign({}, g.save.settings), meta: Object.assign({}, g.save.meta), autoSpin: g.autoSpin, focus: g.focus, benchSize: s ? s.benchSize : 0, heartsLost: s ? s.stats.lost : 0, wave: s ? s.wave : 0, maxWave: FB.MAX_WAVE, speed: g.speed, coins: s ? s.coins : 0, teaLeaves: g.save.leaves + (s && !s.outcome ? s.teaLeaves : 0), houseHp: s ? s.houseHp : 0, houseMaxHp: s ? s.houseMaxHp : 0,
+          mode: g.mode, modal: g.menus.kind, ng: !!(s && s.ng), endless: !!(s && s.endless), final: !!(s && s.final), mutator: s && s.mutator ? s.mutator.id : null, draft: s && s.draft ? s.draft.slice() : null, evoPending: s ? s.evoQueue.length : 0, rings: s ? s.rings.map((r) => r.slice()) : null, ngUnlocked: g.save.ngUnlocked, settings: Object.assign({}, g.save.settings), meta: Object.assign({}, g.save.meta), autoSpin: g.autoSpin, focus: g.focus, focusBear: s ? s.focusBear : null, pity: s ? s.pity : 0, pityMax: FB.STRATEGY.pityMax, rerollCost: s ? s.rerollCost : 0, canReroll: !!s && !s.rerollBlock, waveRerolls: s ? s.waveRerolls : 0, synergies: s ? s.synergies.filter((q) => q.active).map((q) => q.def.id) : [], ascension: s ? s.asc : g.save.ascension, ascensionPick: g.save.ascension, ascensionMax: g.ascMax, bestAscension: g.save.bestAsc, glow: FB.glow.on, benchSize: s ? s.benchSize : 0, heartsLost: s ? s.stats.lost : 0, wave: s ? s.wave : 0, maxWave: FB.MAX_WAVE, speed: g.speed, coins: s ? s.coins : 0, teaLeaves: g.save.leaves + (s && !s.outcome ? s.teaLeaves : 0), houseHp: s ? s.houseHp : 0, houseMaxHp: s ? s.houseMaxHp : 0,
           spinning: g.wheel.spinning, wheelResult: s && s.wheelResult ? s.wheelResult.slice() : null, jackpot: !!(s && s.jackpot), spinCost: s ? s.spinCost : 0, deployCap: s ? s.deployCap : 0,
           bench: s ? s.bench.filter(Boolean).map((x) => ({ id: x.id, bear: x.bear, star: x.star, slot: x.slot })) : [],
           grid: s ? [...s.grid.values()].map((x) => ({ id: x.id, bear: x.bear, star: x.star, col: x.col, row: x.row, evo: x.evo })) : [],
@@ -379,6 +425,12 @@
       startRun(o) { g.startRun(o); return true; },
       spin: () => g.spin(),
       setNextSpin(r) { if (!S() || !Array.isArray(r) || r.length !== 3 || !r.every((x, i) => S().rings[i].includes(x))) return false; S().forced = r.slice(); return true; },
+      reroll: () => g.act('reroll'), setFocus: (id) => { const s = S(); return !s ? false : id === s.focusBear ? true : g.setFocus(id); },
+      getPity() { const s = S(); return s ? { value: s.pity, max: FB.STRATEGY.pityMax, ready: s.pity >= FB.STRATEGY.pityMax } : null; }, setPity(n) { const s = S(); if (!s) return false; s.pity = FB.clamp(+n || 0, 0, FB.STRATEGY.pityMax); return s.pity; },
+      getOdds: () => (S() ? S().odds() : null), getSynergies: () => (S() ? S().synergies.map((q) => ({ id: q.def.id, active: q.active, missing: q.missing })) : []),
+      buyTalent: (id) => g.menus.buy(id), getTalents: () => Object.fromEntries(Object.keys(FB.TALENTS).map((id) => [id, { level: g.save.meta[id] | 0, max: FB.META_UPGRADES[id].max, state: FB.talentState(id, g.save.meta) }])),
+      setAscension: (n) => g.setAscension(n), unlockAscension(n) { g.save.ngUnlocked = true; g.save.ascUnlocked = FB.clamp(n | 0, 1, FB.MAX_ASCENSION); g.persist(); return g.ascMax; }, openAscension() { g.menus.open('ascend'); return true; }, openSynergies() { return g.act('synergy'); },
+      setGlow(v) { g.save.settings.glow = !!v; g.applyGfx(); g.persist(); return FB.glow.on; }, setShake(v) { g.save.settings.shake = !!v; g.persist(); return !!v; },
       giveCoins(n) { if (!S()) return false; S().coins += n | 0; return S().coins; },
       placeBear(i, col, row) { if (!live()) return false; const b = S().bench[i]; return b ? S().moveToCell(b.id, col, row) : false; },
       /** where: 'bench' | 'grid' | {col,row}. Ignores the deploy cap on purpose. Returns the bear id or false. */
@@ -398,7 +450,7 @@
         const L = g.layout, O = g.overlayBtns;
         return { portrait: L.portrait, width: L.W, height: L.H, spinButton: rect(L.spinButton), speedButtons: L.speedButtons.map((r) => rect(r)), pauseButton: rect(L.pauseButton), muteButton: rect(L.muteButton), autoButton: rect(L.autoButton), startWaveButton: rect(L.startWaveButton), sellButton: rect(L.sellButton),
           benchSlots: L.benchSlots.map((r, slot) => rect(r, { slot })), gridCells: L.cells.map((q) => rect(q, { col: q.col, row: q.row })), wheel: Object.assign({}, L.wheel), board: rect(L.board),
-          autoSpinButton: rect(L.autoSpinButton), charmStrip: rect(L.charmStrip), diffButtons: L.diffButtons.map((r) => rect(r)), ngButton: g.save.ngUnlocked ? rect(L.ngButton) : null, buttons: Object.fromEntries(g.buttons().map((r) => [r.key, rect(r)])), playButton: rect(L.playButton), continueButton: g.save.run ? rect(L.continueButton) : null, overlayButtons: { restart: O.restart ? rect(O.restart) : null, main: O.main ? rect(O.main) : null, home: rect(O.home) } };
+          autoSpinButton: rect(L.autoSpinButton), rerollButton: rect(L.rerollButton), focusButtons: L.focusButtons.map((r) => rect(r)), focusBox: rect(L.focusBox), pityBar: rect(L.pityBar), synergyStrip: rect(L.synStrip), synergyIcons: L.synIcons ? rect(L.synIcons) : null, bond: rect(L.bond), bossBar: rect(L.bossBar), infoPanel: rect(L.info), charmStrip: rect(L.charmStrip), diffButtons: L.diffButtons.map((r) => rect(r)), ngButton: g.save.ngUnlocked ? rect(L.ngButton) : null, buttons: Object.fromEntries(g.buttons().map((r) => [r.key, rect(r)])), playButton: rect(L.playButton), continueButton: g.save.run ? rect(L.continueButton) : null, overlayButtons: { restart: O.restart ? rect(O.restart) : null, main: O.main ? rect(O.main) : null, home: rect(O.home) } };
       },
       stepForTest(sec) { const n = Math.round(sec * 60); for (let i = 0; i < n; i++) g.update(STEP, 1); return n; },
       chooseEvolution(i) { const s = S(); if (!s || !s.evoQueue.length) return false; if (g.menus.kind === 'evolve') return g.menus.evolve(i); return s.evolve(s.evoQueue[0], i); },
@@ -411,6 +463,10 @@
       goldenTeapot() { const s = S(); if (!s) return false; const b = FB.BEAR_IDS.find((id) => s.rings.every((r) => r.includes(id))); s.forced = [b, b, b]; return b; },
       pokeBear: (id) => g.pokeBear(id),
       showTeaParty() { if (!S()) g.startRun(); const s = S(); g.menus.stack.length = 0; s.gotoWave(FB.SECRET_WAVE); s.startWave(); s.queue.length = 0; s.clearWave(); return g.mode === 'victory' && s.final; },
+      /** Screen boxes of the boss, of every bear on the field, and of the visible tooltip. */
+      getBossBox: () => (S() ? g.view.bossBox() : null), getBearBox(id) { const b = S() && S().find(id); return b ? g.view.bearBox(b) : null; }, getTooltip: () => (g.tips.cur && g.tips.t >= 0.3 && g.tips.box ? Object.assign({ title: g.tips.cur.title }, g.tips.box) : null),
+      /** Centre line of the enemy path in screen pixels, with its half width. */
+      getPathOnScreen() { const L = g.layout, l = []; for (let d = 0; d <= FB.PATH_LEN; d += 0.2) { const w = FB.pathAt(d), p = L.project(w.x, w.y); l.push({ x: p.x, y: p.y }); } return { points: l, half: L.u * 0.47 * (0.5 + L.k / 2) }; },
       getNumbers: () => g.view.nums.list.map((q) => ({ x: q.x - q.hw, y: q.y0 - q.rise * FB.ease.outCubic(Math.min(1, q.t / q.life)) - q.size * 0.6, w: q.hw * 2, h: q.size * 1.2, crit: q.crit, boss: q.boss })),
       startNGPlus() { g.save.ngUnlocked = true; g.startRun({ ng: true }); return true; },
       unlockNGPlus() { g.save.ngUnlocked = true; g.persist(); return true; },

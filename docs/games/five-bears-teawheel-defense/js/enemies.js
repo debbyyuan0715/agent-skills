@@ -198,9 +198,9 @@
     const hit = e.hitT < 0.13 ? 1 - e.hitT / 0.13 : 0;
     c.scale(k * dir * (1 + hit * 0.12), k * (1 - hit * 0.12));
     c.save(); ART[e.type](c, e, t); c.restore();
-    if (hit > 0.25 && !o.icon) { c.globalAlpha = hit * 0.5; c.fillStyle = '#fff'; D.ell(c, 0, -42, 40, 40); c.fill(); c.globalAlpha = 1; }
+    if (hit > 0.25 && !o.icon) { c.globalAlpha = hit * (e.boss ? 0.14 : 0.5); c.fillStyle = '#fff'; D.ell(c, 0, -42, 40, 40); /* a boss is hit all the time; a full flash would wash him out */ c.fill(); c.globalAlpha = 1; }
     if (e.slowT > 0) { // frost wax shell
-      c.globalAlpha = 0.34; D.ell(c, 0, -36, 46, 42); D.fs(c, '#a8e4ff'); c.globalAlpha = 0.95; c.strokeStyle = '#eafaff'; c.lineWidth = 4; c.lineCap = 'round';
+      c.globalAlpha = e.boss ? 0.13 : 0.34; D.ell(c, 0, -36, 46, 42); D.fs(c, '#a8e4ff'); c.globalAlpha = 0.95; c.strokeStyle = '#eafaff'; c.lineWidth = 4; c.lineCap = 'round';
       for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 34, -4); c.lineTo(s * 40, -17); c.moveTo(s * 22, -1); c.lineTo(s * 24, -11); c.stroke(); } c.globalAlpha = 1;
     }
     if (e.stun > 0) for (let i = 0; i < 3; i++) { const a = t * 6 + (i * TAU) / 3; D.star(c, Math.cos(a) * 30, -92 + Math.sin(a) * 8, 8, 0.45); D.fs(c, '#ffd84a', '#8a5200', 1.6); }

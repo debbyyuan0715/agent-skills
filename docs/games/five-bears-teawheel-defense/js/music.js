@@ -1,15 +1,15 @@
-/* music.js - endless procedural BGM: koto plucks, a breathy shakuhachi, soft bass and gentle taiko in pentatonic scales.
+/* music.js - endless procedural night-festival BGM: shamisen and koto plucks, a kane bell, a breathy shakuhachi, soft bass and gentle taiko in pentatonic scales.
    A small composer writes an 8-bar A A' B A phrase per mood, then varies it, so nothing loops mechanically. */
 (function () {
   'use strict';
   const FB = window.FB;
   const YO = [0, 2, 5, 7, 9], IN = [0, 1, 5, 7, 8]; // bright yo scale, darker in scale (semitones)
   const MOODS = {
-    title:  { bpm: 74,  root: 62, scale: YO, dens: 0.44, flute: 0.8, drum: 0, bass: 0.7 },
-    calm:   { bpm: 82,  root: 62, scale: YO, dens: 0.5,  flute: 0.5, drum: 0.25, bass: 0.8 },
-    battle: { bpm: 108, root: 62, scale: YO, dens: 0.66, flute: 0.35, drum: 0.8, bass: 1 },
-    boss:   { bpm: 122, root: 57, scale: IN, dens: 0.76, flute: 0.45, drum: 1.1, bass: 1.1 },
-    finale: { bpm: 116, root: 67, scale: YO, dens: 0.75, flute: 0.8, drum: 0.7, bass: 1 },
+    title:  { bpm: 80,  root: 60, scale: YO, dens: 0.5, flute: 0.8, drum: 0.3, bass: 0.7, sham: 0.45 },
+    calm:   { bpm: 82,  root: 62, scale: YO, dens: 0.5,  flute: 0.55, drum: 0.35, bass: 0.8, sham: 0.4 },
+    battle: { bpm: 108, root: 62, scale: YO, dens: 0.68, flute: 0.4, drum: 0.85, bass: 1, sham: 0.7, kane: 1 },
+    boss:   { bpm: 122, root: 57, scale: IN, dens: 0.76, flute: 0.45, drum: 1.25, bass: 1.1, sham: 0.85 },
+    finale: { bpm: 116, root: 67, scale: YO, dens: 0.75, flute: 0.8, drum: 0.75, bass: 1, sham: 0.6, kane: 1 },
   };
   const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
   FB.Music = class {
@@ -32,10 +32,11 @@
     }
     play(st, t, s16) {
       const M = MOODS[this.mood], half = (st / 32) | 0, sec = this.phrase[(half >> 1) % 4], i = st % 32, bar = (st / 16) | 0, b = st % 16, n = i < 32 ? sec[i] : null, sw = st % 2 ? s16 * 0.12 : 0;
-      if (n != null) { this.koto(this.pitch(n), t + sw, b % 8 === 0 ? 0.2 : 0.13); if (b === 0 && this.rng() < 0.5) this.koto(this.pitch(n - 2), t + 0.035, 0.08); if (this.rng() < 0.08) this.koto(this.pitch(n + 1), t - 0.05 > 0 ? t : t, 0.05); }
+      if (n != null) { if (this.rng() < M.sham) this.a.pluck(this.pitch(n), b % 8 === 0 ? 0.24 : 0.16, Math.max(0, t + sw - this.a.ctx.currentTime), this.echo); else this.koto(this.pitch(n), t + sw, b % 8 === 0 ? 0.2 : 0.13); if (b === 0 && this.rng() < 0.5) this.koto(this.pitch(n - 2), t + 0.035, 0.08); if (this.rng() < 0.08) this.koto(this.pitch(n + 1), t - 0.05 > 0 ? t : t, 0.05); }
       if (b === 0 || (b === 8 && M.bass > 0.75) || (b === 10 && M.bass > 0.95)) this.bass(this.pitch(this.bassLine[bar % 4] + (b === 10 ? 2 : 0), -1), t, 0.2 * M.bass);
       if (this.fluteOn && b === 0 && ((bar >> 2) & 1)) this.shaku(this.pitch(this.flute[(bar >> 3) & 1][bar % 4]), t, s16 * 14);
       if (M.drum) { const v = M.drum; if (b === 0 || (v > 0.6 && b === 8) || (v > 1 && (b === 6 || b === 14))) this.taiko(t, (b === 0 ? 0.34 : 0.2) * v); if (v > 0.5 && (b === 4 || b === 12)) this.clack(t, 0.05 * v, 1900); if (v > 0.5 && b % 4 === 2) this.clack(t, 0.028 * v, 5200); if (v <= 0.5 && b === 12) this.clack(t, 0.04, 1500); }
+      if (M.kane && (b % 4 === 0 || b % 4 === 3)) this.kane(t, b % 4 ? 0.012 : 0.022); // chan-chiki of the festival bell
       this.notes++;
     }
     env(g, t, v, a, d) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, v), t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + d); }
@@ -54,6 +55,7 @@
       o.connect(g); g.connect(this.echo); n.connect(nb); nb.connect(ng); ng.connect(this.echo); for (const q of [o, l, n]) { q.start(t); q.stop(t + d + 0.03); }
     }
     taiko(t, v) { const x = this.a.ctx, o = x.createOscillator(), g = x.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(128, t); o.frequency.exponentialRampToValueAtTime(52, t + 0.16); this.env(g, t, v, 0.004, 0.36); o.connect(g); g.connect(this.a.music); o.start(t); o.stop(t + 0.4); }
+    kane(t, v) { const x = this.a.ctx; for (const [f, k] of [[2480, 1], [3710, 0.5]]) { const o = x.createOscillator(), g = x.createGain(); o.type = 'sine'; o.frequency.value = f; this.env(g, t, v * k, 0.002, 0.22); o.connect(g); g.connect(this.a.music); o.start(t); o.stop(t + 0.25); } }
     clack(t, v, f) { const x = this.a.ctx, n = x.createBufferSource(), b = x.createBiquadFilter(), g = x.createGain(); n.buffer = this.a.noiseBuf; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = 4; this.env(g, t, v * 3, 0.002, 0.07); n.connect(b); b.connect(g); g.connect(this.a.music); n.start(t, Math.random() * 0.5); n.stop(t + 0.1); }
   };
 })();

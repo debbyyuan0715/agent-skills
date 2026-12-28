@@ -4,12 +4,16 @@
   const FB = window.FB, D = FB.D, TAU = FB.TAU, { lerp, clamp } = FB, Anim = FB.Anim;
 
   const EVO_SFX = { pop_bell: 'gong', ink_blade: 'blade', mochi_glacier: 'roll', mochi_storm: 'storm', bao_cannon: 'cannon', bao_mortar: 'mortar' };
+  const LIGHT = { pop: '#ffc94a', dot: '#ff86b8', mochi: '#8fdcff', ink: '#b48cff', bao: '#ff9a4a' };
+  const PROJ = { carrot: '#ff9a3a', snow: '#9fe4ff', bubble: '#ff8ac0', shuriken: '#d8c8ff', rocket: '#ffb03c', bamboo: '#a8f07a', wave: '#ff7a6a', prism: '#ffd0ff', glacier: '#9fe4ff' };
   FB.View = class {
     constructor(game) {
       this.g = game; this.fx = new FB.Particles(); this.tw = new FB.Tweens(); this.nums = new FB.DamageNumbers(this); this.POT_T = 3;
       this.reset();
     }
-    reset() { this.anims = new Map(); this.ghosts = []; this.shake = 0; this.hurtFlash = 0; this.coinPulse = 0; this.capShake = 0; this.banner = null; this.fx.list.length = 0; this.tw.clear(); this.petT = 0; this.hidden = new Set(); this.t = 0; this.houseHit = 0; this.mut = null; this.aim = null; this.pot = null; this.nums.clear(); }
+    reset() { this.anims = new Map(); this.ghosts = []; this.shake = 0; this.hurtFlash = 0; this.coinPulse = 0; this.capShake = 0; this.banner = null; this.fx.list.length = 0; this.tw.clear(); this.petT = 0; this.hidden = new Set(); this.t = 0; this.houseHit = 0; this.mut = null; this.aim = null; this.pot = null; this.syn = null; this.stopT = 0; this.nums.clear(); }
+    /** Hit-stop in real time (30-60 ms). Only the live loop honours it, so simulated time never changes. */
+    stop(sec) { this.stopT = Math.max(this.stopT || 0, Math.min(0.06, sec)); }
     get L() { return this.g.layout; }
     anim(b) { let a = this.anims.get(b.id); if (!a) this.anims.set(b.id, (a = FB.newAnim())); return a; }
     cub(b) { return b.slot >= 0 ? this.L.benchSlots[0].w * 0.62 : this.L.u * (this.L.portrait ? 0.96 : 0.86); }
@@ -26,6 +30,11 @@
     party(sec, x, y) { const s = this.g.sim; if (s) for (const b of s.grid.values()) Anim.party(this.anim(b), sec, x == null ? Math.random() * 0.25 : Math.hypot(b.x - x, b.y - y) * 0.07); }
     enemyPos(e) { const p = this.L.project(e.x, e.y); return { x: p.x, y: p.y, cy: p.y - this.L.u * (0.42 * e.size + (e.fly || 0) * 0.55) }; }
 
+    /** Screen box of a bear, stars included. */
+    bearBox(b) { const f = this.feet(b), z = this.cub(b), S = FB.BEAR_LOOK[b.bear].S * this.scaleOf(b); return { x: f.x - z * S * 0.42, y: f.y - z * S * 1.22, w: z * S * 0.84, h: z * S * 1.28 }; }
+    /** Screen box of the living boss, or null. Numbers and tooltips keep out of it. */
+    bossBox() { const e = this.g.sim && this.g.sim.boss; if (!e || e.dead || e.d < 0) return null; const L = this.L, p = L.project(e.x, e.y), z = (L.portrait ? L.u * 0.78 : L.u) * e.size; return { x: p.x - z * 0.52, y: p.y - z * (1.02 + (e.fly || 0) * 0.55 / e.size), w: z * 1.04, h: z * 1.06 }; }
+
     /* ---------- event wiring ---------- */
     attach(sim) {
       const fx = this.fx, au = this.g.audio, on = (n, f) => sim.bus.on(n, f);
@@ -38,12 +47,17 @@
       on('zap', ({ from, to }) => { const a = from.bear ? this.head(from) : this.enemyPos(from), b = this.enemyPos(to); fx.add({ kind: 'zap', x: a.x, y: from.bear ? a.y : a.cy, x2: b.x, y2: b.cy, size: 7 * this.L.s, life: 0.26, rot: Math.random() }); fx.burst('spark', b.x, b.cy, 3, 90, { size: 7 * this.L.s, life: 0.3, col: '#fff27a' }); au.play('zap'); });
       on('storm', ({ bear, r }) => { const p = this.L.project(bear.x, bear.y), R = r * this.L.u; fx.add({ kind: 'ring', x: p.x, y: p.y, size: R, sq: this.L.k, col: '#d8ccff', life: 0.5, lw: 8 }); for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU + this.t, q = R * FB.rand(0.35, 0.95); fx.add({ kind: 'flake', x: p.x + Math.cos(a) * q, y: p.y - 20 * this.L.s + Math.sin(a) * q * this.L.k, vx: -Math.sin(a) * 120, vy: Math.cos(a) * 90 + 20, size: 6 * this.L.s, life: 0.65, vr: 4, col: i % 2 ? '#fff' : '#cfe8ff' }); } });
       on('evolve', ({ bear, evo }) => {
-        const a = this.anim(bear), p = this.feet(bear), sz = this.cub(bear), y = p.y - sz * 0.55, ui = bear.slot >= 0, L = this.L; a.pop = 0.3; a.flash = 1; Anim.squash(a, 7); Anim.hop(a, 230); Anim.express(a, 'happy', 1.8); au.play('evolve'); this.shake = 6;
+        const a = this.anim(bear), p = this.feet(bear), sz = this.cub(bear), y = p.y - sz * 0.55, ui = bear.slot >= 0, L = this.L; a.pop = 0.3; a.flash = 1; Anim.squash(a, 7); Anim.hop(a, 230); Anim.express(a, 'happy', 1.8); au.play('evolve'); this.shake = 6; this.stop(0.06); FB.burstOfLight(this, p.x, p.y, 3, { ui, col: FB.mix(evo.color, '#ffd76a', 0.35), k: 1.1 });
         fx.add({ kind: 'glow', x: p.x, y, size: 130 * L.s, life: 0.9, a: 1, ui }); for (let i = 0; i < 3; i++) fx.add({ kind: 'ring', x: p.x, y, size: (60 + i * 40) * L.s, col: [evo.color, '#fff', '#ffe04a'][i], life: 0.5 + i * 0.16, lw: 9, ui }); fx.burst('star', p.x, y, 22, 260, { ui, size: 10 * L.s, life: 1, drag: 2.2 }); this.confetti(18, p.x, y); fx.text(p.x, y - sz * 0.85, evo.name + '!', '#fff', 21 * L.s, { life: 1.7, vy: -26, g: 12, edge: '#5a2010', ui: true });
       });
       on('guard', ({ e }) => { const h = this.L.house; au.play('guard'); e.dead = true; fx.add({ kind: 'ring', x: h.x, y: h.y - h.w * 0.3, size: h.w * 0.8, col: '#ffd23e', life: 0.5, lw: 10 }); fx.burst('star', h.x, h.y - h.w * 0.3, 12, 200, { size: 8 * this.L.s, life: 0.7 }); });
       on('houseHeal', ({ n }) => { const h = this.L.house; fx.text(h.x, h.y - h.w * 0.6, '+' + n, '#9ff08a', 24 * this.L.s, { life: 1.2, edge: '#1d5a24' }); fx.burst('heart', h.x, h.y - h.w * 0.35, 6, 70, { size: 7 * this.L.s, g: -60, life: 0.9 }); });
       on('boom', ({ e }) => { const p = this.enemyPos(e); fx.add({ kind: 'ring', x: p.x, y: p.y, size: 0.95 * this.L.u, sq: this.L.k, col: '#ffb27a', life: 0.35, lw: 7 }); fx.burst('puff', p.x, p.cy, 5, 110, { col: '#fff', drag: 3, size: 9 * this.L.s, life: 0.45 }); });
+      on('reroll', ({ bears }) => { for (const b of bears) { const p = this.feet(b); fx.burst('puff', p.x, p.y - 16 * this.L.s, 8, 80, { ui: true, drag: 3, size: 8 * this.L.s, life: 0.45, col: '#b8ffe4' }); this.anims.delete(b.id); this.hidden.delete(b.id); } const w = this.L.wheel; fx.add({ kind: 'shock', x: w.x, y: w.y, size: w.r * 1.25, r0: w.r * 0.5, col: '#7dffd0', life: 0.5, ui: true }); });
+      on('focus', ({ bear }) => { if (!bear) return; const b = this.L.focusButtons[FB.BEAR_IDS.indexOf(bear)], w = this.L.wheel; fx.burst('spark', b.x + b.w / 2, b.y + b.h / 2, 8, 110 * this.L.s, { ui: true, size: 7 * this.L.s, life: 0.5, col: LIGHT[bear] }); fx.add({ kind: 'shock', x: w.x, y: w.y, size: w.r * 1.1, col: LIGHT[bear], life: 0.4, ui: true }); });
+      on('pityFull', () => { const r = this.L.pityBar; au.play('lucky'); fx.burst('star', r.x + r.w / 2, r.y + r.h / 2, 14, 190 * this.L.s, { ui: true, size: 7 * this.L.s, life: 0.8, drag: 2 }); });
+      on('synergy', ({ fresh }) => { if (fresh.length) { this.syn = { def: fresh[0], t: 0 }; au.play('synergy'); } });
+      on('luckyHug', () => { const w = this.L.wheel; fx.text(w.x, w.y, 'LUCKY HUG!', '#ffd0e0', 22 * this.L.s, { ui: true, life: 1.2, vy: -26, g: 8, edge: '#8a2a50' }); });
       on('haste', (o) => { if (o.petals) FB.petalGust(this, this.g.lowFx ? 10 : 26); for (const b of sim.grid.values()) { const h = this.head(b); fx.burst('line', h.x, h.y, 3, 150, { size: 7 * this.L.s, life: 0.3, col: '#fff27a' }); Anim.hop(this.anim(b), 90); } });
       on('mutator', ({ m }) => { this.mut = { m, t: 0 }; this.party(1.4); });
       on('brew', ({ bear }) => { let n = 0; for (const b of sim.grid.values()) if (b.bear === bear) { const h = this.head(b); Anim.hop(this.anim(b), 130); Anim.express(this.anim(b), 'happy', 0.9); for (let i = 0; i < 4; i++) fx.add({ kind: 'steam', x: h.x + FB.rand(-12, 12) * this.L.s, y: h.y, vy: -36, size: 8 * this.L.s, life: 1.1, rot: i }); if (!n++) fx.text(h.x, h.y - 26 * this.L.s, 'FRESH BREW!', '#eaffb8', 15 * this.L.s, { life: 1.2, vy: -24, g: 8, edge: '#33611c' }); } });
@@ -53,7 +67,7 @@
       on('splash', () => { const P = this.L.pond, s = this.L.s; au.play('koi'); if (P) { fx.burst('bubble', P.x, P.y, 14, 240 * s, { size: 6 * s, life: 0.9, g: 240 }); for (let i = 0; i < 3; i++) fx.add({ kind: 'ring', x: P.x, y: P.y, size: (70 + i * 60) * s, sq: this.L.k, col: '#bfeaff', life: 0.6 + i * 0.2, lw: 7 }); } for (const e of sim.enemies) if (!e.dead) { const p = this.enemyPos(e); fx.burst('flake', p.x, p.cy, 3, 70, { size: 5 * s, life: 0.6 }); } });
       on('rings', ({ rings, changed }) => { this.g.wheel.setRings(rings, changed); });
       on('bossBack', ({ e }) => { const p = this.enemyPos(e); fx.burst('puff', p.x, p.y, 16, 130, { col: '#efe2b8', drag: 3, size: 13 * this.L.s, life: 0.7 }); });
-      on('bossDizzy', ({ e }) => { const p = this.enemyPos(e); au.play('shatter'); this.shake = 9; fx.text(p.x, p.cy - 40 * this.L.s, 'DIZZY!', '#ffe45a', 28 * this.L.s, { life: 1.4, vy: -30, g: 10, edge: '#5a2010' }); fx.burst('leaf', p.x, p.cy, 14, 230, { size: 9 * this.L.s, life: 1, drag: 1.6 }); });
+      on('bossDizzy', ({ e }) => { const p = this.enemyPos(e); au.play('shatter'); this.shake = 9; this.stop(0.045); fx.text(p.x, p.cy - 40 * this.L.s, 'DIZZY!', '#ffe45a', 28 * this.L.s, { life: 1.4, vy: -30, g: 10, edge: '#5a2010' }); fx.burst('leaf', p.x, p.cy, 14, 230, { size: 9 * this.L.s, life: 1, drag: 1.6 }); });
       on('bossDrink', ({ e }) => { const p = this.enemyPos(e); au.play('drink'); fx.text(p.x, p.cy - 40 * this.L.s, '+6%', '#9ff08a', 26 * this.L.s, { life: 1.3, vy: -30, g: 10, edge: '#1d5a24' }); fx.burst('heart', p.x, p.cy, 8, 90, { size: 8 * this.L.s, g: -60, life: 1 }); });
       on('slam', ({ bear, r, ev }) => {
         const L = this.L, p = L.project(bear.x, bear.y), R = r * L.u;
@@ -83,7 +97,7 @@
         const o = { x: w.x, y: w.y - w.r * 0.6 };
         this.tw.add(0.3, (q) => { const x = lerp(o.x, f.x, q), y = lerp(o.y, f.y, q) - Math.sin(q * Math.PI) * 50; fx.add({ kind: 'star', x, y, size: 7 * L.s, life: 0.35, col: FB.BEARS[bear.bear].color, ui: true, vr: 5 }); }, () => {
           this.hidden.delete(bear.id); Anim.spawn(a); au.play('summon');
-          fx.burst('puff', f.x, f.y, 9, 90, { ui: true, drag: 3, size: 9 * L.s, life: 0.5 }); fx.burst('spark', f.x, f.y, 8, 130, { ui: true, size: 9 * L.s, life: 0.6, drag: 2 }); fx.add({ kind: 'ring', x: f.x, y: f.y, size: 46 * L.s, col: '#ffe27a', life: 0.4, ui: true });
+          fx.burst('puff', f.x, f.y, 9, 90, { ui: true, drag: 3, size: 9 * L.s, life: 0.5 }); FB.burstOfLight(this, f.x, this.feet(bear).y, bear.star > 1 ? 2 : 1, { col: LIGHT[bear.bear], k: bear.slot >= 0 ? 0.8 : 1 }); fx.burst('spark', f.x, f.y, 8, 130, { ui: true, size: 9 * L.s, life: 0.6, drag: 2 }); fx.add({ kind: 'ring', x: f.x, y: f.y, size: 46 * L.s, col: '#ffe27a', life: 0.4, ui: true });
         }, 0.05, (t) => t);
       });
       on('place', ({ bear }) => { const a = this.anim(bear), f = this.feet(bear); Anim.squash(a, -5); a.pop = Math.max(a.pop, 0.75); au.play('place'); fx.burst('puff', f.x, f.y, 5, 50, { ui: bear.slot >= 0, size: 5 * this.L.s, life: 0.35, col: '#efe2b8', drag: 3 }); });
@@ -100,7 +114,7 @@
       on('kill', ({ e }) => { if (e.boss) this.aim = null; });
       on('bossCast', ({ e, kind }) => { const p = this.enemyPos(e); au.play('cast'); fx.add({ kind: 'ring', x: p.x, y: p.cy, r0: 90 * this.L.s, size: 12, col: { wind: '#ffd25a', ward: '#ff8a3c', steam: '#ffffff', slash: '#b48cff', brew: '#9fe07a', pour: '#ffffff' }[kind], life: 0.8, lw: 7 }); });
       on('bossDash', ({ e }) => { const p = this.enemyPos(e); fx.burst('puff', p.x, p.y, 8, 90, { col: '#efe2b8', drag: 3, size: 9 }); this.shake = Math.max(this.shake, 4); });
-      on('bossPhase', ({ e }) => { const p = this.enemyPos(e); this.shake = Math.max(this.shake, 8); fx.add({ kind: 'ring', x: p.x, y: p.cy, size: 120 * this.L.s, col: FB.BOSS_COLORS[e.type], life: 0.6, lw: 10 }); fx.burst('chunk', p.x, p.cy, 12, 220, { col: FB.BOSS_COLORS[e.type], g: 420, life: 0.9, size: 9 * this.L.s }); au.play('boss'); });
+      on('bossPhase', ({ e }) => { const p = this.enemyPos(e); this.stop(0.045); fx.add({ kind: 'shock', x: p.x, y: p.y, size: 170 * this.L.s, sq: this.L.k * 0.6, col: '#ff7a5a', life: 0.6 }); this.shake = Math.max(this.shake, 8); fx.add({ kind: 'ring', x: p.x, y: p.cy, size: 120 * this.L.s, col: FB.BOSS_COLORS[e.type], life: 0.6, lw: 10 }); fx.burst('chunk', p.x, p.cy, 12, 220, { col: FB.BOSS_COLORS[e.type], g: 420, life: 0.9, size: 9 * this.L.s }); au.play('boss'); });
       on('bossSummon', ({ e }) => { const p = this.enemyPos(e); fx.burst('puff', p.x, p.y, 12, 120, { col: '#cdb4f0', drag: 3, size: 9 }); });
       on('shieldUp', ({ e }) => { const p = this.enemyPos(e); fx.add({ kind: 'ring', x: p.x, y: p.cy, size: 90 * this.L.s, col: '#ffe27a', life: 0.5, lw: 8 }); au.play('shield'); });
       on('shieldBreak', ({ e }) => { const p = this.enemyPos(e); fx.burst('chunk', p.x, p.cy, 16, 260, { col: '#ffe98a', g: 380, life: 0.8, size: 8 }); au.play('shatter'); });
@@ -108,7 +122,7 @@
       on('shogunSlash', ({ e, r }) => { const p = this.enemyPos(e), R = r * this.L.u; au.play('crit'); this.shake = Math.max(this.shake, 7); fx.add({ kind: 'ring', x: p.x, y: p.y, size: R, sq: this.L.k, col: '#b48cff', life: 0.4, lw: 12 }); for (let i = 0; i < 3; i++) fx.add({ kind: 'slash', x: p.x, y: p.cy, size: R * 0.9, rot: i * 1.05 - 0.5, life: 0.3, col: '#efe4ff' }); });
       const smoke = ({ e }) => { const p = this.enemyPos(e); fx.burst('puff', p.x, p.cy, 14, 110, { col: '#6a50b4', drag: 3, size: 15 * this.L.s, life: 0.7 }); au.play('blink'); };
       on('blinkOut', smoke); on('blinkIn', smoke);
-      on('bossDown', ({ e }) => { this.shake = 16; au.play('bossDown'); this.party(2.6, e.x, e.y); for (const b of sim.grid.values()) { const h = this.head(b); fx.burst('heart', h.x, h.y - 10 * this.L.s, 2, 60, { size: 6 * this.L.s, g: -50, life: 1.1 }); } FB.petalGust(this, this.g.lowFx ? 8 : 24); const p = this.enemyPos(e); fx.add({ kind: 'glow', x: p.x, y: p.cy, size: 190 * this.L.s, life: 0.8, a: 0.9 }); this.confetti(34, p.x, p.cy); });
+      on('bossDown', ({ e }) => { this.shake = 14; this.stop(0.06); { const q = this.enemyPos(e); FB.burstOfLight(this, q.x, q.y, 3, { ui: false, k: 1.4 }); } au.play('bossDown'); this.party(2.6, e.x, e.y); for (const b of sim.grid.values()) { const h = this.head(b); fx.burst('heart', h.x, h.y - 10 * this.L.s, 2, 60, { size: 6 * this.L.s, g: -50, life: 1.1 }); } FB.petalGust(this, this.g.lowFx ? 8 : 24); const p = this.enemyPos(e); fx.add({ kind: 'glow', x: p.x, y: p.cy, size: 190 * this.L.s, life: 0.8, a: 0.9 }); this.confetti(34, p.x, p.cy); });
     }
 
     confetti(n, x, y) { if (this.g.lowFx) n = n >> 1; for (let i = 0; i < n; i++) this.fx.add({ kind: 'confetti', x, y, vx: FB.rand(-240, 240), vy: FB.rand(-330, -60), g: 340, drag: 0.8, size: FB.rand(6, 11), life: FB.rand(1.1, 2.1), rot: Math.random() * 6, vr: FB.rand(-6, 6), col: FB.pick(['#ff7fb0', '#ffd23e', '#6cc0e8', '#8fd06a', '#ff8a2a']), ui: true }); }
@@ -131,7 +145,7 @@
       const drop = this.g.dropPoint; if (drop) { p0.x = drop.x; p0.y = drop.y; this.g.dropPoint = null; }
       const gh = { bear: eaten.bear, a: ga, x: p0.x, y: p0.y, size: this.cub(bear), ui }; Anim.express(ga, 'happy', 1); Anim.express(a, 'happy', 1.4); this.ghosts.push(gh); a.mergeHide = star; Anim.hop(a, 150);
       this.tw.add(0.26, (q) => { gh.x = lerp(p0.x, p1.x, q); gh.y = lerp(p0.y, p1.y, q) - Math.sin(q * Math.PI) * 42 * L.s; }, () => {
-        this.ghosts.splice(this.ghosts.indexOf(gh), 1); a.mergeHide = 0; a.pop = 0.35; a.flash = 1; Anim.squash(a, 6); Anim.hop(a, 190); this.g.audio.play('merge', star);
+        this.ghosts.splice(this.ghosts.indexOf(gh), 1); a.mergeHide = 0; a.pop = 0.35; a.flash = 1; Anim.squash(a, 6); Anim.hop(a, 190); this.g.audio.play('merge', star); FB.burstOfLight(this, p1.x, p1.y, star === 3 ? 3 : 2, { ui: true, col: LIGHT[bear.bear] }); if (star === 3) this.stop(0.05);
         const y = p1.y - gh.size * 0.55; fx.add({ kind: 'glow', x: p1.x, y, size: 90 * L.s, life: 0.5, a: 1, ui }); fx.add({ kind: 'ring', x: p1.x, y, size: 74 * L.s, col: '#ffe04a', life: 0.5, lw: 9, ui }); fx.add({ kind: 'ring', x: p1.x, y, size: 48 * L.s, col: '#fff', life: 0.35, lw: 6, ui });
         fx.burst('star', p1.x, y, star === 3 ? 22 : 13, 240, { ui, size: 9 * L.s, life: 0.8, drag: 2.4 }); fx.burst('spark', p1.x, y, 8, 160, { ui, size: 10 * L.s, life: 0.7, drag: 2 }); if (star === 3) { this.confetti(22, p1.x, y); this.shake = 5; Anim.party(a, 1.8); if (bear.col >= 0) this.party(1.1, bear.x, bear.y); else this.party(1.1); fx.burst('heart', p1.x, y, 7, 110 * L.s, { ui, size: 7 * L.s, g: -70, life: 1.1 }); }
       }, 0, FB.ease.inOut);
@@ -143,17 +157,18 @@
       this.shake *= Math.exp(-9 * dt); this.hurtFlash = Math.max(0, this.hurtFlash - dt * 2.2); this.houseHit = Math.max(0, this.houseHit - dt * 3); this.coinPulse = Math.max(0, this.coinPulse - dt * 5); this.capShake = Math.max(0, this.capShake - dt * 2);
       if (this.banner && (this.banner.t += dt) > (this.banner.boss ? 2.6 : 1.5)) this.banner = null;
       const sim = this.g.sim;
+      if (this.syn && (this.syn.t += dt) > 2.4) this.syn = null;
       if (this.mut && !this.g.menus.top) { if (!this.mut.t) this.g.audio.play('mutator'); if ((this.mut.t += dt) > 3.6) this.mut = null; }
       if (sim) { for (const b of sim.bears()) Anim.update(this.anim(b), b.bear, simDt); this.nums.update(dt); this.nums.flush(sim, this.t); if (this.pot && (this.pot.t += dt) > this.POT_T) this.pot = null; const mu = sim.mutator; if (mu && this.g.live) FB.mutatorAmbient(this, mu.id, dt); if (sim.event && sim.event.kind === 'petals' && Math.random() < dt * 14) FB.petalGust(this, 1); }
       for (const gh of this.ghosts) Anim.update(gh.a, gh.bear, dt);
       const L = this.L;
-      if ((this.petT -= dt) <= 0) { this.petT = 0.45; this.fx.add({ kind: 'petal', x: FB.rand(-20, L.W * 0.9), y: -10, vx: FB.rand(12, 34), vy: FB.rand(24, 46), size: FB.rand(4, 7.5) * L.s, life: 9, vr: FB.rand(-1.4, 1.4), col: FB.pick(['#ffc3d6', '#ffd9e6', '#ff9f6a']) }); if (this.g.lowFx) this.fx.list.pop(); if (!sim && L.pot) this.fx.add({ kind: 'steam', x: L.pot.x, y: L.pot.y, vy: -30, size: 11 * L.s, life: 2.2, rot: Math.random() * 6 }); if (sim && L.house) this.fx.add({ kind: 'steam', x: L.house.x + FB.rand(-3, 3), y: L.house.y - L.house.w * 0.28, vy: -20, size: 6 * L.s, life: 1.8, rot: Math.random() * 6 }); }
+      if ((this.petT -= dt) <= 0) { this.petT = 0.45; this.fx.add({ kind: 'petal', x: FB.rand(-20, L.W * 0.9), y: -10, vx: FB.rand(12, 34), vy: FB.rand(24, 46), size: FB.rand(4, 7.5) * L.s, life: 9, vr: FB.rand(-1.4, 1.4), col: FB.pick(['#ffb0cc', '#ffd9e6', '#ffb36a']) }); if (!this.g.lowFx) this.fx.add({ kind: 'ember', x: FB.rand(0, L.board && sim ? L.board.w : L.W), y: (sim ? L.board.h : L.H) * FB.rand(0.5, 1), vy: -FB.rand(14, 34), vx: FB.rand(-6, 6), size: FB.rand(1.2, 2.4) * L.s, life: FB.rand(2.5, 4.5), rot: Math.random() * 6 }); if (this.g.lowFx) this.fx.list.pop(); if (!sim && L.pot) this.fx.add({ kind: 'steam', x: L.pot.x, y: L.pot.y, vy: -30, size: 11 * L.s, life: 2.2, rot: Math.random() * 6 }); if (sim && L.house) this.fx.add({ kind: 'steam', x: L.house.x + FB.rand(-3, 3), y: L.house.y - L.house.w * 0.28, vy: -20, size: 6 * L.s, life: 1.8, rot: Math.random() * 6 }); }
     }
 
     drawBearFull(c, b, x, y, size, o) {
       const a = this.anim(b), z = this.scaleOf(b), S = FB.BEAR_LOOK[b.bear].S * z, L = this.L;
       const mu = this.g.sim && this.g.sim.mutator, big = mu && mu.head ? mu.head * (1 + 0.035 * Math.sin(this.t * 6 + b.id)) : 1; // big heads bob to the beat
-      FB.drawBear(c, b.bear, x, y, size, a, Object.assign({ trueScale: z, evo: b.evo, head: big, crown: !!(mu && mu.crown) }, o));
+      const paint = (q) => FB.drawBear(q, b.bear, x, y, size, a, Object.assign({ trueScale: z, evo: b.evo, head: big, crown: !!(mu && mu.crown) }, o)); if (b === (this.g.drag && this.g.drag.bear)) paint(c); else this.g.lazy(c, 'b' + b.id, 2, b.id, x, y, FB.bearRoom(b.bear, size), paint);
       if (a.flash > 0.02) { c.globalAlpha = a.flash * 0.85; c.fillStyle = '#fffbe0'; D.ell(c, x, y - size * S * 0.5, size * S * 0.5, size * S * 0.58); c.fill(); c.globalAlpha = 1; }
       const n = b.star, r = Math.max(5.2, size * (n === 3 ? 0.125 : 0.11)), ty = y - size * S * (b.bear === 'pop' ? 1.12 : 1.08) - (a.hop * size) / 100 - r * 0.4 - (b.evo ? size * 0.07 : 0) - (big - 1) * size * 0.42 - (mu && mu.crown ? size * 0.2 : 0) + Math.sin(a.t * 2.4) * 1.2;
       if (a.pop > 0.7) for (let i = 0; i < n; i++) { const q = i - (n - 1) / 2; FB.Icon.star(c, x + q * r * 1.75, ty + Math.abs(q) * r * 0.32, r); }
@@ -165,11 +180,14 @@
     drawWorld(c) {
       const g = this.g, sim = g.sim, L = this.L, u = L.u, list = [], drag = g.drag && g.drag.moved ? g.drag.bear : null, sel = g.selected ? sim.find(g.selected) : null, act = drag || sel;
       c.save(); c.beginPath(); c.rect(L.board.x, L.board.y, L.board.w, L.board.h); c.clip();
-      if (this.shake > 0.3) c.translate(Math.sin(this.t * 71) * this.shake, Math.cos(this.t * 83) * this.shake * 0.7);
-      this.drawKoi(c); if (sim.mutator) FB.mutatorBack(this, c, sim.mutator.id);
+      if (this.shake > 0.3 && g.save.settings.shake) c.translate(Math.sin(this.t * 71) * this.shake, Math.cos(this.t * 83) * this.shake * 0.7);
+      this.drawKoi(c); this.drawNight(c); if (sim.mutator) FB.mutatorBack(this, c, sim.mutator.id);
       if (g.mode === 'prep' && !g.menus.top) this.drawRoute(c);
       for (const e of sim.enemies) if (e.aim) { // tea-master pour warning
-        const p = L.project(e.aim.x, e.aim.y), k = clamp(1 - e.cast / 1.4, 0, 1), rx = e.aim.r * u, ry = rx * L.k; D.ell(c, p.x, p.y, rx, ry); D.fs(c, `rgba(255,70,60,${0.2 + 0.12 * Math.sin(this.t * 14)})`, '#fff', 3.4); D.ell(c, p.x, p.y, rx * k, ry * k); D.fs(c, 'rgba(255,90,70,.4)');
+        const p = L.project(e.aim.x, e.aim.y), k = clamp(1 - e.cast / 1.4, 0, 1), rx = e.aim.r * u, ry = rx * L.k; FB.glow.ring(p.x, p.y, rx, ry, 9, '#ff5a4a', 0.8); D.ell(c, p.x, p.y, rx, ry); D.fs(c, `rgba(255,70,60,${0.2 + 0.12 * Math.sin(this.t * 14)})`, '#fff', 3.4); D.ell(c, p.x, p.y, rx * k, ry * k); D.fs(c, 'rgba(255,90,70,.4)');
+      }
+      for (const e of sim.enemies) if (e.boss && !e.dead && e.cast > 0 && (e.castKind === 'steam' || e.castKind === 'slash')) { // stun radius of a boss that is winding up
+        const p = L.project(e.x, e.y), T = e.castKind === 'steam' ? 1.2 : 0.8, k = clamp(1 - e.cast / T, 0, 1), rx = (e.castKind === 'steam' ? 2.35 : 1.9) * u, ry = rx * L.k, col = e.castKind === 'steam' ? '#ffb04a' : '#c890ff'; D.ell(c, p.x, p.y, rx, ry); D.fs(c, FB.rgba(col, 0.13), '#fff', 2.6); D.ell(c, p.x, p.y, rx * k, ry * k); D.fs(c, FB.rgba(col, 0.26), col, 3); FB.glow.ring(p.x, p.y, rx, ry, 9, col, 0.7);
       }
       // placement affordances
       if (act) for (const q of L.cells) {
@@ -184,31 +202,44 @@
       // depth-sorted actors
       for (const b of sim.grid.values()) if (b !== drag) { const f = this.feet(b); list.push({ y: f.y, b, f }); }
       for (const e of sim.enemies) { const p = L.project(e.x, e.y); list.push({ y: p.y + (e.boss ? 2 : 0), e, p }); if (e.type === 'dragon') for (let i = 5; i > 0; i--) { const d = e.d - i * 0.38; if (d < (L.portrait ? -0.7 : 0.7)) continue; const w = FB.pathAt(d), q = L.project(w.x, w.y); list.push({ y: q.y - 1, seg: i, p: q, lit: e.shield > 0, t: e.t }); } }
-      list.sort((a, b) => a.y - b.y);
+      list.sort((a, b) => a.y - b.y); const top = [];
       const size = u * (L.portrait ? 0.96 : 0.86);
       for (const it of list) {
         if (it.b) {
           const b = it.b, a = this.anim(b); if (this.hidden.has(b.id)) continue;
+          FB.softLight(c, it.f.x, it.f.y - size * 0.34, size * 0.86, size * 0.8, b.bear === 'ink' ? '#ffb86a' : '#ffa94a', b.bear === 'ink' ? 0.62 : 0.42); // lantern halo, so nobody melts into the dusk
           FB.drawCushion(c, it.f.x, it.f.y - 2, u * 0.37, a.mergeHide ? a.mergeHide - 1 : b.star, this.t, 0.42);
           if (sel === b) { D.ell(c, it.f.x, it.f.y - 1, u * 0.5, u * 0.27); D.fs(c, null, '#fff', 3); }
           else if (act && act !== b && sim.canMerge(act, b)) { D.ell(c, it.f.x, it.f.y - 1, u * (0.46 + 0.05 * Math.sin(this.t * 7)), u * 0.27); D.fs(c, null, '#ffd23e', 4); }
           this.drawBearFull(c, a.mergeHide ? Object.assign({}, b, { star: a.mergeHide - 1 }) : b, it.f.x, it.f.y, size, { shadow: false });
         } else if (it.seg) FB.drawDragonSeg(c, it.p.x, it.p.y, u * 1.25, it.seg, it.t, it.lit);
         else {
-          const e = it.e, w = L.portrait ? e.dy : e.dx; if (Math.abs(w) > 0.3) e.face = w > 0 ? 1 : -1;
-          const fade = L.portrait ? 1 : clamp((e.d - 0.45) / 0.45, 0, 1); if (fade < 0.02) continue;
-          c.globalAlpha = fade; FB.drawEnemy(c, e, it.p.x, it.p.y, e.boss && L.portrait ? u * 0.78 : u, e.face || 1); c.globalAlpha = 1;
-          if (!e.boss && e.hp < e.maxHp) { const bw = u * (0.5 + 0.1 * e.size), by = it.p.y - u * (e.size * 1.02 + (e.fly || 0) * 0.55) - 4; c.fillStyle = 'rgba(50,20,10,.8)'; D.rr(c, it.p.x - bw / 2 - 1.5, by - 1.5, bw + 3, 7, 3); c.fill(); c.fillStyle = e.hp / e.maxHp > 0.5 ? '#7ed957' : e.hp / e.maxHp > 0.25 ? '#ffc23a' : '#ff5a4a'; D.rr(c, it.p.x - bw / 2, by, Math.max(2, (bw * e.hp) / e.maxHp), 4, 2); c.fill(); }
+          if (it.e.boss) top.push(it); else this.drawFoe(c, it);
         }
       }
       for (const gh of this.ghosts) if (!gh.ui) FB.drawBear(c, gh.bear, gh.x, gh.y, gh.size, gh.a, { shadow: false });
-      for (const p of sim.projectiles) this.drawProj(c, p);
-      FB.drawSurprise(this, c); this.fx.draw(c, false); this.nums.draw(c);
+      for (const p of sim.projectiles) if (!top.length || p.kind === 'glacier') this.drawProj(c, p); // the giant snowball rolls behind a boss, too
+      FB.drawSurprise(this, c); this.fx.draw(c, false, false, top.length ? 1 : 0); FB.glow.flush(c);
+      if (top.length) { for (const it of top) this.drawFoe(c, it); for (const p of sim.projectiles) if (p.kind !== 'glacier') this.drawProj(c, p); this.fx.draw(c, false, false, 2); } // smoke, rings and bloom stay behind the boss; only shots and small sparks cross him
+      this.nums.draw(c);
       if (this.houseHit > 0) { const h = L.house; c.globalAlpha = this.houseHit * 0.5; c.fillStyle = '#ff4a4a'; D.rr(c, h.x - h.w * 0.5, h.y - h.w * 0.7, h.w, h.w * 0.72, 12); c.fill(); c.globalAlpha = 1; }
       c.restore();
       if (this.hurtFlash > 0) { const B = L.board, v = c.createRadialGradient(B.w / 2, B.h / 2, Math.min(B.w, B.h) * 0.3, B.w / 2, B.h / 2, Math.max(B.w, B.h) * 0.7); v.addColorStop(0, 'rgba(255,40,40,0)'); v.addColorStop(1, `rgba(230,30,40,${0.55 * this.hurtFlash})`); c.fillStyle = v; c.fillRect(B.x, B.y, B.w, B.h); }
     }
 
+    /** One enemy with its light, body and health bar. */
+    drawFoe(c, it) {
+      const L = this.L, u = L.u; {
+          const e = it.e, w = L.portrait ? e.dy : e.dx; if (Math.abs(w) > 0.3) e.face = w > 0 ? 1 : -1;
+          const fade = L.portrait ? 1 : clamp((e.d - 0.45) / 0.45, 0, 1); if (fade < 0.02) return;
+          c.globalAlpha = fade; { const q = u * e.size * (e.boss ? 0.95 : 0.72), cy = it.p.y - u * (0.42 * e.size + (e.fly || 0) * 0.55) * (e.boss && L.portrait ? 0.78 : 1); FB.softLight(c, it.p.x, cy, q, q, e.boss ? FB.BOSS_COLORS[e.type] : '#ffe0b0', e.boss ? 0.38 : 0.5); } const px = e.boss && L.portrait ? u * 0.78 : u, z = px * e.size, fly = (e.fly || 0) * px * 0.55; this.g.lazy(c, 'e' + e.id, 2, e.id, it.p.x, it.p.y, [z * 1.15, z * 1.75 + fly, z * 1.15, z * 0.35], (q) => FB.drawEnemy(q, e, it.p.x, it.p.y, px, e.face || 1)); c.globalAlpha = 1;
+          if (!e.boss && e.hp < e.maxHp) { const bw = u * (0.5 + 0.1 * e.size), by = it.p.y - u * (e.size * 1.02 + (e.fly || 0) * 0.55) - 4; c.fillStyle = 'rgba(50,20,10,.8)'; D.rr(c, it.p.x - bw / 2 - 1.5, by - 1.5, bw + 3, 7, 3); c.fill(); c.fillStyle = e.hp / e.maxHp > 0.5 ? '#7ed957' : e.hp / e.maxHp > 0.25 ? '#ffc23a' : '#ff5a4a'; D.rr(c, it.p.x - bw / 2, by, Math.max(2, (bw * e.hp) / e.maxHp), 4, 2); c.fill(); }
+      }
+    }
+    /** Swinging, flickering lanterns under the eaves. Their rope and the light pools on the ground are baked into the backdrop. */
+    drawNight(c) {
+      const L = this.L, t = this.t; if (!L.lanterns) return; for (const q of L.lanterns) FB.drawLantern(c, q.x, q.y, q.r, q.kind, t, q.seed, { d: this.g.dpr });
+    }
     /** Marching chevrons show where trouble comes in and where it is heading. */
     drawRoute(c) {
       const L = this.L, u = L.u, z = u * 0.15; c.lineCap = c.lineJoin = 'round';
@@ -235,7 +266,7 @@
       }
       const k = clamp(p.t / p.T, 0, 1), dist = Math.hypot(p.tx - p.x0, p.ty - p.y0), lob = { carrot: 0.55, snow: 0.34, bubble: 0.12, shuriken: 0.02, rocket: 0.04, bamboo: 0.62, wave: 0, prism: 0.2 }[p.kind] * dist * u;
       const at = (q) => { const a = L.project(lerp(p.x0, p.tx, q), lerp(p.y0, p.ty, q)); return { x: a.x, y: a.y - lerp(u * 0.42, u * (0.35 + (p.tz || 0) * 0.55), q) - Math.sin(q * Math.PI) * lob }; };
-      const a = at(k), s = 0.85 + p.star * 0.2;
+      const a = at(k), s = 0.85 + p.star * 0.2; if (!this.g.lowFx && FB.glow.on) FB.softLight(c, a.x, a.y, u * 0.42 * s, u * 0.42 * s, p.crit ? '#ffd23e' : PROJ[p.kind] || '#ffd23e', 0.42);
       if (lob > u * 0.3) { const g = L.project(p.x, p.y); D.ell(c, g.x, g.y, u * 0.12, u * 0.06); D.fs(c, 'rgba(50,30,10,.25)'); }
       if (p.kind === 'wave') { const b = at(Math.max(0, k - 0.05)), an = Math.atan2(a.y - b.y, a.x - b.x), r = u * 0.46; c.save(); c.translate(a.x, a.y); c.rotate(an); for (const [w, col] of [[1, p.crit ? 'rgba(255,190,40,.55)' : 'rgba(255,90,80,.5)'], [0.72, '#fff']]) { c.beginPath(); c.moveTo(-r * 0.4, -r * w); c.quadraticCurveTo(r * 0.95 * w, 0, -r * 0.4, r * w); c.quadraticCurveTo(r * 0.24 * w, 0, -r * 0.4, -r * w); D.fs(c, col); } c.restore(); return; }
       if (p.kind === 'prism') { const r = u * 0.2 * s, h = (this.t * 240 + p.id * 40) % 360; for (let i = 1; i < 6; i++) { const q = at(Math.max(0, k - i * 0.05)); c.globalAlpha = 0.5 - i * 0.08; D.ell(c, q.x, q.y, r * (1 - i * 0.12), r * (1 - i * 0.12)); D.fs(c, `hsl(${(h + i * 50) % 360},95%,70%)`); } c.globalAlpha = 1; D.ell(c, a.x, a.y, r, r); D.fs(c, `hsla(${h},95%,82%,.7)`, `hsl(${h},85%,60%)`, 2.4); D.ell(c, a.x - r * 0.35, a.y - r * 0.4, r * 0.26, r * 0.18, -0.6); D.fs(c, '#fff'); return; }

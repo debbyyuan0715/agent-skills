@@ -1,5 +1,5 @@
 /* gamepad.js - Gamepad API polling plus spatial focus navigation (also used by the arrow keys).
-   A/Cross: press or pick/place  B/Circle: back  X/Square: spin  Y/Triangle: start wave  LB/RB: speed  LT: sell  RT: auto-spin  Start: pause  Select: charms */
+   A/Cross: press or pick/place  B/Circle: back  X/Square: spin  Y/Triangle: start wave  LB/RB: speed  LT: sell  RT: auto-spin  L3: bear focus  R3: smart reroll  Start: pause  Select: charms */
 (function () {
   'use strict';
   const FB = window.FB, DIRS = { 12: [0, -1], 13: [0, 1], 14: [-1, 0], 15: [1, 0] };
@@ -28,13 +28,13 @@
       if (i === 1) { if (g.menus.top) return g.menus.back(); if (g.selected) { g.selected = null; return; } if (g.mode === 'paused') return g.resume(); return; }
       if (i === 9) { if (g.menus.top) return g.menus.back(); if (g.mode === 'title') return g.act('play'); if (over) return; return g.act('pause'); }
       if (g.menus.top || !g.live) return;
-      if (i === 2) g.act('spin'); else if (i === 3) g.act('start'); else if (i === 4) g.setSpeed(Math.max(1, g.speed - 1)); else if (i === 5) g.setSpeed(Math.min(3, g.speed + 1)); else if (i === 6) g.act('sell'); else if (i === 7) g.act('autoSpin'); else if (i === 8) g.act('charms');
+      if (i === 2) g.act('spin'); else if (i === 3) g.act('start'); else if (i === 4) g.setSpeed(Math.max(1, g.speed - 1)); else if (i === 5) g.setSpeed(Math.min(3, g.speed + 1)); else if (i === 6) g.act('sell'); else if (i === 7) g.act('autoSpin'); else if (i === 8) g.act('charms'); else if (i === 10) g.act('focusNext'); else if (i === 11) g.act('reroll');
     }
     poll(dt) {
       let pads = []; try { pads = navigator.getGamepads ? [...navigator.getGamepads()] : []; } catch (e) { return; }
       const p = pads.find((q) => q && q.connected && q.buttons.length >= 10); this.connected = !!p; if (!p) { this.prev = []; return; }
       const now = p.buttons.map((b) => b.pressed || b.value > 0.5);
-      for (let i = 0; i < 10; i++) if (now[i] && !this.prev[i]) this.button(i);
+      for (let i = 0; i < 12; i++) if (now[i] && !this.prev[i]) this.button(i);
       let d = null; for (const k in DIRS) if (now[k]) d = DIRS[k]; const [ax, ay] = [p.axes[0] || 0, p.axes[1] || 0]; if (!d && Math.max(Math.abs(ax), Math.abs(ay)) > 0.55) d = Math.abs(ax) > Math.abs(ay) ? [Math.sign(ax), 0] : [0, Math.sign(ay)];
       if (d) { const same = this.dir && this.dir[0] === d[0] && this.dir[1] === d[1]; if (!same) { this.repeat = 0.34; this.move(d[0], d[1]); } else if ((this.repeat -= dt) <= 0) { this.repeat = 0.11; this.move(d[0], d[1]); } }
       this.dir = d; this.prev = now;

@@ -67,8 +67,8 @@
   /** Three tiers on the title screen. house = change to starting hearts, leaves = tea leaf multiplier. */
   FB.DIFFICULTY = {
     normal: { hp: 1,    speed: 1,    coins: 1, house: 0,  leaves: 1,   name: 'Normal' },
-    hard:   { hp: 1.3, speed: 1.05, coins: 1, house: -4, leaves: 1.5, name: 'Hard' },
-    master: { hp: 1.64, speed: 1.1,  coins: 1, house: -8, leaves: 2.2, name: 'Master' },
+    hard:   { hp: 1.38, speed: 1.05, coins: 1, house: -4, leaves: 1.5, name: 'Hard' },
+    master: { hp: 1.9, speed: 1.1,  coins: 1, house: -8, leaves: 2.2, name: 'Master' },
   };
   FB.DIFF_IDS = ['normal', 'hard', 'master'];
 

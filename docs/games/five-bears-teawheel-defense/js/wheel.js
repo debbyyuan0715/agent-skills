@@ -40,7 +40,7 @@
 
   /* ---------- presentation ---------- */
   const BANDS = [[1, 0.735], [0.735, 0.49], [0.49, 0.265]];
-  const RING_WOOD = ['#c98a4b', '#b06f38', '#c8915a'];
+  const RING_WOOD = ['#2f7a68', '#245f5a', '#348270']; // jade lacquer
   const WEDGE = { pop: '#ffd27a', dot: '#ffb3cf', mochi: '#dff3ff', ink: '#a9a6c9', bao: '#ffc08a', coin: '#ffe45e', lotus: '#c9f0c0', gold: '#ffb300', cup: '#fff0a0' };
 
   FB.Wheel = class Wheel {
@@ -56,11 +56,13 @@
     }
     get spinning() { return !!this.spin; }
     /** Start animating so that each ring stops with its result under the top pointer. */
-    start(result, onDone) {
+    /** keep = [bool x3]: rings that hold still (smart reroll). */
+    start(result, onDone, keep) {
       this.idle = false; this.result = null; this.glow = 0; this.matched = [false, false, false];
       this.spin = {
-        t: 0, onDone, result, last: [0, 0, 0],
+        t: 0, onDone, result, last: [0, 0, 0], keep: keep || null,
         rings: result.map((sym, i) => {
+          if (keep && keep[i]) return { from: this.rot[i], to: this.rot[i], dur: 0, stop: true };
           const idxs = this.rings[i].map((s, k) => (s === sym ? k : -1)).filter((k) => k >= 0);
           const idx = idxs[(Math.random() * idxs.length) | 0] || 0, dir = i % 2 ? -1 : 1;
           const from = this.rot[i];
@@ -92,7 +94,7 @@
         if (sector !== s.last[i]) { s.last[i] = sector; this.kick = 1; this.onTick(i, k); }
         if (k >= 1) { r.stop = true; this.rot[i] = r.to % TAU; this.kick = 1.6; this.onTick(i, 1, true); } else live = true;
       });
-      if (!live && s.t > s.rings[2].dur + 0.12) {
+      if (!live && s.t > Math.max(...s.rings.map((r) => r.dur)) + 0.12) {
         this.spin = null; this.result = s.result;
         const j = FB.judgeRings(s.result, Math.random); if (this.waiting) this.setRings(...this.waiting);
         if (j.matches >= 2) { this.matched = s.result.map((x) => x === 'lotus' || x === j.bear); this.glow = j.matches >= 3 ? 1.6 : 1; }
@@ -112,23 +114,23 @@
         for (let q = 0; q < SECT; q++) {
           const sym = this.rings[i][q], a0 = -Math.PI / 2 + (q - 0.5) * SA, a1 = a0 + SA;
           c.beginPath(); c.arc(0, 0, ro, a0, a1); c.arc(0, 0, ri, a1, a0, true); c.closePath();
-          const g = c.createRadialGradient(0, 0, ri, 0, 0, ro), wood = q % 2 ? RING_WOOD[i] : FB.mix(RING_WOOD[i], '#ffe3b4', 0.28);
-          g.addColorStop(0, FB.mix(wood, '#4a2410', 0.28)); g.addColorStop(0.25, wood); g.addColorStop(0.85, FB.mix(wood, '#fff0cc', 0.2)); g.addColorStop(1, FB.mix(wood, '#4a2410', 0.15));
+          const g = c.createRadialGradient(0, 0, ri, 0, 0, ro), wood = q % 2 ? RING_WOOD[i] : FB.mix(RING_WOOD[i], '#8fe8c8', 0.22);
+          g.addColorStop(0, FB.mix(wood, '#0c1c30', 0.4)); g.addColorStop(0.25, wood); g.addColorStop(0.85, FB.mix(wood, '#c8ffe8', 0.2)); g.addColorStop(1, FB.mix(wood, '#0c1c30', 0.2));
           c.fillStyle = g; c.fill(); c.globalAlpha = 0.34; c.fillStyle = WEDGE[sym]; c.fill(); c.globalAlpha = 1;
           c.save(); c.clip();
           const rng = FB.makeRng(i * 100 + q); // grain follows each plank
           c.rotate((a0 + a1) / 2);
-          for (let n = 0; n < 9; n++) { const y = (rng() - 0.5) * ro * 0.9; c.strokeStyle = rng() > 0.5 ? 'rgba(80,36,12,.2)' : 'rgba(255,232,186,.2)'; c.lineWidth = u * (0.6 + rng()); c.beginPath(); c.moveTo(ri * 0.8, y); c.quadraticCurveTo((ri + ro) / 2, y + (rng() - 0.5) * 8 * u, ro, y); c.stroke(); }
+          for (let n = 0; n < 9; n++) { const y = (rng() - 0.5) * ro * 0.9; c.strokeStyle = rng() > 0.5 ? 'rgba(6,30,34,.24)' : 'rgba(190,255,226,.16)'; c.lineWidth = u * (0.6 + rng()); c.beginPath(); c.moveTo(ri * 0.8, y); c.quadraticCurveTo((ri + ro) / 2, y + (rng() - 0.5) * 8 * u, ro, y); c.stroke(); }
           c.restore();
         }
         // carved grooves
         for (let q = 0; q < SECT; q++) {
           const a = -Math.PI / 2 + (q - 0.5) * SA, x = Math.cos(a), y = Math.sin(a);
           c.lineCap = 'round';
-          c.beginPath(); c.moveTo(x * ri, y * ri); c.lineTo(x * ro, y * ro); c.strokeStyle = '#6a3817'; c.lineWidth = 2.4 * u; c.stroke();
-          c.beginPath(); c.moveTo(x * ri + u, y * ri + u); c.lineTo(x * ro + u, y * ro + u); c.strokeStyle = 'rgba(255,230,180,.4)'; c.lineWidth = u; c.stroke();
+          c.beginPath(); c.moveTo(x * ri, y * ri); c.lineTo(x * ro, y * ro); c.strokeStyle = '#e8b04a'; c.lineWidth = 2.4 * u; c.stroke();
+          c.beginPath(); c.moveTo(x * ri + u, y * ri + u); c.lineTo(x * ro + u, y * ro + u); c.strokeStyle = 'rgba(8,30,34,.55)'; c.lineWidth = u; c.stroke();
         }
-        for (const [rr, col, lw] of [[ro - 1.5 * u, '#5a2e12', 3.4], [ro - 4.5 * u, 'rgba(255,232,186,.55)', 1.4], [ri + 1.5 * u, '#5a2e12', 3], [ri + 4 * u, 'rgba(255,232,186,.35)', 1.2]]) { c.beginPath(); c.arc(0, 0, rr, 0, TAU); c.strokeStyle = col; c.lineWidth = lw * u; c.stroke(); }
+        for (const [rr, col, lw] of [[ro - 1.5 * u, '#f0b84a', 3.4], [ro - 4.5 * u, 'rgba(8,30,34,.6)', 1.4], [ri + 1.5 * u, '#c98a2a', 3], [ri + 4 * u, 'rgba(8,30,34,.5)', 1.2]]) { c.beginPath(); c.arc(0, 0, rr, 0, TAU); c.strokeStyle = col; c.lineWidth = lw * u; c.stroke(); }
         // icons on lacquered medallions
         const rm = (ro + ri) / 2, ir = Math.min((ro - ri) * 0.455, rm * Math.sin(SA / 2) * 0.86);
         for (let q = 0; q < SECT; q++) {
@@ -147,17 +149,18 @@
       const S = px * 2.44, base = FB.D.canvas(S, S), c = base.getContext('2d'), u = px / 165;
       c.translate(S / 2, S / 2);
       c.fillStyle = 'rgba(50,24,10,.3)'; FB.D.ell(c, 0, 13 * u, px * 1.1, px * 1.09); c.fill();
-      FB.D.ell(c, 0, 8 * u, px * 1.095, px * 1.095); FB.D.fs(c, '#4d2610', '#371908', 2 * u);
-      const g = c.createLinearGradient(-px, -px, px, px); g.addColorStop(0, '#e0a262'); g.addColorStop(0.5, '#9d5c2b'); g.addColorStop(1, '#6e3b18');
+      FB.D.ell(c, 0, 8 * u, px * 1.095, px * 1.095); FB.D.fs(c, '#5a3410', '#22101a', 2 * u);
+      const g = c.createLinearGradient(-px, -px, px, px); g.addColorStop(0, '#ffe08a'); g.addColorStop(0.35, '#e0982e'); g.addColorStop(0.65, '#a8621a'); g.addColorStop(1, '#e8ac44');
       FB.D.ell(c, 0, 0, px * 1.095, px * 1.095); FB.D.fs(c, g, '#4d2610', 2.4 * u);
       FB.D.ell(c, 0, 0, px * 1.045, px * 1.045); FB.D.fs(c, null, 'rgba(255,226,170,.45)', 1.6 * u);
-      for (let i = 0; i < 24; i++) { const a = (i / 24) * TAU + TAU / 48; FB.D.ell(c, Math.cos(a) * px * 1.047, Math.sin(a) * px * 1.047, 3.1 * u, 3.1 * u); FB.D.fs(c, i % 2 ? '#ffd968' : '#fff2c0', '#8a5312', u); }
+      for (let i = 0; i < 24; i++) { const a = (i / 24) * TAU + TAU / 48; FB.D.ell(c, Math.cos(a) * px * 1.047, Math.sin(a) * px * 1.047, 3.1 * u, 3.1 * u); FB.D.fs(c, i % 2 ? '#7dffd0' : '#fff6d0', i % 2 ? '#0f5a4a' : '#8a5312', u); }
       FB.D.ell(c, 0, 0, px * 1.004, px * 1.004); FB.D.fs(c, '#4d2610');
       return (this.cache = { px, rings, base });
     }
 
     draw(c, x, y, R, dpr, o) {
-      o = o || {};
+      o = o || {}; const power = this.spin ? 0.6 : Math.min(1, this.glow); if (this.power == null) this.power = 0; this.power += (power - this.power) * 0.12;
+      FB.drawCircle(c, x, y, R, this.t, this.power, dpr);
       const k = this.build(R, dpr), u = R / 165, D = FB.D;
       c.save(); c.translate(x, y);
       if (this.glow > 0) { // golden jackpot rays
@@ -175,6 +178,7 @@
         if (sym) { const rm = R * (o1 + o2) / 2, z = R * (o1 - o2) * 0.46 * (1 + 0.08 * Math.sin(this.t * 7)); c.rotate(k * SA); c.translate(0, -rm); D.ell(c, 0, 0, z, z); D.fs(c, '#fffdf2', '#e8951a', 3 * u); FB.drawSymbol(c, sym, 0, 0, z * 0.94); }
         c.restore();
       };
+      if (this.focusSym && !this.spin) this.rings.forEach((r, i) => r.forEach((s, q) => { if (s === this.focusSym) mark(i, q, 0.55 + 0.2 * Math.sin(this.t * 4 + q), null); })); // the focused family shines
       for (const f of this.fresh) { const q = Math.min(1, f.t / 0.35); mark(f.ring, f.k, Math.max(0, 1 - f.t / 2.6), f.t < 0.7 ? this.rings[f.ring][f.k] : null); if (q < 1) { const [o1, o2] = BANDS[f.ring], an = -Math.PI / 2 + f.k * SA + this.rot[f.ring], rm = R * (o1 + o2) / 2; D.ell(c, Math.cos(an) * rm, Math.sin(an) * rm, R * 0.3 * q, R * 0.3 * q); D.fs(c, null, `rgba(255,255,255,${1 - q})`, 6 * u); } }
       if (this.preview) for (const [ring, k, sym] of this.preview) mark(ring, k, 0.75 + 0.25 * Math.sin(this.t * 7), sym);
       // result window
@@ -184,12 +188,13 @@
         c.beginPath(); c.arc(0, 0, R * o1 - 2 * u, a0, a1); c.arc(0, 0, R * o2 + 2 * u, a1, a0, true); c.closePath();
         if (res) { if (gold) { c.fillStyle = `rgba(255,226,80,${0.18 + 0.16 * Math.sin(this.t * 7)})`; c.fill(); } c.strokeStyle = gold ? '#ffe04a' : 'rgba(255,248,224,.75)'; c.lineWidth = (gold ? 5 : 2.6) * u; c.stroke(); }
       }
+      c.save(); c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(0, 0, R * BANDS[i][0] - 2 * u, 0, TAU); c.strokeStyle = `rgba(255,206,110,${0.3 + 0.14 * Math.sin(this.t * 2.4 - i * 1.3) + this.power * 0.3})`; c.lineWidth = 3.4 * u; c.stroke(); } c.restore(); if (this.power > 0.03) FB.softLight(c, 0, 0, R * 0.95, R * 0.95, '#4fe0b0', this.power * 0.45);
       // light sweep on lacquer
       c.globalAlpha = 0.08; c.fillStyle = '#fff'; c.beginPath(); c.ellipse(-R * 0.3, -R * 0.42, R * 0.52, R * 0.26, -0.65, 0, TAU); c.fill(); c.globalAlpha = 1;
       if (this.flash > 0) { c.globalAlpha = this.flash * 0.3; c.fillStyle = '#fff8d8'; D.ell(c, 0, 0, R, R); c.fill(); c.globalAlpha = 1; }
       if (this.glow > 0) { const a = Math.min(1, this.glow); for (const [w, q] of [[13, 0.25], [6, 0.6], [2.4, 1]]) { c.beginPath(); c.arc(0, 0, R * 1.05, 0, TAU); c.strokeStyle = `rgba(255,222,70,${a * q * (0.8 + 0.2 * Math.sin(this.t * 10))})`; c.lineWidth = w * u; c.stroke(); } }
       if (this.rainbow) for (let i = 0; i < 24; i++) { const a = (i / 24) * TAU + this.t * 0.8; c.beginPath(); c.arc(0, 0, R * 1.06, a, a + TAU / 24 + 0.01); c.strokeStyle = `hsla(${(i * 15) | 0},95%,62%,${0.75 + 0.25 * Math.sin(this.t * 4 + i)})`; c.lineWidth = 6 * u; c.stroke(); }
-      this.drawHub(c, R * 0.27, u); if (!o.plain) this.drawTeaAir(c, R, u);
+      FB.drawOrbit(c, R, this.t, this.power, x, y); this.drawHub(c, R * 0.27, u); if (!o.plain) this.drawTeaAir(c, R, u);
       if (o.pointer !== false) { // pointer: lacquered peg that flicks on every plank
         c.save(); c.translate(0, -R * 1.09); c.rotate(-this.kick * 0.22 * (this.spin ? 1 : 0.4));
         c.beginPath(); c.moveTo(0, 27 * u); c.lineTo(-13 * u, -2 * u); c.arc(0, -4 * u, 13 * u, Math.PI, 0); c.closePath(); c.lineJoin = 'round';

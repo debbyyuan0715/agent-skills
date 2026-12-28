@@ -4,7 +4,7 @@
   const FB = window.FB;
 
   /** Every bonus source (charm, Tea House upgrade, evolution, mutator) adds fractions to these keys. */
-  FB.MOD_KEYS = ['dmg', 'atkSpeed', 'range', 'crit', 'allCrit', 'critMul', 'splash', 'slow', 'buff', 'coins', 'spinCost', 'startCoins', 'houseHp', 'cap', 'bench', 'leaves', 'rerolls', 'interest', 'bossDmg', 'chilledDmg'];
+  FB.MOD_KEYS = ['dmg', 'atkSpeed', 'range', 'crit', 'allCrit', 'critMul', 'splash', 'slow', 'buff', 'coins', 'spinCost', 'startCoins', 'houseHp', 'cap', 'bench', 'leaves', 'rerolls', 'interest', 'bossDmg', 'chilledDmg', 'rerollCost', 'pity', 'promise', 'bond', 'mergeLuck', 'bounty', 'focus', 'guest'];
   FB.emptyMods = () => { const m = {}; for (const k of FB.MOD_KEYS) m[k] = 0; return m; };
   FB.addMods = (into, src, times) => { for (const k in src) into[k] = (into[k] || 0) + src[k] * (times || 1); return into; };
 

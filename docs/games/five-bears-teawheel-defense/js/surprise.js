@@ -101,13 +101,13 @@
   const toast = (q) => (q < 3.6 ? -1 : (q - 3.6) % 4.6);
   FB.drawTeaParty = (ui, c) => {
     const g = ui.g, L = g.layout, s = L.s, { W, H } = L, p = L.portrait, t = ui.t, q = g.overlayT, cx = W / 2, sim = g.sim, view = g.view, ch = toast(q), cheers = ch >= 0 && ch < 1.5;
-    const bg = c.createRadialGradient(cx, H * 0.5, 10, cx, H * 0.5, Math.max(W, H) * 0.75); bg.addColorStop(0, '#ffdc82'); bg.addColorStop(0.5, '#ea8452'); bg.addColorStop(1, '#6e2a4e'); c.globalAlpha = 1; c.fillStyle = bg; c.fillRect(0, 0, W, H);
-    c.save(); c.translate(cx, H * 0.56); for (let i = 0; i < 20; i++) { c.save(); c.rotate((i * TAU) / 20 + t * 0.12); c.beginPath(); c.moveTo(0, 0); c.lineTo(-60 * s, -900 * s); c.lineTo(60 * s, -900 * s); c.fillStyle = 'rgba(255,240,170,.16)'; c.fill(); c.restore(); } c.restore();
+    const bg = c.createRadialGradient(cx, H * 0.5, 10, cx, H * 0.5, Math.max(W, H) * 0.75); bg.addColorStop(0, '#ffc46a'); bg.addColorStop(0.4, '#b8486a'); bg.addColorStop(1, '#2a1450'); c.globalAlpha = 1; c.fillStyle = bg; c.fillRect(0, 0, W, H);
+    c.save(); c.translate(cx, H * 0.56); for (let i = 0; i < 20; i++) { c.save(); c.rotate((i * TAU) / 20 + t * 0.12); c.beginPath(); c.moveTo(0, 0); c.lineTo(-60 * s, -900 * s); c.lineTo(60 * s, -900 * s); c.fillStyle = 'rgba(255,220,150,.13)'; c.fill(); c.restore(); } c.restore();
     for (let i = 0; i < (p ? 5 : 9); i++) { // paper lanterns
       const n = p ? 5 : 9, x = W * (0.12 + (0.76 * i) / (n - 1)), y = (p ? 0.055 * H : 34 * s) + Math.sin((i / (n - 1)) * Math.PI) * 16 * s, a = Math.sin(t * 1.4 + i) * 0.1; c.save(); c.translate(x, y); c.rotate(a); c.beginPath(); c.moveTo(0, -30 * s); c.lineTo(0, 0); D.fs(c, null, '#7a3a14', 2); D.ell(c, 0, 11 * s, 12 * s, 14 * s); D.fs(c, ['#ff8a5a', '#ffd25a', '#ff7fb0'][i % 3], '#7a2c14', 2); D.ell(c, -3 * s, 8 * s, 4 * s, 7 * s); D.fs(c, 'rgba(255,255,220,.6)'); c.restore();
     }
     const ts = (p ? 38 : 68) * s, ty = p ? H * 0.155 : 112 * s, word = 'TEA MASTERS!'; [...word].forEach((h, i) => { const x = cx + (i - (word.length - 1) / 2) * ts * 0.73, y = ty + Math.sin(t * 4 + i * 0.55) * 5 * s, k = FB.ease.outBack(clamp((q - 1.1 - i * 0.05) / 0.35, 0, 1)); D.text(c, h, x, y, ts * k, ['#fff', '#ffe45a'][i % 2], '#7a2418', ts * 0.24); });
-    const floor = p ? H * 0.655 : H * 0.735; D.wood(c, -10, floor - 20 * s, W + 20, H - floor + 40 * s, 0, { base: '#a8622f', shadow: false });
+    const floor = p ? H * 0.655 : H * 0.735; D.wood(c, -10, floor - 20 * s, W + 20, H - floor + 40 * s, 0, { base: '#7a3d38', shadow: false });
     // bears: Pop and Bao behind on phones, one row on wide screens
     const cub = (p ? 102 : 166) * s, fy = floor - (p ? 4 : 2) * s, pos = p ? { pop: [0.31, -104, 1], bao: [0.7, -100, 0.98], ink: [0.225, 0, 0.94], mochi: [0.5, 4, 0.94], dot: [0.765, 0, 0.94] } : { ink: [-0.29, 0, 1], mochi: [-0.155, 6, 1], pop: [0, -4, 1.02], dot: [0.155, 6, 1], bao: [0.29, 0, 1] };
     ui.spots = [];

@@ -29,6 +29,7 @@
     },
   };
   FB.BEAR_LOOK = LOOK;
+  const RIM = { pop: 'rgba(255,246,190,.8)', dot: 'rgba(255,248,200,.8)', mochi: 'rgba(255,190,110,.75)', ink: 'rgba(255,178,96,.85)', bao: 'rgba(255,190,110,.75)' };
 
   /* ---------- cached gradients (created in local space, valid under any transform) ---------- */
   const gcache = new WeakMap();
@@ -316,6 +317,8 @@
 
   /* ---------- whole bear ---------- */
   /** Draw at (x, y=feet). size = pixel height of a cub. o: {alpha, shadow, facing, flash} */
+  /** Room a bear needs around its feet, evolutions, raised paws and hops included: [left, up, right, down]. */
+  FB.bearRoom = (id, size) => { const z = size * LOOK[id].S; return [z * 1.05, z * 1.35 + size * 0.75, z * 1.05, z * 0.3]; };
   FB.drawBear = (c, id, x, y, size, a, o) => {
     o = o || {};
     const L = LOOK[id], G = grads(c, id), k = (size / 100) * L.S * (o.trueScale || 1), p = poseOf(id, a);
@@ -342,6 +345,7 @@
       c.beginPath(); c.moveTo(-L.bx * 0.86, -L.by * 0.12); c.quadraticCurveTo(0, L.by * 0.16, L.bx * 0.86, -L.by * 0.12); c.quadraticCurveTo(L.bx * 0.74, -L.by * 0.95, 0, -L.by * 0.98); c.quadraticCurveTo(-L.bx * 0.74, -L.by * 0.95, -L.bx * 0.86, -L.by * 0.12); c.closePath(); D.fs(c, L.limb);
     }
     c.restore();
+    if (o.rim !== false) { c.beginPath(); c.ellipse(0, L.bY, L.bx - 1.8, L.by - 1.8, 0, -0.35, 0.75); c.lineCap = 'round'; c.strokeStyle = RIM[id]; c.lineWidth = 2.4; c.stroke(); }
     // chin shadow on chest
     D.ell(c, 0, L.hY + L.hy * 0.98, L.bx * 0.72, 4.6); D.fs(c, id === 'ink' ? 'rgba(10,8,16,.4)' : 'rgba(120,60,20,.2)');
     if (panda) { // light-blue neckerchief (the family's famous cleaning cloth)
@@ -357,6 +361,7 @@
     c.save(); c.translate(0, L.hY); c.rotate(a.tilt * (a.atk >= 0 ? 0.2 : 1) + p.rot * 0.7 + (!a.expr && a.mood ? { proud: -0.09, shy: 0.13, wink: 0.1, smirk: -0.05 }[a.mood] || 0 : 0));
     if (o.head && o.head !== 1) { c.translate(0, -L.hy * (o.head - 1) * 0.86); c.scale(o.head, o.head); } // big-head mutator
     drawHead(c, id, a, a.expr || o.expr, p);
+    if (o.rim !== false) { c.beginPath(); c.ellipse(0, 0, L.hx - 1.9, L.hy - 1.9, 0, -1.02, 0.42); c.lineCap = 'round'; c.strokeStyle = RIM[id]; c.lineWidth = 2.7; c.stroke(); } // lantern light from the upper right
     layer('head'); layer('top');
     if (o.crown) FB.drawCrown(c, 0, -L.hy - (art ? 13 : 8), 13, a.t);
     c.restore();

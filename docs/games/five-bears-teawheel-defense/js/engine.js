@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const FB = (window.FB = window.FB || {});
-  FB.VERSION = '1.0.0';
+  FB.VERSION = '3.0.0';
 
   /* ---------- math ---------- */
   const TAU = Math.PI * 2;
@@ -188,7 +188,7 @@
     c.save();
     D.rr(c, x, y, w, h, r);
     const g = c.createLinearGradient(x, y, x, y + h);
-    g.addColorStop(0, o.top || '#fffaea'); g.addColorStop(1, o.bottom || '#f3e2bd');
+    g.addColorStop(0, o.top || '#fff6dc'); g.addColorStop(1, o.bottom || '#f7d9a0'); // lantern-lit washi
     c.fillStyle = g; c.fill(); c.clip();
     const rng = FB.makeRng((x + y * 3 + w * 11) | 0);
     const n = Math.min(60, (w * h) / 500);
@@ -221,6 +221,23 @@
     D.rr(c, x + 5, y + 3.5, w - 10, h * 0.32, rad * 0.7); c.fill();
     return p;
   };
+
+  /* ---------- panel cache ----------
+     Paper, wood, lacquer and buttons are gradients plus dozens of strokes, yet look the same every frame. On the live canvas (D.live) each
+     look is painted once into a sprite at the exact sub-pixel offset and then only copied. Backdrops are painted once anyway and skip this. */
+  D.live = new WeakSet(); D.dpr = 1; let panels = new Map();
+  D.dropPanels = () => { panels = new Map(); };
+  const cached = (m, key, paint) => (c, x, y, w, h, a, b) => {
+    if (!D.live.has(c)) return paint(c, x, y, w, h, a, b);
+    const d = D.dpr, X = (x - m) * d, Y = (y - m) * d, X0 = Math.floor(X + 0.01), Y0 = Math.floor(Y + 0.01), k = `${key(a, b)}|${w.toFixed(1)}|${h.toFixed(1)}|${Math.round((X - X0) * 4)}|${Math.round((Y - Y0) * 4)}`;
+    let q = panels.get(k); if (!q) { if (panels.size > 220) panels = new Map(); q = D.canvas((w + m * 2) * d + 2, (h + m * 2) * d + 2); const n = q.getContext('2d'); n.setTransform(d, 0, 0, d, -X0, -Y0); paint(n, x, y, w, h, a, b); panels.set(k, q); }
+    c.drawImage(q, X0 / d, Y0 / d, q.width / d, q.height / d);
+  };
+  const js = (o) => (o ? JSON.stringify(o) : '');
+  D.paper = cached(6, (r, o) => 'p' + r.toFixed(1) + js(o), D.paper);
+  D.wood = cached(8, (r, o) => 'w' + r.toFixed(1) + js(o), D.wood);
+  { const raw = D.button, box = cached(8, (col, st) => `b${col}${+!!st.press}${+!!st.hover}${+!!st.off}${st.r ? st.r.toFixed(1) : ''}`, (c, x, y, w, h, col, st) => raw(c, { x, y, w, h }, col, st)); D.button = (c, r, col, st) => { box(c, r.x, r.y, r.w, r.h, col, st || {}); return st && st.press ? 3 : 0; }; }
+  D.cached = cached;
 
   /* ---------- icons (centred, r = half size) ---------- */
   const I = (FB.Icon = {});
@@ -316,6 +333,7 @@
 
   /* ---------- particles (screen space) ---------- */
   FB.MAX_P = 340; // Performance mode lowers this
+  const SMALL = { text: 1, star: 1, spark: 1, line: 1, slash: 1, chunk: 1, coin: 1, zap: 1, heart: 1 };
   FB.Particles = class Particles {
     constructor() { this.list = []; }
     add(p) {
@@ -343,9 +361,10 @@
       }
       l.length = j;
     }
-    draw(c, ui, top) {
+    /** pass 0: everything, 1: only big soft shapes, 2: only small crisp ones. */
+    draw(c, ui, top, pass) {
       const l = this.list;
-      for (let i = 0; i < l.length; i++) { const p = l[i]; if (!!p.ui === !!ui && !!p.top === !!top) drawP(c, p); }
+      for (let i = 0; i < l.length; i++) { const p = l[i]; if (!!p.ui === !!ui && !!p.top === !!top && (!pass || (pass === 2) === !!SMALL[p.kind])) drawP(c, p); }
       c.globalAlpha = 1;
     }
   };
@@ -403,6 +422,7 @@
       case 'leaf': c.globalAlpha = Math.min(1, a * 2); c.save(); c.translate(p.x, p.y); c.rotate(p.rot); I.leaf(c, 0, 0, s, '#a9e27a', '#3f8a30'); c.restore(); break;
       case 'cup': c.globalAlpha = Math.min(1, p.t * 2, (p.life - p.t)) * 0.75; c.save(); c.translate(p.x + Math.sin(p.t * 1.7) * 8, p.y); c.rotate(Math.sin(p.t * 2 + p.size) * 0.18); I.cup(c, 0, 0, s); c.restore(); break;
       case 'heart': c.globalAlpha = Math.min(1, a * 2); I.heart(c, p.x, p.y, s, '#ff7d95'); break;
+      default: if (FB.PFX && FB.PFX[p.kind]) FB.PFX[p.kind](c, p, k, a); // festival-fx.js
     }
   }
 })();

@@ -18,8 +18,8 @@
     /** Screen areas numbers must stay out of. */
     keepOut() {
       const L = this.v.L, g = this.v.g, l = [L.hpChip, L.coinChip, L.waveChip]; if (g.sim.relics.length || g.sim.mutator) l.push(L.charmStrip);
-      if (g.sim.boss) { const r = L.bossBar, q = r.h * 0.7; l.push({ x: r.x - q, y: r.y - q, w: r.w + q, h: r.h + q * 1.5 }); }
-      if (L.bondVertical) l.push(L.bond); return l;
+      if (g.sim.boss) { const b = this.v.bossBox(); if (b) l.push(b); const r = L.bossBar, q = r.h * 0.7; l.push({ x: r.x - q, y: r.y - q, w: r.w + q, h: r.h + q * 1.5 }); }
+      if (L.bondRow) l.push(L.bond); l.push(L.synStrip); return l;
     }
     /** Bear faces: avoided whenever there is any other room. */
     faces() { const v = this.v, l = []; for (const b of v.g.sim.grid.values()) { const h = v.head(b), r = v.cub(b) * 0.4; l.push({ x: h.x - r, y: h.y - r * 1.5, w: r * 2, h: r * 2.3 }); } return l; }
@@ -75,7 +75,7 @@
         if (q.crit !== crits) continue; const k = q.t / q.life, y = q.y0 - q.rise * FB.ease.outCubic(k), a = k > 0.72 ? (1 - k) / 0.28 : 1, str = fmt(q.val) + (q.crit ? '!' : '');
         const z = q.crit ? (q.age < 0.07 ? lerp(0.5, 1.5, q.age / 0.07) : 1 + 0.5 * Math.exp(-(q.age - 0.07) * 13)) : (q.age < 0.1 ? lerp(0.6, 1.1, q.age / 0.1) : 1) + q.pop * 0.16;
         c.save(); c.globalAlpha = a; c.translate(q.x, y); c.rotate(q.rot); c.scale(z, z);
-        if (q.crit && q.age < 0.24) { c.globalAlpha = a * (1 - q.age / 0.24) * 0.9; FB.D.star(c, 0, 0, q.hw * 1.15 + q.size * 0.5, 0.62, 10, q.rot * 6); FB.D.fs(c, '#fff3a0'); c.globalAlpha = a; }
+        if (q.crit && q.age < 0.24) { c.globalAlpha = a * (1 - q.age / 0.24) * 0.9; FB.D.star(c, 0, 0, q.boss ? q.hw * 1.05 : q.hw * 1.15 + q.size * 0.5, 0.62, 10, q.rot * 6); FB.D.fs(c, '#fff3a0'); c.globalAlpha = a; }
         c.font = `900 ${q.size}px ${FB.FONT}`; if (q.crit) { c.strokeStyle = '#fff6d0'; c.lineWidth = q.size * 0.42; c.strokeText(str, 0, 0); }
         c.strokeStyle = q.edge; c.lineWidth = q.size * 0.27; c.strokeText(str, 0, 0); c.fillStyle = q.col; c.fillText(str, 0, 0); c.restore();
       }
