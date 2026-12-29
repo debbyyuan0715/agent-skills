@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-4WNPQZCG3G"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-4WNPQZCG3G');
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 工具與開源技能站｜27 個開源技能與 200 個免費 AI 機器人</title>
+<meta name="description" content="27 個開源 AI 技能，以及 200 個免費 AI 機器人五日系列，Day 1 到 Day 5 全部上線。">
+<link rel="canonical" href="https://debbyyuan0715.github.io/agent-skills/zh-Hant/">
+<link rel="alternate" hreflang="en" href="https://debbyyuan0715.github.io/agent-skills/">
+<link rel="alternate" hreflang="zh-Hant" href="https://debbyyuan0715.github.io/agent-skills/zh-Hant/">
+<link rel="alternate" hreflang="id" href="https://debbyyuan0715.github.io/agent-skills/id/">
+<link rel="alternate" hreflang="ja" href="https://debbyyuan0715.github.io/agent-skills/ja/">
+<link rel="alternate" hreflang="pt-BR" href="https://debbyyuan0715.github.io/agent-skills/pt-BR/">
+<link rel="alternate" hreflang="x-default" href="https://debbyyuan0715.github.io/agent-skills/">
+<style>
+:root{--bg:#f7f6f2;--card:#fff;--ink:#1d2433;--muted:#5b6475;--line:#e4e1d8;--accent:#1f5f4a;--accent2:#c8742b;--soft:#eef4f0}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans","Noto Sans TC","Noto Sans JP","PingFang TC","Hiragino Sans","Microsoft JhengHei",sans-serif;line-height:1.75;font-size:17px}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{color:var(--accent2)}
+.wrap{max-width:960px;margin:0 auto;padding:0 18px}
+header.top{border-bottom:1px solid var(--line);background:#fff}
+header.top .wrap{display:flex;justify-content:space-between;align-items:center;padding-top:14px;padding-bottom:14px;gap:12px;flex-wrap:wrap}
+.brand{font-weight:800;letter-spacing:.02em;color:var(--ink);text-decoration:none}
+nav a{margin-left:14px;font-size:15px;text-decoration:none}
+.langs{display:flex;flex-wrap:wrap;gap:8px 12px;font-size:14px;margin:12px 0 0}
+.langs span{color:var(--muted)}
+.hero{padding:44px 0 18px}
+.hero h1{font-size:clamp(28px,5vw,42px);line-height:1.25;margin:0 0 14px;letter-spacing:-.01em}
+.lead{font-size:18px;color:var(--muted);max-width:720px;margin:0}
+.kicker{display:inline-block;font-size:13px;font-weight:700;letter-spacing:.08em;color:var(--accent);background:var(--soft);padding:4px 10px;border-radius:999px;margin-bottom:14px}
+h2{font-size:clamp(22px,3.4vw,28px);margin:46px 0 12px;line-height:1.35}
+h3{font-size:20px;margin:28px 0 8px}
+p{margin:0 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin:16px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 16px 14px}
+.card h3{margin:0 0 6px;font-size:17px}
+.card h3 a{text-decoration:none}
+.tag{display:inline-block;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 8px;margin-bottom:8px}
+.card p{font-size:15px;color:#333b4a;margin:0 0 8px}
+.meta{font-size:13.5px;color:var(--muted);margin:0 0 8px}
+.series{display:grid;gap:10px;margin:16px 0}
+.day{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;text-decoration:none;color:var(--ink)}
+.day.live{border-color:#bcd6c8}
+.badge{font-size:13px;font-weight:700;white-space:nowrap;border-radius:999px;padding:3px 10px}
+.badge.on{background:var(--accent);color:#fff}
+.cta{background:#173f33;color:#f4f7f5;border-radius:18px;padding:24px 22px;margin:42px 0 20px}
+.cta h2{margin-top:0;color:#fff}
+.cta a{color:#ffe2b8}
+.cta .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.btn{display:inline-block;background:#fff;color:#173f33!important;text-decoration:none;font-weight:700;border-radius:10px;padding:10px 14px}
+.btn.alt{background:transparent;color:#fff!important;border:1px solid #ffffff88}
+footer{border-top:1px solid var(--line);margin-top:36px;padding:26px 0 40px;color:var(--muted);font-size:15px}
+footer .links{display:flex;flex-wrap:wrap;gap:8px 18px}
+.note{font-size:14.5px;color:var(--muted)}
+@media (max-width:560px){body{font-size:16px}.day{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+<a class="brand" href="/agent-skills/zh-Hant/">AI 工具與開源技能站</a>
+<nav><a href="#skills">27 個開源技能</a><a href="#series">200 個免費 AI 機器人</a><a href="#articles">科技話題專欄</a><a href="https://github.com/debbyyuan0715/agent-skills" target="_blank" rel="noopener">GitHub</a></nav>
+</div></header>
+
+<main class="wrap">
+<p class="langs"><span>語言:</span> <a href="../" hreflang="en" lang="en">English</a> · <strong lang="zh-Hant">繁體中文</strong> · <a href="../id/" hreflang="id" lang="id">Bahasa Indonesia</a> · <a href="../ja/" hreflang="ja" lang="ja">日本語</a> · <a href="../pt-BR/" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a></p>
+<section class="hero">
+<span class="kicker">免費・開源・可直接使用</span>
+<h1>AI 工具與開源技能站</h1>
+<p class="lead">這裡整理兩類可以直接拿走的東西：27 個給 AI 助理使用的開源技能，以及《200 個免費 AI 機器人》五日系列。每一項都附來源連結，挑真正用得到的就好。</p>
+</section>
+
+<section id="series">
+<h2>200 個免費 AI 機器人｜五日系列</h2>
+<p>每天 40 個，分成個人效率、內容創作、網站與變現、研究與數據、團隊與開發五個主題。五天全部上線，共 200 個免費工具。</p>
+<p class="note">五日機器人系列與兩篇科技專欄提供與本目錄相同的五種語言。</p>
+<div class="series">
+<a class="day live" href="../200-ai-bots/day1.html"><span>Day 1｜個人效率、收件匣、行程與日常自動化</span><span class="badge on">已上線</span></a>
+<a class="day live" href="../200-ai-bots/day2.html"><span>Day 2｜內容創作、短影音、社群成長與行銷</span><span class="badge on">已上線</span></a>
+<a class="day live" href="../200-ai-bots/day3.html"><span>Day 3｜網站建置、SEO 與 AI 搜尋、數位產品變現</span><span class="badge on">已上線</span></a>
+<a class="day live" href="../200-ai-bots/day4.html"><span>Day 4｜商業研究、財務與數據分析</span><span class="badge on">已上線</span></a>
+<a class="day live" href="../200-ai-bots/day5.html"><span>Day 5｜團隊協作、程式開發與開源 AI Agent 生態</span><span class="badge on">已上線</span></a>
+</div>
+</section>
+
+<section id="articles">
+<h2>科技話題專欄</h2>
+<div class="series">
+<a class="day live" href="../ai-short-drama-2026/"><span>1000 倍成本差：AI 短劇正在改寫全球影視業的真相與數據全解析</span><span class="badge on">新文章</span></a>
+<a class="day live" href="../tech-2026/top10.html"><span>摺疊 iPhone 輸給一個人和一隻龍蝦：2026 台灣年度十大科技話題全盤點</span><span class="badge on">新文章</span></a>
+</div>
+</section>
+
+<section id="skills">
+<h2>27 個開源 AI 技能</h2>
+<p>採用 <code>SKILL.md</code> 格式，可放進 Claude、Cursor、Codex 等支援此格式的工具。全部以 MIT 授權公開在 <a href="https://github.com/debbyyuan0715/agent-skills" target="_blank" rel="noopener">GitHub 倉庫</a>。技能檔本身維持繁體中文搭配英文，方便這些工具繼續載入。</p>
+<div class="grid">
+<article class="card"><span class="tag">內容創作</span><h3><a href="https://github.com/debbyyuan0715/agent-skills/tree/main/skills/comment-mining" target="_blank" rel="noopener">留言挖礦與爆款選題蒸餾</a></h3><p class="meta">comment-mining</p><p>從貼文與影片留言挖出購買意圖、痛點與爆款選題。</p></article><article class="card"><span class="tag">內容創作</span><h3><a href="https://github.com/debbyyuan0715/agent-skills/tree/main/skills/content-repurpose" target="_blank" rel="noopener">一份素材改寫多平台草稿</a></h3><p class="meta">content-repurpose</p><p>把一份素材改寫成 Threads、Shorts、方格子、電子報等平台草稿。</p></article><article class="card"><span class="tag">內容創作</span><h3><a href="https://github.com/debbyyuan0715/agent-skills/tree/main/skills/voice-article-writing" target="_blank" rel="noopener">用作者本人的語氣寫長文</a></h3><p class="meta">voice-article-writing</p><p>依作者本人語氣，從真實筆記寫長文，不編造事實。</p></article><article class="card"><span class="tag">內容創作</span><h3><a href="https://github.com/debbyyuan0715/agent-skills/tree/main/skills/editorial-infographic-cards" target="_blank" rel="noopener">報紙雜誌風雙欄圖解卡</a></h3><p class="meta">editorial-infographic-cards</p><p>本機零成本產出 4:5 報紙雜誌風雙欄圖解卡。</p></article><article class="card"><span class="tag">內容創作</span><h3><a href="https://github.com/debbyyuan0715/agent-skills/tree/main/skills/seo-content-audit" target="_blank" rel="noopener">SEO 內容站審查</a></h3><p class="meta">seo-content-audit</p><p>內容與聯盟網站的 SEO 審查與每週改善建議。</p></article><article class="card"><span class="tag">內容創作</span><h3><a href="https://github.com/debbyyuan0715/agent-skills/tree/main/skills/social-publisher" target="_blank" rel="noopener">多平台排程發文</a></h3><p class="meta">social-publisher</p><p>透過 SocialClaw 排程或發布多平台貼文，並查詢發送狀態。</p></article><article class="card"><span class="tag">內容創作</span><h3><a href="https://github.com/debbyyuan0715/agent-skills/tree/main/skills/aeo-site-audit" target="_blank" rel="noopener">SEO 加 AEO 網站健檢</a></h3><p class="meta">aeo-site-audit</p><p>SEO 健檢加上 AI 搜尋能見度實測，並排出改善優先順序。</p></article><article class="card"><span class="tag">內容創作</span><h3><a href="https://github.com/debbyyuan0715/agent-skills/tree/main/skills/bilingual-1plus1-resource-card" target="_blank" rel="noopener">雙語易翻譯 1+1 免費資源圖卡</a></h3><p class="meta">bilingual-1plus1-resource-card</p><p>把主流與冷門寶藏免費網站做成高對比 4:5 圖卡，方便各國讀者翻譯。</p></article><article class="card"><span class="tag">影像創作</span><h3><a href="https://github.com/debbyyuan0715/agent-skills/tree/main/skills/pseudo-r2v-face-lock" target="_blank" rel="noopener">擬 R2V 角色鎖臉生片</a></h3><p class="meta">pseudo-r2v-face-lock</p><p>用多角度角色設定表，讓 AI 角色影片跨鏡頭保持臉部一致。</p></article><article class="card"><span class="tag">影像創作</span><h3><a href="https://github.com/debbyyuan0715/agent-skills/tree/main/skills/video-director-kit" target="_blank" rel="noopener">短片導演工具包</a></h3><p class="meta">video-director-kit</p><p>短片企劃、分鏡、開頭鉤子、縮圖與剪輯清單。</p></article><article class="card"><span class="tag">影像創作</span><h3><a href="https://github.com/debbyyuan0715/agent-skills/tree/main/skills/ai-video-storyboard-first" target="_blank" rel="noopener">AI 影片先做分鏡</a></h3><p class="meta">ai-video-storyboard-first</p><p>消耗影片額度前先做 3×3 分鏡、鎖住連貫性，未經同意不重跑。</p></article><article class="card"><span class="tag">影像創作</span><h3><a href="https://github.com/debbyyuan0715/agent-skills/tree/main/skills/tts-audio-qc" target="_blank" rel="noopener">TTS 與旁白音訊品管</a></h3><p class="meta">tts-audio-qc</p><p>檢查 TTS 與旁白音檔的爆音、音高、響度、字幕時間與讀音。</p></article><article class="card"><span class="tag">研究與驗證</span><h3><a href="https://github.com/debbyyuan0715/agent-skills/tree/main/skills/niche-market-research" target="_blank" rel="noopener">利基市場與競品研究</a></h3><p class="meta">niche-market-research</p><p>有來源的利基市場與競品研究，產出做或不做的簡報。</p></article><article class="card"><span class="tag">研究與驗證</span><h3><a href="https://github.com/debbyyuan0715/agent-skills/tree/main/skills/idea-validation" target="_blank" rel="noopener">點子驗證</a></h3><p class="meta">idea-validation</p><p>新點子的做或不做診斷、現況健檢與 ICE 排名。</p></article><article class="card"><span class="tag">研究與驗證</span><h3><a href="https://github.com/debbyyuan0715/agent-skills/tree/main/skills/deep-fact-research" target="_blank" rel="noopener">證據優先研究與情報整理</a></h3><p class="meta">deep-fact-research</p><p>附來源與日期的查證、跨平台提及摘要，只讀不發。</p></article><article class="card"><span class="tag">研究與驗證</span><h3><a href="https://github.com/debbyyuan0715/agent-skills/tree/main/skills/product-launch-critic" target="_blank" rel="noopener">數位商品企劃與銷售頁評論</a></h3><p class="meta">product-launch-critic</p><p>拆解專家流程、壓力測試產品點子、以首次買家角度評論銷售頁。</p></article><article class="card"><span class="tag">工具</span><h3><a href="https://github.com/debbyyuan0715/agent-skills/tree/main/skills/gemini-toolkit" target="_blank" rel="noopener">Gemini 工具組</a></h3><p class="meta">gemini-toolkit</p><p>Google 與 Gemini 系列工具的省錢使用方式。</p></article><article class="card"><span class="tag">工具</span><h3><a href="https://github.com/debbyyuan0715/agent-skills/tree/main/skills/self-verify" target="_blank" rel="noopener">做完自己先檢查</a></h3><p class="meta">self-verify</p><p>回報完成前實際驗收並附證據，附專案原則範本。</p></article><article class="card"><span class="tag">工具</span><h3><a href="https://github.com/debbyyuan0715/agent-skills/tree/main/skills/design-md" target="_blank" rel="noopener">寫出並遵守 DESIGN.md 設計規範</a></h3><p class="meta">design-md</p><p>依 DESIGN.md 規格寫、檢查並遵守設計 token，讓網站改版風格不跑掉。</p></article><article class="card"><span class="tag">工具</span><h3><a href="https://github.com/debbyyuan0715/agent-skills/tree/main/skills/skill-router" target="_blank" rel="noopener">先查技能總表，再用對的技能</a></h3><p class="meta">skill-router</p><p>任務開始先對照技能總表，找出已安裝但不在目前清單裡的合適技能。</p></article><article class="card"><span class="tag">工具</span><h3><a href="https://github.com/debbyyuan0715/agent-skills/tree/main/skills/line-workers-ai-bot" target="_blank" rel="noopener">LINE × Cloudflare Workers AI 機器人範本</a></h3><p class="meta">line-workers-ai-bot</p><p>省 token 的 LINE webhook：群組被叫到才回覆、短期記憶、看圖、語音、即時匯率／股價／新聞。</p></article><article class="card"><span class="tag">成衣工廠</span><h3><a href="https://github.com/debbyyuan0715/agent-skills/tree/main/skills/garment-line-balancing" target="_blank" rel="noopener">車縫產線平衡與小時產量效率</a></h3><p class="meta">garment-line-balancing</p><p>節拍、瓶頸、平衡率、Pitch 圖、SAM 與小時效率看板。</p></article><article class="card"><span class="tag">成衣工廠</span><h3><a href="https://github.com/debbyyuan0715/agent-skills/tree/main/skills/garment-aql-inspection" target="_blank" rel="noopener">AQL 成品抽檢</a></h3><p class="meta">garment-aql-inspection</p><p>ANSI/ASQ Z1.4 正常一次抽樣：樣本數、Ac/Re 與 PASS/FAIL 判定。</p></article><article class="card"><span class="tag">成衣工廠</span><h3><a href="https://github.com/debbyyuan0715/agent-skills/tree/main/skills/garment-fabric-inventory" target="_blank" rel="noopener">布捲與輔料盤點及 QR 標籤</a></h3><p class="meta">garment-fabric-inventory</p><p>布捲與輔料盤點、碼與公尺換算、QR 標籤。</p></article><article class="card"><span class="tag">成衣工廠</span><h3><a href="https://github.com/debbyyuan0715/agent-skills/tree/main/skills/zh-id-factory-translate" target="_blank" rel="noopener">中文與印尼文工廠訊息翻譯</a></h3><p class="meta">zh-id-factory-translate</p><p>成衣工廠現場的中文與印尼文訊息互譯。</p></article><article class="card"><span class="tag">助理管理</span><h3><a href="https://github.com/debbyyuan0715/agent-skills/tree/main/skills/bot-onboarding-guardrails" target="_blank" rel="noopener">新助理入職與省額度把關</a></h3><p class="meta">bot-onboarding-guardrails</p><p>依四階段設定新助理，沒變化就安靜結束，四行回報。</p></article><article class="card"><span class="tag">網站</span><h3><a href="https://github.com/debbyyuan0715/agent-skills/tree/main/skills/free-resources-1plus1-site" target="_blank" rel="noopener">免費資源 1+1 靜態網站</a></h3><p class="meta">free-resources-1plus1-site</p><p>用純 Python 產生 GitHub Pages 雙語免費資源庫，附搜尋與篩選。</p></article>
+</div>
+</section>
+
+<section class="cta">
+<h2>成衣現場工具</h2>
+<p>免費線上工具可做產線平衡、AQL 抽檢判定與布料盤點。若需要可離線填寫、直接交付的三語 Excel 報表，另有付費範本。</p>
+<div class="btns">
+<a class="btn" href="https://debbyyuan0715.github.io/garment-floor-tools/" target="_blank" rel="noopener">免費成衣現場工具</a>
+<a class="btn alt" href="https://debbydreams6.gumroad.com/l/ziqdhf" target="_blank" rel="noopener">三語 AQL 抽檢報表 Excel（US$9）</a>
+</div>
+</section>
+</main>
+<footer><div class="wrap">
+<p>相關連結</p>
+<div class="links">
+<a href="https://github.com/debbyyuan0715/agent-skills" target="_blank" rel="noopener">agent-skills 開源倉庫</a>
+<a href="https://debbyyuan0715.github.io/garment-floor-tools/" target="_blank" rel="noopener">成衣現場工具（免費）</a>
+<a href="https://debbydreams6.gumroad.com/l/ziqdhf" target="_blank" rel="noopener">三語 AQL 抽檢報表 Excel（US$9）</a>
+</div>
+</div></footer>
+
+</body>
+</html>
