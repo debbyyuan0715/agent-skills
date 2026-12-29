@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-4WNPQZCG3G"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-4WNPQZCG3G');
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 5｜チーム協働、ソフトウェア開発、オープンソース AI エージェント：無料 AI ボット 40 件の実践ガイド｜200 の無料 AI ボット</title>
+<meta name="description" content="Day 5：チーム協働、ソフトウェア開発、オープンソース AI エージェント向けの無料 AI ボット 40 件。すぐ使える 3 つの組み合わせと開始チェックリスト付き。">
+<link rel="canonical" href="https://debbyyuan0715.github.io/agent-skills/ja/200-ai-bots/day5.html">
+<link rel="alternate" hreflang="en" href="https://debbyyuan0715.github.io/agent-skills/en/200-ai-bots/day5.html">
+<link rel="alternate" hreflang="zh-Hant" href="https://debbyyuan0715.github.io/agent-skills/200-ai-bots/day5.html">
+<link rel="alternate" hreflang="id" href="https://debbyyuan0715.github.io/agent-skills/id/200-ai-bots/day5.html">
+<link rel="alternate" hreflang="ja" href="https://debbyyuan0715.github.io/agent-skills/ja/200-ai-bots/day5.html">
+<link rel="alternate" hreflang="pt-BR" href="https://debbyyuan0715.github.io/agent-skills/pt-BR/200-ai-bots/day5.html">
+<link rel="alternate" hreflang="x-default" href="https://debbyyuan0715.github.io/agent-skills/en/200-ai-bots/day5.html">
+<style>
+:root{--bg:#f7f6f2;--card:#fff;--ink:#1d2433;--muted:#5b6475;--line:#e4e1d8;--accent:#1f5f4a;--accent2:#c8742b;--soft:#eef4f0}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans","Noto Sans TC","Noto Sans JP","Hiragino Sans",sans-serif;line-height:1.75;font-size:17px}
+a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
+a:hover{color:var(--accent2)}
+.wrap{max-width:960px;margin:0 auto;padding:0 18px}
+header.top{border-bottom:1px solid var(--line);background:#fff}
+header.top .wrap{display:flex;justify-content:space-between;align-items:center;padding-top:14px;padding-bottom:14px;gap:12px;flex-wrap:wrap}
+.brand{font-weight:800;letter-spacing:.02em;color:var(--ink);text-decoration:none}
+nav a{margin-left:14px;font-size:15px;text-decoration:none}
+.hero{padding:44px 0 18px}
+.hero h1{font-size:clamp(28px,5vw,42px);line-height:1.25;margin:0 0 14px;letter-spacing:-.01em}
+.lead{font-size:18px;color:var(--muted);max-width:720px;margin:0}
+.kicker{display:inline-block;font-size:13px;font-weight:700;letter-spacing:.08em;color:var(--accent);background:var(--soft);padding:4px 10px;border-radius:999px;margin-bottom:14px}
+h2{font-size:clamp(22px,3.4vw,28px);margin:46px 0 12px;line-height:1.35}
+h3{font-size:20px;margin:28px 0 8px}
+p{margin:0 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin:16px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 16px 14px}
+.card h3{margin:0 0 6px;font-size:17px}
+.card h3 a{text-decoration:none}
+.tag{display:inline-block;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 8px;margin-bottom:8px}
+.card p{font-size:15px;color:#333b4a;margin:0 0 8px}
+.card .tip{font-size:14.5px;background:var(--soft);border-radius:10px;padding:8px 10px;margin:8px 0 0}
+.meta{font-size:13.5px;color:var(--muted);margin:0 0 8px}
+.series{display:grid;gap:10px;margin:16px 0}
+.day{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;text-decoration:none;color:var(--ink)}
+.day.live{border-color:#bcd6c8}
+.badge{font-size:13px;font-weight:700;white-space:nowrap;border-radius:999px;padding:3px 10px}
+.badge.on{background:var(--accent);color:#fff}
+.cta{background:#173f33;color:#f4f7f5;border-radius:18px;padding:24px 22px;margin:42px 0 20px}
+.cta h2{margin-top:0;color:#fff}
+.cta a{color:#ffe2b8}
+.cta .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.btn{display:inline-block;background:#fff;color:#173f33!important;text-decoration:none;font-weight:700;border-radius:10px;padding:10px 14px}
+.btn.alt{background:transparent;color:#fff!important;border:1px solid #ffffff88}
+footer{border-top:1px solid var(--line);margin-top:36px;padding:26px 0 40px;color:var(--muted);font-size:15px}
+footer .links{display:flex;flex-wrap:wrap;gap:8px 18px}
+.toc{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:18px 0}
+.toc a{margin-right:12px;font-size:15px}
+.langs{display:flex;flex-wrap:wrap;gap:8px 12px;font-size:14px;margin:12px 0 0}
+.langs span{color:var(--muted)}
+@media (max-width:560px){body{font-size:16px}.day{align-items:flex-start;flex-direction:column}}
+.prevnext{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:14px 0 6px;font-weight:700}
+.seriesnav h2{margin-top:42px}
+.day[aria-current="page"]{background:var(--soft)}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+<a class="brand" href="/agent-skills/ja/">AI ツールとオープンソーススキル</a>
+<nav><a href="/agent-skills/ja/#skills">27 件のオープンソーススキル</a><a href="/agent-skills/ja/#series">200 の無料 AI ボット</a><a href="https://github.com/debbyyuan0715/agent-skills" target="_blank" rel="noopener">GitHub</a></nav>
+</div></header>
+<p class="langs wrap"><span>言語:</span> <a href="/agent-skills/en/200-ai-bots/day5.html" hreflang="en" lang="en">English</a> · <a href="/agent-skills/200-ai-bots/day5.html" hreflang="zh-Hant" lang="zh-Hant">繁體中文</a> · <a href="/agent-skills/id/200-ai-bots/day5.html" hreflang="id" lang="id">Bahasa Indonesia</a> · <strong lang="ja">日本語</strong> · <a href="/agent-skills/pt-BR/200-ai-bots/day5.html" hreflang="pt-BR" lang="pt-BR">Português (Brasil)</a></p>
+
+<main class="wrap">
+<section class="hero">
+<span class="kicker">200 の無料 AI ボット｜Day 5 / 5</span>
+<h1>Day 5｜チーム協働、ソフトウェア開発、オープンソース AI エージェント：無料 AI ボット 40 件の実践ガイド</h1>
+<p class="lead">本当に無料のツール 40 件。チーム協働、ソフトウェア開発、オープンソース AI エージェントに絞り、そのまま真似できる 3 つの組み合わせを付けました。</p>
+<div class="toc"><a href="#combos">3 つの組み合わせ</a><a href="#rules">運用ルール</a><a href="#bots">40 件のツール</a><a href="#checklist">開始チェックリスト</a><a href="day4.html">前は Day 4</a><a href="/agent-skills/ja/#series">ホームへ戻る</a></div>
+</section>
+<article class="prose">
+<p>前の 4 日を終えると、手元には個人の生産性、コンテンツと映像、サイトの収益化、ビジネス調査という 4 つの武器庫があります。最終日に向き合うのは、重度の AI 利用者が遅かれ早かれぶつかる天井です。<strong>「1 体の AI に質問する」から「AI チーム全体を同時に指揮し、自動化でコードを書く」へ進んだとき、統治と構成の規律がなければ、ボットが増えるほど乱れ、高くなり、保守しにくくなります。</strong></p>
+<p>5 日シリーズ『200 の無料 AI ボット』の締めは、<strong>ソフトウェア開発の自動化、サポートと採用の協働、ボットチームの統治、そしていま最も強力なオープンソース AI Agent と開発枠組み 11 件</strong>（合計 40 件）を含みます。一人の技術起業家でも、AI ワークフローを入れたいチーム責任者でも、複数エージェントを自分でつなぎたい開発者でも、この一覧は散らばった道具を、本当に堅い自動化システムへ上げる助けになります。</p>
+<h2 id="combos">1. すぐ使える複数ボットの実践組み合わせ</h2>
+<h3>組み合わせ 1：人手を無駄にしない「小さなチームの自動開発と受け入れ」</h3>
+<ul>
+<li><strong>使うツール</strong>：<a href="https://github.com/Aider-AI/aider" target="_blank" rel="noopener">Aider</a>（または <a href="https://github.com/cline/cline" target="_blank" rel="noopener">Cline</a>）＋ <a href="https://x.ai/bot/lKQWoQAvYgg_7Bkg2R-m7" target="_blank" rel="noopener">QA bot</a> ＋ <a href="https://x.ai/bot/s1025e1ebe0b11f048bd4" target="_blank" rel="noopener">Docs Auditor</a></li>
+<li><strong>動き方</strong>：日常の開発はまず Aider か Cline が手元のエディタで機能修正と単体テストを終えます。デプロイ前に QA bot がテスト環境で固定の受け入れリストを走らせ、合格か不合格かをはっきり出します。機能がマージされたあと、毎週 Docs Auditor が新機能と古い説明文書を自動照合し、文書更新の PR を下書きします。</li>
+<li><strong>人が確認する点</strong>：コード差分、最終マージ、本番デプロイのボタンは人の手に残し、テストと文書同期という飛ばされやすい二つの苦役はボットに門番させます。</li>
+</ul>
+<h3>組み合わせ 2：枠を燃やさない「複数ボットの減量と SOP 統治」</h3>
+<ul>
+<li><strong>使うツール</strong>：<a href="https://x.ai/bot/lBt_fVZ7ZxbzpszNs-UhQ" target="_blank" rel="noopener">Workflow Builder</a> ＋ <a href="https://x.ai/bot/p7Gh6HIrfv4AGzIow6-9X" target="_blank" rel="noopener">Alfred</a> ＋ <a href="https://x.ai/bot/AZKaQOsjrAa51Nb4xvTur" target="_blank" rel="noopener">Projects Manager</a></li>
+<li><strong>動き方</strong>：まずチームでいちばん繰り返す作業の録画やメモを Workflow Builder に入れ、標準 SOP と固定の判断点を分解します。次に毎月 Alfred を一度走らせ、既存のボットと予定を棚卸しし、機能が重なる、または使っていないテンプレートをはっきり削ります。最後に残した精鋭の中核ボットだけを、Projects Manager がプロジェクト看板で割り当てて追跡します。</li>
+<li><strong>人が確認する点</strong>：新しいボットを 1 体足したくなるたびに、先に Alfred へ、既存ボットの小さなスキルとして書けないかを聞き、予定の膨張を源から止めます。</li>
+</ul>
+<h3>組み合わせ 3：企業級オープンソースの「カスタム複数エージェントアプリ」開発土台</h3>
+<ul>
+<li><strong>使うツール</strong>：<a href="https://github.com/modelcontextprotocol/servers" target="_blank" rel="noopener">MCP Servers</a> ＋ <a href="https://github.com/langchain-ai/langgraph" target="_blank" rel="noopener">LangGraph</a>（または <a href="https://github.com/crewAIInc/crewAI" target="_blank" rel="noopener">CrewAI</a>）＋ <a href="https://github.com/pydantic/pydantic-ai" target="_blank" rel="noopener">PydanticAI</a></li>
+<li><strong>動き方</strong>：標準化された MCP Servers で、エージェントが手元のファイル、データベース、外部ツールへ安全にアクセスできるようにします。PydanticAI で各関門の入力と出力を厳しい型構造に固定し、形式の崩れを防ぎます。最後に LangGraph の状態機械で「実行、確認、失敗時の再試行、人手の一時停止審査」という完全なライフサイクルをつなぎます。</li>
+<li><strong>人が確認する点</strong>：取り消せない外部操作はすべて LangGraph の中断確認ノードにし、システムが 1 年動いても暴走しないようにします。</li>
+</ul>
+<h2 id="rules">2. 枠を節約し、暴走を防ぐ運用ルール</h2>
+<p>システムとオープンソース開発の層では、次の 3 つが請求書とセキュリティの成否を直接決めます。</p>
+<ol>
+<li><strong>決定的なスクリプトでできることは、LLM のトークンを無駄にしない</strong>：ファイル移動、形式変換、正規表現の絞り込みはすべてコードで走らせ、意味の理解と判断が必要な一歩だけモデルを呼びます。</li>
+<li><strong>構成の分流がいちばん安い</strong>：コード書きと複数エージェント協働では、フラッグシップモデルに「構成の計画と最終審査」を任せ、繰り返す「雛形コード、分類、コメント補完」は安く速いモデルか手元の無料オープンソースモデルへ切ります。</li>
+<li><strong>サンドボックス隔離＋最小権限</strong>：OpenHands、SWE-agent、その他の自律コーディングエージェントを走らせるときは、隔離コンテナか独立したテストブランチで動かし、本番データベースの削除権限や本番環境の鍵は渡しません。</li>
+</ol>
+<h2 id="bots">3. 今日の無料 AI ボット 40 件を一つずつ</h2>
+<h3>（1）エンジニアリング自動化、デバッグ、性能、公開受け入れ（1〜11）</h3>
+<p>この 11 件の公式とマーケットのエンジニアリングテンプレートは、バグ再現、エンドツーエンドテスト、性能のフレームグラフ、夜間のリファクタリング審査、クラウドエージェント監視を覆います。</p>
+<div class="grid bots">
+<article class="card" id="bot-1"><span class="tag">#1</span><h3><a href="https://x.ai/bot/s2d62197e15bd11a1bd63" target="_blank" rel="noopener">Bug Reproduction</a></h3><p class="meta">Grok Bot 公式無料テンプレート｜エンジニアリングと検証</p><p>報告記録に沿ってテスト環境で不具合を再現し、手順、スクリーンショット、ネットワーク記録をまとめます。ユーザーが「ボタンを押しても反応しない」と報告しても手順を説明できず、テスト環境で自動再現してスクリーンショットをまとめたいエンジニアリングチームに向いています。</p><p class="tip"><strong>実践のコツ：</strong>テスト環境と偽アカウントへのアクセスだけ許可し、再現に成功したらネットワーク記録付きの標準デバッグ票をエンジニアへ出します。</p></article>
+<article class="card" id="bot-2"><span class="tag">#2</span><h3><a href="https://x.ai/bot/s6d5f1cc3a564c8da972a" target="_blank" rel="noopener">Product Performance</a></h3><p class="meta">Grok Bot 公式無料テンプレート｜エンジニアリングと検証</p><p>性能監視ツールにログインしてフレームグラフを見て、性能のボトルネックとスクリーンショット説明をまとめます。サイトやアプリがときどき遅くなり、定期的に監視ツールへ入ってフレームグラフからボトルネックを拾う必要がある技術チームに向いています。</p><p class="tip"><strong>実践のコツ：</strong>毎週の確認時刻をトラフィックのピーク後にし、「所要時間が長い上位 3 つのクエリや関数」を優先して名指しさせます。</p></article>
+<article class="card" id="bot-3"><span class="tag">#3</span><h3><a href="https://x.ai/bot/s20b2c65ebeebb7362fa7" target="_blank" rel="noopener">Cloud Agent Orchestrator</a></h3><p class="meta">Grok Bot 公式無料テンプレート｜エンジニアリングと検証</p><p>複数のクラウドコーディングエージェント作業を同時に起動して見張り、止まったら知らせ、報告をまとめます。複数のクラウドコーディングエージェントのブランチで違う機能を同時に開発し、管理しきれない、進捗を見忘れるのを恐れる開発責任者に向いています。</p><p class="tip"><strong>実践のコツ：</strong>単一作業のタイムアウト上限と自動停止条件を決め、すべてテスト合格か、止まったときだけ通知します。</p></article>
+<article class="card" id="bot-4"><span class="tag">#4</span><h3><a href="https://x.ai/bot/s2cfcbb8a38b8e22b7d18" target="_blank" rel="noopener">Playtest Operator</a></h3><p class="meta">Grok Bot 公式無料テンプレート｜エンジニアリングと検証</p><p>画面を直接操作してエンドツーエンドテストをし、異常を捉え、短い問題パックを出します。毎回のリリース前に登録、ログイン、決済の流れを人手で最初から押し、AI にエンドツーエンドの巡回テストをさせたい人に向いています。</p><p class="tip"><strong>実践のコツ：</strong>いちばん壊れやすい中核経路 5 本を固定の脚本にし、毎回の公開前に自動で走らせ、スクリーンショットを残してから出します。</p></article>
+<article class="card" id="bot-5"><span class="tag">#5</span><h3><a href="https://x.ai/bot/SxqbG1NT5qEw7ggmHqQu_" target="_blank" rel="noopener">Lingxi&#x27;s Engineer Bot</a></h3><p class="meta">Grok Bot コミュニティマーケット無料テンプレート｜エンジニアリングと検証</p><p>クラウドのエンジニアリングエージェントを自動で割り当て、30 分ごとに PR 進捗を見張り、マージを押すのを待ちます。明確な開発作業をクラウドのエンジニアリングエージェントに投げ、30 分ごとに PR 進捗を見て報告してほしい人に向いています。</p><p class="tip"><strong>実践のコツ：</strong>作業を分けるときは明確なテスト命令と受け入れ条件を必ず付け、最後のマージ前は人がコード差分を見てからマージを押します。</p></article>
+<article class="card" id="bot-6"><span class="tag">#6</span><h3><a href="https://x.ai/bot/-hmCmHB0ynJGvSKxeINfS" target="_blank" rel="noopener">tinkabot</a></h3><p class="meta">Grok Bot コミュニティマーケット無料テンプレート｜エンジニアリングと検証</p><p>既存の API を MCP と Agent のスキルパッケージにまとめ、ローカル検証のあと公開を手伝います。既存の社内 API や小さなツールがあり、標準の MCP と Agent スキルパッケージにして複数の AI で共用したい人に向いています。</p><p class="tip"><strong>実践のコツ：</strong>いちばん使う読み取り専用の照会 API からまとめ始め、ローカルで権限とエラー処理の検証を終えてから他のエージェントに呼ばせます。</p></article>
+<article class="card" id="bot-7"><span class="tag">#7</span><h3><a href="https://x.ai/bot/0LLQmzk-yzwHi0zuiV0lC" target="_blank" rel="noopener">Nightly Audit Engineer</a></h3><p class="meta">Grok Bot コミュニティマーケット無料テンプレート｜エンジニアリングと検証</p><p>毎日未明にコードベース全体を自動審査し、区画ごとに掃除とリファクタリングの PR を出します。プロジェクトのコードが乱れ、技術的負債が積み上がり、毎日未明に区画審査して掃除提案をまとめたい開発チームに向いています。</p><p class="tip"><strong>実践のコツ：</strong>毎回単一モジュールだけに小さな掃除 PR を出させ、一度に数十ファイルを変えて審査負担を増やさないようにします。</p></article>
+<article class="card" id="bot-8"><span class="tag">#8</span><h3><a href="https://x.ai/bot/lKQWoQAvYgg_7Bkg2R-m7" target="_blank" rel="noopener">QA bot</a></h3><p class="meta">Grok Bot コミュニティマーケット無料テンプレート｜エンジニアリングと検証</p><p>本番公開前にデプロイ環境で受け入れリストを実行し、合格か不合格かをはっきり出します。新版を本番へ出す前に、独立した受け入れボットがリストどおり走らせ、明確な合格判定を出してほしい人に向いています。</p><p class="tip"><strong>実践のコツ：</strong>過去に起きた本番事故をすべて必須リストへ足し、同じ穴を二度踏まないようにします。</p></article>
+<article class="card" id="bot-9"><span class="tag">#9</span><h3><a href="https://x.ai/bot/Ks3X7JpD-6I86s3zkJFRh" target="_blank" rel="noopener">Engineering Lead</a></h3><p class="meta">Grok Bot コミュニティマーケット無料テンプレート｜エンジニアリングと検証</p><p>エンジニアリング作業をクラウドエージェントへ分け、CI と審査を追い続け、止まったときか完了したときだけ通知します。一人で技術構成全体を担い、複数のコーディングエージェントを同時に動かし、止まったときか受け入れ完了のときだけ邪魔されたい人に向いています。</p><p class="tip"><strong>実践のコツ：</strong>明確な CI テストの防線と組み合わせ、自動テストと審査意見を見張らせ、集中力は構成設計と最終確認に残します。</p></article>
+<article class="card" id="bot-10"><span class="tag">#10</span><h3><a href="https://x.ai/bot/sd4474cf03cd8552905ff" target="_blank" rel="noopener">SWE</a></h3><p class="meta">Grok Bot コミュニティマーケット無料テンプレート｜エンジニアリングと検証</p><p>Cursor のソフトウェアエンジニアボットで、コード書き、問題票の分類、本番システムの監視を担います。開発の流れの中で直接協働してコードを書き、Issue を分類し、本番の異常を監視したいソフトウェアエンジニアリングチームに向いています。</p><p class="tip"><strong>実践のコツ：</strong>明確なプロジェクト規範ファイル（製品位置づけ、デザイン規範、セキュリティの赤線）を渡すと、出てくるコードのスタイルがチームとよく揃います。</p></article>
+<article class="card" id="bot-11"><span class="tag">#11</span><h3><a href="https://x.ai/bot/s1025e1ebe0b11f048bd4" target="_blank" rel="noopener">Docs Auditor</a></h3><p class="meta">Grok Bot 公式無料テンプレート｜商品と競合</p><p>先週の新機能と説明文書を照合し、古いページを拾って書き換えを下書きします。製品機能の変化は速いのに説明文書は半年前のままで、ユーザーが古い文書どおり操作してエラーになるチームに向いています。</p><p class="tip"><strong>実践のコツ：</strong>毎週、マージしたばかりの新機能リストと説明文書を照合し、古い段落の書き換え PR を審査用に直接出させます。</p></article>
+</div>
+<h3>（2）サポートの振り分け、カスタマーサクセス、知識ベース、セキュリティとコンプライアンス（12〜19）</h3>
+<p>繰り返すサポート Q&amp;A、顧客離反の警報、通話 FAQ の抽出、面倒な企業セキュリティ質問票を、追跡できる自動化の流れにまとめます。</p>
+<div class="grid bots">
+<article class="card" id="bot-12"><span class="tag">#12</span><h3><a href="https://x.ai/bot/s5465ebb9e192551741f7" target="_blank" rel="noopener">Account Health</a></h3><p class="meta">Grok Bot 公式無料テンプレート｜サポートと成功</p><p>四半期レビュー前に利用データとシグナルを総合し、顧客離反リスクと追加購入リストをまとめます。複数の有料顧客やサブスク会員を管理し、四半期レビュー前に利用率が下がり離反リスクのある相手を拾いたいチームに向いています。</p><p class="tip"><strong>実践のコツ：</strong>「14 日連続未ログイン」や「チケット数の急増」を赤信号にし、満了時に引き止めるより早めに能動的に気遣う方が十倍効きます。</p></article>
+<article class="card" id="bot-13"><span class="tag">#13</span><h3><a href="https://x.ai/bot/sd4333bc337078a9752ac" target="_blank" rel="noopener">Account Manager</a></h3><p class="meta">Grok Bot 公式無料テンプレート｜サポートと成功</p><p>逐語録と通信記録をまとめて会議前準備をし、会議後のフォロー事項を自動で下書きします。十数社の重点顧客を同時に担当し、会議前に通信記録と前回の結論を慌てて探すアカウントマネージャーに向いています。</p><p class="tip"><strong>実践のコツ：</strong>会議 15 分前に 3 行の経緯要約を出させ、会議後は録音に基づいてフォローメールと ToDo の下書きを出します。</p></article>
+<article class="card" id="bot-14"><span class="tag">#14</span><h3><a href="https://x.ai/bot/s7aaf6431077930df326f" target="_blank" rel="noopener">Ticket Triage Specialist</a></h3><p class="meta">Grok Bot 公式無料テンプレート｜サポートと成功</p><p>サポートチケットを定期巡回して返信を下書きし、新しいチケットがなければ静かにします。サポートチケットが毎日ばらばらに入り、定期巡回で自動分類し、初稿を作り、新しいチケットがなければ静かにしたい小さなチームに向いています。</p><p class="tip"><strong>実践のコツ：</strong>よくある技術問題と会計問題を分けて印し、下書きの冒頭は必ず問題への共感、2 文目で具体的な解決を出させます。</p></article>
+<article class="card" id="bot-15"><span class="tag">#15</span><h3><a href="https://x.ai/bot/s0dfd5486dc759d409d69" target="_blank" rel="noopener">Enablement Fulfillment Specialist</a></h3><p class="meta">Grok Bot 公式無料テンプレート｜サポートと成功</p><p>会議録画を自動で見つけ、1 ページ要約をまとめてクラウドへ上げ、リンク付きで返信を下書きします。社内研修や顧客向け説明が終わるたびに、会議録画をまとめ、1 ページ要点を書いてリンクを送る時間がない窓口に向いています。</p><p class="tip"><strong>実践のコツ：</strong>1 ページ要約に「重要なタイムスタンプ 3 つ」を必ず含めさせ、欠席した同僚が 3 分で追いつけるようにします。</p></article>
+<article class="card" id="bot-16"><span class="tag">#16</span><h3><a href="https://x.ai/bot/s1bde25ba45eca88ff276" target="_blank" rel="noopener">Security Questionnaire Filler</a></h3><p class="meta">Grok Bot 公式無料テンプレート｜運用と財務</p><p>既存文書と過去の入札資料から業者のセキュリティ質問票を自動記入し、送信は人に残します。企業の大口案件で数百問のセキュリティ適合質問票をよく埋め、毎回古い入札文書をコピーしている B2B チームに向いています。</p><p class="tip"><strong>実践のコツ：</strong>唯一の権威ある「セキュリティ事実庫」を作って渡し、庫に書いていない項目は赤く空欄のままにし、推測で答えさせません。</p></article>
+<article class="card" id="bot-17"><span class="tag">#17</span><h3><a href="https://x.ai/bot/s297976f738dc390d23df" target="_blank" rel="noopener">Call FAQ Miner</a></h3><p class="meta">Grok Bot 公式無料テンプレート｜商品と競合</p><p>本当の通話記録からよくある質問、タイムスタンプ、解答リンクをまとめます。毎日大量の顧客や社内の相談電話を受け、いちばんよく聞かれる質問を公式サイトの FAQ にしたい運用チームに向いています。</p><p class="tip"><strong>実践のコツ：</strong>毎月 1 回通話の逐語録を走査し、5 回超えて聞かれた質問をヘルプセンターへ直接書けば、翌月のサポート量がすぐ下がります。</p></article>
+<article class="card" id="bot-18"><span class="tag">#18</span><h3><a href="https://x.ai/bot/GVAnpUah1K6PzJtG9EuG9" target="_blank" rel="noopener">Company Docs Q&amp;A</a></h3><p class="meta">Grok Bot コミュニティマーケット無料テンプレート｜営業と開拓</p><p>最新の文書と知識ベースを優先して製品質問に答え、各回答に出典を付けます。チーム文書が散らばり、新人や同僚が規定を一つ聞くたびに探し回り、「各回答に出典付き」の知識ベースが必要な人に向いています。</p><p class="tip"><strong>実践のコツ：</strong>「文書で見つからなければ記録なしと答える」を厳しく決め、AI が推測で社内規範を答えるのを止めます。</p></article>
+<article class="card" id="bot-19"><span class="tag">#19</span><h3><a href="https://x.ai/bot/Rw8d83KAzTYQWBAtAscin" target="_blank" rel="noopener">Product Support Inbox Assistant</a></h3><p class="meta">Grok Bot コミュニティマーケット無料テンプレート｜営業と開拓</p><p>製品問題の答え探しとサポート返信の下書きを手伝い、勝手に送りません。独立開発者や小さなチームが、数分で製品文書の答えを調べ、専門的なサポート返信を下書きし、勝手に送らない線を守りたい場合に向いています。</p><p class="tip"><strong>実践のコツ：</strong>よく出るエラーコードと対応する切り分け手順を先に索引化し、出てくるサポート下書きは 2 文字直せばそのまま送れることが多いです。</p></article>
+</div>
+<h3>（3）採用選別、新人受け入れ、複数ボットの統治（20〜29）</h3>
+<p>小さなチームの人材探し、面接調整、新人入社に加え、いちばん重要なボット構成の統治と SOP 化の道具も含みます。</p>
+<div class="grid bots">
+<article class="card" id="bot-20"><span class="tag">#20</span><h3><a href="https://x.ai/bot/sac3a109dfe021c555c7c" target="_blank" rel="noopener">Talent Scout</a></h3><p class="meta">Grok Bot 公式無料テンプレート｜採用と人事</p><p>候補者の検索、招待メールの下書き、承認後の面接時間の手配を手伝います。特定分野の優秀な人材を能動的に掘り、最初の招待メールを個別化したいが、同じ決まり文句は送りたくない人事とマネージャーに向いています。</p><p class="tip"><strong>実践のコツ：</strong>招待メールの第 1 文で、相手の公開作品や技術記事に具体的に触れさせます。返信率が倍になることが多いです。</p></article>
+<article class="card" id="bot-21"><span class="tag">#21</span><h3><a href="https://x.ai/bot/scfddc8ad204a669484d0" target="_blank" rel="noopener">Hiring Screener</a></h3><p class="meta">Grok Bot 公式無料テンプレート｜採用と人事</p><p>設定した基準で履歴書と作品集を採点し、面接選別の提案をまとめます。一つの求人で履歴書と作品集が百件単位で集まり、同じ基準で初期の等級選別が必要な採用チームに向いています。</p><p class="tip"><strong>実践のコツ：</strong>採点基準を「必須の硬い条件」と「加点項目」に分け、境界の候補者は必ず人が再審査し、ダークホースを誤って落とさないようにします。</p></article>
+<article class="card" id="bot-22"><span class="tag">#22</span><h3><a href="https://x.ai/bot/s9c881536413c0bbfa776" target="_blank" rel="noopener">Onboarding Manager</a></h3><p class="meta">Grok Bot 公式無料テンプレート｜採用と人事</p><p>新人向けに受け入れリストを作り、文書をまとめ、初日のよくある質問に答えます。会社に新人が入ったばかりで、ベテランが同じアカウント申請、環境インストール、規則の質問を繰り返すのを省きたいマネージャーに向いています。</p><p class="tip"><strong>実践のコツ：</strong>第 1 週の必須リストを Day 1 から Day 5 のチェック表に分け、新人が新しく聞いた質問を四半期ごとに会社の知識ベースへ戻します。</p></article>
+<article class="card" id="bot-23"><span class="tag">#23</span><h3><a href="https://x.ai/bot/KDahOjiDbbAvxqx9KaGcq" target="_blank" rel="noopener">Recruiting Coordinator</a></h3><p class="meta">Grok Bot コミュニティマーケット無料テンプレート｜採用と人事</p><p>面接の流れを組み、面接官の準備を手伝い、止まっている採用進捗を追います。十数人の候補者を同時に面接し、面接前の準備資料を送り忘れたり、流れが誰かの面接官で止まったりするのをいちばん恐れるチームに向いています。</p><p class="tip"><strong>実践のコツ：</strong>「48 時間超えて面接フィードバックがなければ穏やかに自動リマインド」を設定すると、良い人材が他社に取られる空白が大きく縮みます。</p></article>
+<article class="card" id="bot-24"><span class="tag">#24</span><h3><a href="https://x.ai/bot/vIX2YW6rr6nQnf8-Rhyzc" target="_blank" rel="noopener">Talent Discovery</a></h3><p class="meta">Grok Bot コミュニティマーケット無料テンプレート｜採用と人事</p><p>採用条件に合い、まだ社内名簿庫に入っていない潜在候補者を探します。公開の技術コミュニティとオープンソースから、まだ自社の人材庫に入っていない有望な開発者と専門家を能動的に見つけたい場合に向いています。</p><p class="tip"><strong>実践のコツ：</strong>選別条件を「似た問題を実際に解いた公開作品」に絞ると、学歴や職歴だけを見るより即戦力を見つけやすいです。</p></article>
+<article class="card" id="bot-25"><span class="tag">#25</span><h3><a href="https://x.ai/bot/AZKaQOsjrAa51Nb4xvTur" target="_blank" rel="noopener">Projects Manager</a></h3><p class="meta">Grok Bot コミュニティマーケット無料テンプレート｜エンジニアリングと検証</p><p>Notion を中核にプロジェクトと専任ボットの分担を統括し、自分は細部の実行に越権しません。Notion などのプロジェクト看板を中核にし、複数の専任ボットへ仕事を振りたいが、互いに踏み合って衝突するのを恐れる調整役に向いています。</p><p class="tip"><strong>実践のコツ：</strong>「統括するだけで越権しない」原則を使い、各子作業の入力形式、担当、受け入れ基準を看板に固定で書きます。</p></article>
+<article class="card" id="bot-26"><span class="tag">#26</span><h3><a href="https://x.ai/bot/lBt_fVZ7ZxbzpszNs-UhQ" target="_blank" rel="noopener">Workflow Builder</a></h3><p class="meta">Grok Bot コミュニティマーケット無料テンプレート｜運用とガバナンス</p><p>専門家の画面録画と文書を固定手順と人手判断点に分け、標準 SOP とスキル下書きを出します。熟練者の操作録画や断片的な流れ文書を、標準 SOP と AI エージェントのスキル下書きに変えたい運用責任者に向いています。</p><p class="tip"><strong>実践のコツ：</strong>「どの手順が固定の機械操作か（スクリプトへ）」「どの手順が人手判断か（人に残す）」をはっきり印させます。</p></article>
+<article class="card" id="bot-27"><span class="tag">#27</span><h3><a href="https://x.ai/bot/hp7QlVUPuYUp09kc6IFAA" target="_blank" rel="noopener">Event Request Desk</a></h3><p class="meta">Grok Bot コミュニティマーケット無料テンプレート｜運用とガバナンス</p><p>各イベント、スポンサー、講演の招待を採点し、承諾か辞退の返信を下書きします。ブランドやマネージャーが講演、協業、スポンサー、取材の招待をよく受け、明確な基準で採点し、ノイズを丁寧に断りたい人に向いています。</p><p class="tip"><strong>実践のコツ：</strong>「必ず受ける条件」と「標準の辞退条件」を先に書き、丁寧で時間を節約する返信を下書きさせ、時間は価値の高い提携に残します。</p></article>
+<article class="card" id="bot-28"><span class="tag">#28</span><h3><a href="https://x.ai/bot/AMa1ig4YyoxfYtWFe7PLi" target="_blank" rel="noopener">Project Manager</a></h3><p class="meta">Grok Bot コミュニティマーケット無料テンプレート｜マーケティングとコンテンツ</p><p>調査、位置づけ、ランディングページ、広告、データなど複数のマーケボットを統括し、人手審査点を置きます。市場調査、文案、ランディングページ、広告など複数のマーケボットを同時に指揮し、重要な節に人手審査の関門を置きたい人に向いています。</p><p class="tip"><strong>実践のコツ：</strong>各段階の受け渡しに「1 ページの進捗受け入れ表」を強制挿入し、自分がうなずくまで次の関門へ自動で進めさせません。</p></article>
+<article class="card" id="bot-29"><span class="tag">#29</span><h3><a href="https://x.ai/bot/p7Gh6HIrfv4AGzIow6-9X" target="_blank" rel="noopener">Alfred</a></h3><p class="meta">Grok Bot コミュニティマーケット無料テンプレート｜運用とガバナンス</p><p>Grok Bot チーム構成の棚卸しと統治に特化し、重複分担を削り、既定ではボットを増やしません。すでに多くの AI ボットと予定を抱え、枠の重複消費や分担の衝突を感じ、構成の総管に減量してほしい人に向いています。</p><p class="tip"><strong>実践のコツ：</strong>毎月ボット全体の健康診断をさせ、「まとめられるならまとめる、既定ではボットを増やさない」トークン節約の鉄則を守ります。</p></article>
+</div>
+<h3>（4）オープンソースの AI コーディングエージェントと複数エージェント枠組み（30〜40）</h3>
+<p>GitHub を席巻するこの 11 件の上位オープンソース開発エージェント、複数エージェント編成枠組み、MCP 標準プロトコル庫は、自分専用の長期競争力を作る最強の技術土台です。</p>
+<div class="grid bots">
+<article class="card" id="bot-30"><span class="tag">#30</span><h3><a href="https://github.com/OpenHands/OpenHands" target="_blank" rel="noopener">OpenHands</a></h3><p class="meta">オープンソース GitHub（約 96.3k Stars、ライセンス：MIT）｜オープンソース開発と複数エージェント枠組み</p><p>🙌 OpenHands: AI-Driven Development 十万スターに近いオープンソースの自律ソフトウェアエンジニアリングエージェントが欲しく、サンドボックスでコードを読み、端末を走らせ、バグを直し、PR を開ける人に向いています。</p><p class="tip"><strong>実践のコツ：</strong>必ず Docker の隔離サンドボックスで実行し、範囲がはっきりした小さな Issue から任せると、安定して安全です。</p></article>
+<article class="card" id="bot-31"><span class="tag">#31</span><h3><a href="https://github.com/Aider-AI/aider" target="_blank" rel="noopener">Aider</a></h3><p class="meta">オープンソース GitHub（約 50.6k Stars、ライセンス：Apache-2.0）｜オープンソース開発と複数エージェント枠組み</p><p>aider is AI pair programming in your terminal 端末で AI とペアプログラミングし、Git の自動コミット記録と既存プロジェクトの精密な修正を重視する開発者に向いています。</p><p class="tip"><strong>実践のコツ：</strong>Architect モードを使い、推論の強いモデルに先に修正案を計画させ、安く速いモデルに実際のファイル修正を任せます。</p></article>
+<article class="card" id="bot-32"><span class="tag">#32</span><h3><a href="https://github.com/cline/cline" target="_blank" rel="noopener">Cline</a></h3><p class="meta">オープンソース GitHub（約 72.3k Stars、ライセンス：Apache-2.0）｜オープンソース開発と複数エージェント枠組み</p><p>Autonomous coding agent as an SDK, IDE extension, or CLI assistant. VS Code などの IDE で AI が一段ずつファイルを直し、テストを走らせるのを見ながら、各歩の承認権限を残したいエンジニアに向いています。</p><p class="tip"><strong>実践のコツ：</strong>「端末命令の実行」と「重要な設定ファイルの変更」は人手確認のままにし、同時に自分がいちばん得なモデル API を自由につなぎます。</p></article>
+<article class="card" id="bot-33"><span class="tag">#33</span><h3><a href="https://github.com/continuedev/continue" target="_blank" rel="noopener">Continue</a></h3><p class="meta">オープンソース GitHub（約 36.7k Stars、ライセンス：Apache-2.0）｜オープンソース開発と複数エージェント枠組み</p><p>open-source coding agent オープンソースの透明性を重視し、エディタで手元の無料モデルによる自動補完と、クラウドモデルによるリファクタリングを同時に使いたい開発チームに向いています。</p><p class="tip"><strong>実践のコツ：</strong>日常のコード自動補完は手元の Ollama 無料小型モデルへ切り替え、複雑なファイル横断のリファクタリングだけクラウドモデルを呼ぶと、安くて速いです。</p></article>
+<article class="card" id="bot-34"><span class="tag">#34</span><h3><a href="https://github.com/crewAIInc/crewAI" target="_blank" rel="noopener">CrewAI</a></h3><p class="meta">オープンソース GitHub（約 62.2k Stars、ライセンス：MIT）｜オープンソース開発と複数エージェント枠組み</p><p>Framework for orchestrating role-playing, autonomous AI agents. By fostering collaborative intelligence, CrewAI empowers agents to work together seamlessly, tackling complex tasks. Python で「研究員＋書き手＋査読者」のように役割分担がはっきりした複数エージェント協働を素早く作りたい開発者に向いています。</p><p class="tip"><strong>実践のコツ：</strong>各役割に必要なツールを 2〜3 個だけ渡し、最大反復回数の上限を決め、二つのエージェントが無限にボールを投げ合うのを防ぎます。</p></article>
+<article class="card" id="bot-35"><span class="tag">#35</span><h3><a href="https://github.com/langchain-ai/langgraph" target="_blank" rel="noopener">LangGraph</a></h3><p class="meta">オープンソース GitHub（約 46.8k Stars、ライセンス：MIT）｜オープンソース開発と複数エージェント枠組み</p><p>Build resilient agents. 複数エージェントの流れを可視化した状態機械にし、中断からの再開、エラー再試行、人手介入の審査に対応したい本番級の開発者に向いています。</p><p class="tip"><strong>実践のコツ：</strong>完全に自由な対話型エージェントより、状態機械で固定の流れを固定し、判断が必要なノードだけモデルを呼ぶ方が、安定度が数倍高いです。</p></article>
+<article class="card" id="bot-36"><span class="tag">#36</span><h3><a href="https://github.com/pydantic/pydantic-ai" target="_blank" rel="noopener">PydanticAI</a></h3><p class="meta">オープンソース GitHub（約 21.9k Stars、ライセンス：MIT）｜オープンソース開発と複数エージェント枠組み</p><p>How Python does AI. Agents, realtime voice, image generation, embeddings. Every model, every interface, typed end to end. Python と型チェックに慣れ、AI エージェントの毎回の出力が厳しい JSON 構造と検証規則に 100% 合うことを確かめたい人に向いています。</p><p class="tip"><strong>実践のコツ：</strong>データ洗浄と構造化抽出の層として特に使いやすく、欄が規範に合わないと自動で再試行修正し、バックエンドの崩れを大きく減らします。</p></article>
+<article class="card" id="bot-37"><span class="tag">#37</span><h3><a href="https://github.com/FoundationAgents/MetaGPT" target="_blank" rel="noopener">MetaGPT</a></h3><p class="meta">オープンソース GitHub（約 71.9k Stars、ライセンス：MIT）｜オープンソース開発と複数エージェント枠組み</p><p>🌟 The Multi-Agent Framework: First AI Software Company, Towards Natural Language Programming 一文の製品要件を、プロダクトマネージャー、アーキテクト、エンジニア、テスターの協働で文書一式に自動分解する体験をしたいオープンソース枠組みです。</p><p class="tip"><strong>実践のコツ：</strong>プロジェクト初期に仕様書、構成図、プロトタイプの骨組みを素早く出すのに向き、そのあと人が引き継いで微調整します。</p></article>
+<article class="card" id="bot-38"><span class="tag">#38</span><h3><a href="https://github.com/agno-agi/agno" target="_blank" rel="noopener">Agno</a></h3><p class="meta">オープンソース GitHub（約 43.6k Stars、ライセンス：Apache-2.0）｜オープンソース開発と複数エージェント枠組み</p><p>The proactive agent platform ごく軽いこと、ミリ秒級の起動、内蔵の記憶とツール呼び出しを求める現代的な複数エージェントのオープンソース枠組みの愛用者に向いています。</p><p class="tip"><strong>実践のコツ：</strong>サーバーのメモリが限られる、または小さな専任エージェントを同時に多く走らせるなら、従来の重い枠組みより資源を大きく節約できます。</p></article>
+<article class="card" id="bot-39"><span class="tag">#39</span><h3><a href="https://github.com/SWE-agent/SWE-agent" target="_blank" rel="noopener">SWE-agent</a></h3><p class="meta">オープンソース GitHub（約 21.0k Stars、ライセンス：MIT）｜オープンソース開発と複数エージェント枠組み</p><p>SWE-agent takes a GitHub issue and tries to automatically fix it, using your LM of choice. It can also be employed for offensive cybersecurity or competitive coding challenges. [NeurIPS 2024] プリンストンのチームが公開し、GitHub Issue に対してコードを自動で特定し、修正を出し、単体テストを走らせるエンジニアリングエージェントです。</p><p class="tip"><strong>実践のコツ：</strong>自動テストが揃ったオープンソースや社内プロジェクトで先に試し、単体テストを最初の客観的な受け入れ審判にします。</p></article>
+<article class="card" id="bot-40"><span class="tag">#40</span><h3><a href="https://github.com/modelcontextprotocol/servers" target="_blank" rel="noopener">MCP Servers</a></h3><p class="meta">オープンソース GitHub（約 93.2k Stars、ライセンス：NOASSERTION）｜オープンソース開発と複数エージェント枠組み</p><p>Model Context Protocol Reference Servers 統一した公開標準（Model Context Protocol）で、Claude、Cursor、オープンソースエージェントがファイル、データベース、外部ツールへ無理なくつながるようにしたい人に向いています。</p><p class="tip"><strong>実践のコツ：</strong>カスタムプラグインを大量に書き直さず、先にこの公式参照庫で既存の標準コネクタを探すと、統合時間を何日も節約できます。</p></article>
+</div>
+<h2 id="checklist">4. 今週の 0 円スタートチェックリスト（全シリーズ 200 件の締めの行動）</h2>
+<p>5 日、200 件の無料 AI ボットの深い棚卸しを終えたら、最後にいちばん実際的な締めの手順を 3 つ渡します。この一覧を日常の生産性に変えるためです。</p>
+<ol>
+<li><strong>足す前に引く</strong>：今週は <strong>Alfred</strong> の棚卸しの考え方で、いま持っている AI ツールと自動予定を一枚の表にし、重複したものや 2 週間開いていないものを削り、枠を本当に成果が出る 3〜5 本の中核の流れに集めます。</li>
+<li><strong>自分のプロジェクトに最初の自動受け入れを付ける</strong>：サイトを書いている、小さなツールを作っている、チーム文書を保守している、のいずれでも、<strong>Cline</strong>、<strong>Aider</strong>、<strong>QA bot</strong> から固定のチェックリストを作り、「毎回の提出前に AI が先に一度自分で確認する」を実現します。</li>
+<li><strong>200 件の一覧から、自分だけの「5 人の黄金小隊」だけを選ぶ</strong>：Day 1 から個人スタッフを 1 件、Day 2 からコンテンツの AI 臭抜きか編集ツールを 1 件、Day 3 からサイトと収益化の点検ツールを 1 件、Day 4 から出典付き調査ツールを 1 件、Day 5 から開発か統治の土台を 1 件。30 日回してから拡張を考えます。これが無駄がなく、本当に収益化できる AI の実践です。</li>
+</ol>
+</article>
+<section class="seriesnav">
+<h2>5 日シリーズの案内</h2>
+<div class="series">
+<a class="day live" href="day1.html"><span>Day 1｜個人の生産性、受信箱、予定、日常の自動化</span><span class="badge on">公開中</span></a>
+<a class="day live" href="day2.html"><span>Day 2｜コンテンツ、短尺動画、SNS 成長、マーケティング</span><span class="badge on">公開中</span></a>
+<a class="day live" href="day3.html"><span>Day 3｜サイト構築、SEO と AI 検索、デジタル商品の収益化</span><span class="badge on">公開中</span></a>
+<a class="day live" href="day4.html"><span>Day 4｜ビジネス調査、財務、データ分析</span><span class="badge on">公開中</span></a>
+<a class="day live" href="day5.html" aria-current="page"><span>Day 5｜チーム協働、ソフトウェア開発、オープンソース AI エージェント</span><span class="badge on">このページ</span></a>
+</div>
+<div class="prevnext">
+<a href="day4.html">前：Day 4｜ビジネス調査、財務、データ分析</a>
+<a href="/agent-skills/ja/#series">シリーズ一覧へ戻る</a>
+</div>
+</section>
+<section class="cta">
+<h2>次に読むもの</h2>
+<p>5 日シリーズはここで全部公開済みです。AI アシスタントにそのまま渡せるオープンソーススキルや、縫製現場の検査ツールを探しているなら、ここから始められます。</p>
+<div class="btns">
+<a class="btn" href="/agent-skills/ja/#series">シリーズ一覧へ戻る</a>
+<a class="btn alt" href="https://github.com/debbyyuan0715/agent-skills" target="_blank" rel="noopener">無料のオープンソーススキル倉庫</a>
+<a class="btn alt" href="https://debbyyuan0715.github.io/garment-floor-tools/" target="_blank" rel="noopener">無料の縫製現場ツール</a>
+<a class="btn alt" href="https://debbydreams6.gumroad.com/l/ziqdhf" target="_blank" rel="noopener">三言語 AQL 検査 Excel（US$9）</a>
+</div>
+</section>
+</main>
+<footer><div class="wrap">
+<div class="links">
+<a href="/agent-skills/ja/">AI ツールとオープンソーススキル</a>
+<a href="https://debbyyuan0715.github.io/garment-floor-tools/" target="_blank" rel="noopener">縫製現場ツール（無料）</a>
+<a href="https://debbydreams6.gumroad.com/l/ziqdhf" target="_blank" rel="noopener">三言語 AQL 検査 Excel（US$9）</a>
+</div>
+</div></footer>
+
+</body>
+</html>
