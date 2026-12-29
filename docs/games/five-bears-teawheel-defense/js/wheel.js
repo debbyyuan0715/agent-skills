@@ -46,7 +46,7 @@
   FB.Wheel = class Wheel {
     constructor(onTick) {
       this.rot = [0.2, -0.5, 0.9]; this.spin = null; this.onTick = onTick || (() => {});
-      this.glow = 0; this.flash = 0; this.result = null; this.matched = [false, false, false]; this.t = 0; this.kick = 0; this.cache = null; this.idle = true;
+      this.glow = 0; this.flash = 0; this.result = null; this.matched = [false, false, false]; this.t = 0; this.kick = 0; this.cache = null; this.idle = true; this.hist = [[], [], []]; this.vel = [0, 0, 0];
       this.rings = FB.RINGS.map((r) => r.slice()); this.fresh = []; this.waiting = null; this.preview = null; this.rainbow = false; this.petals = 0; this.speed = 1;
     }
     /** Swap in a new ring table; changed = [[ring, sector]] gets a pop-in glow. Waits for a running spin. */
@@ -73,7 +73,12 @@
         }),
       };
     }
-    update(dt) {
+    update(dt) { const was = this.rot.slice(); this.turn(dt); if (dt > 0) this.track(was, dt); }
+    /** Remembers how far each ring turned in the last few frames; draw() smears it with that. Slow turning is never recorded. */
+    track(was, dt) {
+      const n = FB.fx.wheel ? 3 + FB.fx.wheel * 2 : 0; for (let i = 0; i < 3; i++) { const h = this.hist[i], v = this.spin && !this.spin.rings[i].stop ? this.rot[i] - was[i] : 0; this.vel[i] = v / dt; if (n && Math.abs(v) / dt > 1.3) h.push(v); else h.splice(0, 2); if (h.length > n) h.splice(0, h.length - n); }
+    }
+    turn(dt) {
       this.t += dt; this.petals += dt * (this.spin ? 2.6 : 0.3);
       if (this.fresh.length) { for (const f of this.fresh) f.t += dt; this.fresh = this.fresh.filter((f) => f.t < 2.6); }
       this.flash = Math.max(0, this.flash - dt * 1.6);
@@ -155,7 +160,7 @@
       FB.D.ell(c, 0, 0, px * 1.045, px * 1.045); FB.D.fs(c, null, 'rgba(255,226,170,.45)', 1.6 * u);
       for (let i = 0; i < 24; i++) { const a = (i / 24) * TAU + TAU / 48; FB.D.ell(c, Math.cos(a) * px * 1.047, Math.sin(a) * px * 1.047, 3.1 * u, 3.1 * u); FB.D.fs(c, i % 2 ? '#7dffd0' : '#fff6d0', i % 2 ? '#0f5a4a' : '#8a5312', u); }
       FB.D.ell(c, 0, 0, px * 1.004, px * 1.004); FB.D.fs(c, '#4d2610');
-      return (this.cache = { px, rings, base });
+      return (this.cache = { px, rings, base, smear: [], arcs: {} });
     }
 
     draw(c, x, y, R, dpr, o) {
@@ -169,8 +174,8 @@
         for (let i = 0; i < 14; i++) { const q = this.t * 0.9 + (i / 14) * TAU; c.beginPath(); c.moveTo(Math.cos(q - 0.09) * R, Math.sin(q - 0.09) * R); c.lineTo(Math.cos(q) * R * (1.24 + 0.06 * Math.sin(this.t * 9 + i)), Math.sin(q) * R * 1.24); c.lineTo(Math.cos(q + 0.09) * R, Math.sin(q + 0.09) * R); c.fill(); }
         c.globalAlpha = 1;
       }
-      let S = k.base.width / dpr; c.drawImage(k.base, -S / 2, -S / 2, S, S);
-      for (let i = 0; i < 3; i++) { c.save(); c.rotate(this.rot[i]); S = k.rings[i].width / dpr; c.drawImage(k.rings[i], -S / 2, -S / 2, S, S); c.restore(); }
+      if (!this.drawStill(c, k)) this.drawRings(c, k, dpr);
+      if (this.spin) this.drawBlur(c, k, R, u, dpr);
       // new or previewed wedges glow in place on their ring
       const mark = (ring, k, a, sym) => {
         const [o1, o2] = BANDS[ring], a0 = -Math.PI / 2 + (k - 0.5) * SA; c.save(); c.rotate(this.rot[ring]);
@@ -203,6 +208,40 @@
         c.restore();
       }
       c.restore();
+    }
+    drawRings(c, k, dpr) { let S = k.base.width / dpr; c.drawImage(k.base, -S / 2, -S / 2, S, S); for (let i = 0; i < 3; i++) { c.save(); c.rotate(this.rot[i]); S = k.rings[i].width / dpr; c.drawImage(k.rings[i], -S / 2, -S / 2, S, S); c.restore(); } }
+    /** A wheel at rest is kept as one flat picture, copied at whole pixels instead of turning four big ones. */
+    drawStill(c, k) {
+      const m = FB.softwareGL && !this.spin && c.getTransform(); if (!m || m.b || m.c || m.a !== m.d) return false; const X = Math.floor(m.e), Y = Math.floor(m.f), key = this.rot.join() + '|' + m.a + '|' + (m.e - X).toFixed(2) + '|' + (m.f - Y).toFixed(2); let q = k.still;
+      if (!q || q.key !== key) { const again = q && q.next === key; if (!again) { k.still = { next: key }; return false; } const S = k.base.width + 4, n = FB.D.canvas(S, S), z = n.getContext('2d'), o = Math.round(S / 2); z.setTransform(m.a, 0, 0, m.a, o + m.e - X, o + m.f - Y); this.drawRings(z, k, m.a); q = k.still = { key, n, o }; }
+      c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(q.n, X - q.o, Y - q.o); c.restore(); return true;
+    }
+    /**
+     * Rotational motion blur, all of it proportional to how fast a ring really turns (rad/s): the ring melts into a smeared copy of itself while golden and jade
+     * comets race along its edge, longer and brighter with speed. Both shrink to nothing as the ring locks onto its result.
+     */
+    drawBlur(c, k, R, u, dpr) {
+      const F = FB.fx; if (!F.wheel) return; let fresh = true; c.save(); c.lineCap = 'butt';
+      for (let i = 0; i < 3; i++) {
+        const w = this.hist[i].length ? this.vel[i] : 0, q = FB.clamp((Math.abs(w) - 1.6) / 11, 0, 1), m = q * q * (3 - 2 * q); if (m < 0.02) continue;
+        const [o1, o2] = BANDS[i], S = k.rings[i].width / dpr, dir = w > 0 ? 1 : -1; let z = k.smear[i];
+        if (!z && fresh) { z = k.smear[i] = this.smear(k.rings[i], F.wheel > 1 ? 6 : 4); fresh = false; } // one ring per frame, so a spin never starts with a hitch
+        c.save(); c.rotate(this.rot[i] - dir * 0.1 * m); if (z) { c.globalAlpha = m * 0.86; c.drawImage(z, -S / 2, -S / 2, S, S); }
+        c.globalCompositeOperation = 'lighter'; c.strokeStyle = this.comets(c, k, i % 2, dir, Math.max(1, Math.round(q * 8))); const rim = (r, lw, al) => { c.globalAlpha = m * al; c.lineWidth = lw * u; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke(); };
+        rim(R * o1 - 8 * u, 14, 0.24); rim(R * o1 - 6 * u, 4.6, 0.95); if (F.wheel > 1) { rim(R * (o1 * 0.52 + o2 * 0.48), 2.4, 0.6); rim(R * o2 + 6 * u, 3.4, 0.7); } c.restore();
+      }
+      c.restore();
+    }
+    /** The ring averaged over a short turn (n wide steps, each filled in by a second fine pass) and dimmed a little, so the comets stand out on it. */
+    smear(ring, n) {
+      const S = ring.width, pass = (src, n, span) => { const k = FB.D.canvas(S, S), c = k.getContext('2d'); c.translate(S / 2, S / 2); for (let j = 0; j < n; j++) { c.save(); c.rotate((j / (n - 1) - 0.5) * span); c.globalAlpha = 1 / (j + 1); c.drawImage(src, -S / 2, -S / 2); c.restore(); } return k; };
+      const k = pass(pass(ring, 4, 0.09), n, 0.12 * (n - 1)), c = k.getContext('2d'); c.globalCompositeOperation = 'source-atop'; c.globalAlpha = 1; c.fillStyle = 'rgba(6,34,52,.42)'; c.fillRect(-S / 2, -S / 2, S, S); return k;
+    }
+    /** Three comets round a circle as one conic gradient; made once per colour, direction and speed step (1..8). */
+    comets(c, k, jade, dir, b) {
+      const key = jade + '|' + dir + '|' + b; if (k.arcs[key]) return k.arcs[key]; const tail = jade ? '#3fe0ae' : '#ffb838', head = jade ? '#86ffd6' : '#ffdc6e'; if (!c.createConicGradient) return (k.arcs[key] = FB.rgba(tail, 0.5));
+      const g = c.createConicGradient(0, 0, 0), len = 0.05 + 0.031 * b, st = []; for (let i = 0; i < 3; i++) { const h = (i + 0.97) / 3; st.push([h - len, tail, 0], [h - len * 0.45, tail, 0.32], [h - len * 0.12, head, 0.8], [h, head, 1], [h + 0.006, head, 0]); }
+      for (const [p, col, a] of dir > 0 ? st : st.map(([p, col, a]) => [1 - p, col, a]).reverse()) g.addColorStop(p, FB.rgba(col, a)); return (k.arcs[key] = g);
     }
     /** Steam curling off the hub cup and a few blossom petals drifting round the rim. Driven by time alone, no particles. */
     drawTeaAir(c, R, u) {

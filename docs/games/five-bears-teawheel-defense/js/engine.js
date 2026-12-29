@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const FB = (window.FB = window.FB || {});
-  FB.VERSION = '3.0.0';
+  FB.VERSION = '3.1.0';
 
   /* ---------- math ---------- */
   const TAU = Math.PI * 2;
@@ -332,7 +332,7 @@
   };
 
   /* ---------- particles (screen space) ---------- */
-  FB.MAX_P = 340; // Performance mode lowers this
+  FB.MAX_P = 340; // the graphics quality tier lowers this
   const SMALL = { text: 1, star: 1, spark: 1, line: 1, slash: 1, chunk: 1, coin: 1, zap: 1, heart: 1 };
   FB.Particles = class Particles {
     constructor() { this.list = []; }
@@ -347,6 +347,8 @@
         this.add(Object.assign({ kind, x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, size: FB.rand(3, 7), life: FB.rand(0.4, 0.9), rot: a, vr: FB.rand(-5, 5) }, typeof o === 'function' ? o(i) : o));
       }
     }
+    /** Like burst(), but it starts on a circle of radius r and flies outwards, so whoever stands inside stays visible. */
+    ringBurst(kind, x, y, r, n, spd, o) { for (let i = 0; i < n; i++) { const a = ((i + Math.random() * 0.8) / n) * TAU, s = spd * (0.35 + Math.random() * 0.75); this.add(Object.assign({ kind, x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, vx: Math.cos(a) * s, vy: Math.sin(a) * s, size: 5, life: FB.rand(0.4, 0.9), rot: a, vr: FB.rand(-5, 5) }, o)); } }
     text(x, y, s, col, size, o) { this.add(Object.assign({ kind: 'text', x, y, s, col, size, vy: -46, g: 60, life: 0.75 }, o)); }
     update(dt) {
       const l = this.list;
@@ -361,13 +363,16 @@
       }
       l.length = j;
     }
+    /** Light that belongs behind the bears (p.back). Blooms at once, so nothing of it ends up on a face. */
+    drawBack(c, ui) { const l = this.list; let n = 0; for (let i = 0; i < l.length; i++) if (l[i].back && !!l[i].ui === !!ui) { drawP(c, l[i]); n++; } c.globalAlpha = 1; if (n) FB.glow.flush(c); }
     /** pass 0: everything, 1: only big soft shapes, 2: only small crisp ones. */
     draw(c, ui, top, pass) {
       const l = this.list;
-      for (let i = 0; i < l.length; i++) { const p = l[i]; if (!!p.ui === !!ui && !!p.top === !!top && (!pass || (pass === 2) === !!SMALL[p.kind])) drawP(c, p); }
+      for (let i = 0; i < l.length; i++) { const p = l[i]; if (!p.back && !!p.ui === !!ui && !!p.top === !!top && (!pass || (pass === 2) === !!SMALL[p.kind])) drawP(c, p); }
       c.globalAlpha = 1;
     }
   };
+  const coins = {}; // flying coins are one little picture, squeezed as they flip
   function drawP(c, p) {
     const k = p.t / p.life, a = 1 - k, s = p.size;
     switch (p.kind) {
@@ -394,8 +399,7 @@
         D.ell(c, p.x, p.y, FB.lerp(p.r0 || 4, s, FB.ease.outCubic(k)), FB.lerp(p.r0 || 4, s, FB.ease.outCubic(k)) * (p.sq || 1)); c.stroke(); break;
       case 'glow': {
         c.globalAlpha = a * (p.a || 0.6);
-        const g = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, s); g.addColorStop(0, p.col || '#fff3b0'); g.addColorStop(1, 'rgba(255,240,170,0)');
-        c.fillStyle = g; c.fillRect(p.x - s, p.y - s, s * 2, s * 2); break;
+        c.drawImage(FB.lightSprite(p.col || '#ffe79a'), p.x - s, p.y - s, s * 2, s * 2); break;
       }
       case 'bubble':
         c.globalAlpha = a; D.ell(c, p.x, p.y, s, s); D.fs(c, 'rgba(255,190,225,.25)', 'rgba(255,150,205,.9)', 1.2);
@@ -408,7 +412,7 @@
       case 'confetti':
         c.globalAlpha = Math.min(1, a * 2); c.save(); c.translate(p.x, p.y); c.rotate(p.rot); c.scale(1, Math.sin(p.t * 9 + p.rot)); c.fillStyle = p.col; c.fillRect(-s / 2, -s / 3, s, s * 0.66); c.restore(); break;
       case 'coin':
-        c.globalAlpha = 1; c.save(); c.translate(p.x, p.y); c.scale(0.35 + 0.65 * Math.abs(Math.cos(p.t * 9 + p.rot)), 1); I.coin(c, 0, 0, s); c.restore(); break;
+        c.globalAlpha = 1; c.save(); c.translate(p.x, p.y); c.scale(0.35 + 0.65 * Math.abs(Math.cos(p.t * 9 + p.rot)), 1); { const d = D.dpr, r = Math.round(s * d), z = coins[r] || (coins[r] = D.canvas(r * 2.6, r * 2.6)); if (!z.ok) { z.ok = true; I.coin(z.getContext('2d'), z.width / 2, z.height / 2, r); } c.drawImage(z, -z.width / d / 2, -z.height / d / 2, z.width / d, z.height / d); } c.restore(); break;
       case 'flake':
         c.globalAlpha = a; c.save(); c.translate(p.x, p.y); c.rotate(p.rot); c.strokeStyle = p.col || '#d8f4ff'; c.lineWidth = Math.max(1, s * 0.22); c.lineCap = 'round';
         c.beginPath(); for (let i = 0; i < 3; i++) { const q = (i * Math.PI) / 3; c.moveTo(-Math.cos(q) * s, -Math.sin(q) * s); c.lineTo(Math.cos(q) * s, Math.sin(q) * s); } c.stroke(); c.restore(); break;

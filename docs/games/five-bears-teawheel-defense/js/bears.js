@@ -379,6 +379,12 @@
   };
 
   /** 1-star burgundy zabuton, 2-star indigo and gold, 3-star glowing lotus dais. */
+  const zabuton = D.cached(4, (star) => 'z' + star, (c, x, y, w2, h2, star) => {
+    const w = w2 / 2, h = h2 / 2; x += w; y += h; const col = star === 2 ? '#3d62a8' : '#a8394b', edge = star === 2 ? '#1f3566' : '#661a2a', hi = star === 2 ? '#7fa3e0' : '#dc7282';
+    D.rr(c, x - w, y - h + 4, w * 2, h * 2, h * 0.85); D.fs(c, edge);
+    D.rr(c, x - w, y - h, w * 2, h * 2, h * 0.85); D.fs(c, col, edge, 1.6);
+    D.rr(c, x - w * 0.82, y - h * 0.76, w * 1.64, h * 1.5, h * 0.65); D.fs(c, null, star === 2 ? '#ffd75a' : hi, star === 2 ? 2 : 1.3);
+  });
   FB.drawCushion = (c, x, y, w, star, t, k) => {
     k = k || 0.5; const h = w * k;
     if (star === 3) {
@@ -389,10 +395,7 @@
       D.ell(c, 0, 0, w * 0.8, w * 0.8); D.fs(c, '#ffd75a', '#a8690e', 2); D.ell(c, 0, 0, w * 0.62, w * 0.62); D.fs(c, '#fff0a8');
       c.restore(); return;
     }
-    const col = star === 2 ? '#3d62a8' : '#a8394b', edge = star === 2 ? '#1f3566' : '#661a2a', hi = star === 2 ? '#7fa3e0' : '#dc7282';
-    D.rr(c, x - w, y - h + 4, w * 2, h * 2, h * 0.85); D.fs(c, edge);
-    D.rr(c, x - w, y - h, w * 2, h * 2, h * 0.85); D.fs(c, col, edge, 1.6);
-    D.rr(c, x - w * 0.82, y - h * 0.76, w * 1.64, h * 1.5, h * 0.65); D.fs(c, null, star === 2 ? '#ffd75a' : hi, star === 2 ? 2 : 1.3);
+    zabuton(c, x - w, y - h, w * 2, h * 2, star);
   };
 
   /* ---------- icons ---------- */

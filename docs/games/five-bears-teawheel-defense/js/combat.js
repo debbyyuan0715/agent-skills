@@ -665,8 +665,9 @@
     }
 
     stepProjectiles(dt) {
-      const l = this.projectiles;
+      const l = this.projectiles, tail = FB.fx ? FB.fx.trail * 3 : 0; // recorded at the fixed step, so trails look the same at every speed
       for (const p of l) {
+        if (tail) { const h = p.hist || (p.hist = []); h.push(p.x, p.y, Math.min(1, p.t / p.T)); if (h.length > tail) h.splice(0, h.length - tail); }
         p.t += dt;
         if (p.kind === 'glacier') { // tossed onto the path, then rolls back towards the gate
           if (p.t < p.T) { const k = p.t / p.T, q = FB.pathAt(p.d); p.x = FB.lerp(p.x0, q.x, k); p.y = FB.lerp(p.y0, q.y, k); continue; }
@@ -693,7 +694,7 @@
         else if (e && !e.dead) this.hurt(e, p.dmg, o);
         if (p.bounce > 0) {
           let n = null, best = 2.3; for (const x of this.enemies) if (!x.dead && x.hidden <= 0 && x.d > 0.35 && !p.seen.includes(x.id)) { const q = dist(x.x, x.y, p.tx, p.ty); if (q < best) { best = q; n = x; } }
-          if (n) l.push(Object.assign({}, p, { id: this.nextId++, x0: p.tx, y0: p.ty, tx: n.x, ty: n.y, tz: n.fly, target: n.id, t: 0, T: Math.max(0.1, best / 7), dmg: p.dmg * 0.85, bounce: p.bounce - 1, seen: p.seen.concat(n.id), done: false, hop: true }));
+          if (n) l.push(Object.assign({}, p, { id: this.nextId++, x0: p.tx, y0: p.ty, tx: n.x, ty: n.y, tz: n.fly, target: n.id, t: 0, T: Math.max(0.1, best / 7), dmg: p.dmg * 0.85, bounce: p.bounce - 1, seen: p.seen.concat(n.id), done: false, hop: true, hist: null }));
         }
       }
       this.projectiles = l.filter((p) => !p.done);

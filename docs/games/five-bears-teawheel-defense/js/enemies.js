@@ -13,8 +13,11 @@
   };
   const grin = (c, x, y, w, col) => { c.beginPath(); c.moveTo(x - w, y); c.quadraticCurveTo(x, y + w * 1.1, x + w, y); c.quadraticCurveTo(x, y + w * 0.35, x - w, y); c.closePath(); c.lineJoin = 'round'; D.fs(c, col || '#7a2430', '#2a1a24', w * 0.16); };
   const feet = (c, t, gap, col, line, sp) => { for (const s of [-1, 1]) { const k = Math.sin(t * (sp || 11) + (s > 0 ? Math.PI : 0)); D.ell(c, s * gap + k * 5, -5 - Math.max(0, k) * 6, 11, 7); D.fs(c, col, line, 3); } };
-  const lg = (c, x0, y0, x1, y1, ...st) => { const g = c.createLinearGradient(x0, y0, x1, y1); st.forEach((s, i) => g.addColorStop(i / (st.length - 1), s)); return g; };
-  const rg = (c, x, y, r, ...st) => { const g = c.createRadialGradient(x, y, 1, x, y, r); st.forEach((s, i) => g.addColorStop(i / (st.length - 1), s)); return g; };
+  /** Gradients are kept per canvas: they live in local space, so the same one fits every frame. */
+  const kept = new WeakMap(), keep = (c, a, make) => { let m = kept.get(c); if (!m) kept.set(c, (m = new Map())); const k = a.join(); let g = m.get(k); if (!g) { if (m.size > 80) m.clear(); m.set(k, (g = make())); } return g; };
+  const lg = (c, ...a) => keep(c, a, () => lg0(c, ...a)), rg = (c, ...a) => keep(c, ['r', ...a], () => rg0(c, ...a));
+  const lg0 = (c, x0, y0, x1, y1, ...st) => { const g = c.createLinearGradient(x0, y0, x1, y1); st.forEach((s, i) => g.addColorStop(i / (st.length - 1), s)); return g; };
+  const rg0 = (c, x, y, r, ...st) => { const g = c.createRadialGradient(x, y, 1, x, y, r); st.forEach((s, i) => g.addColorStop(i / (st.length - 1), s)); return g; };
 
   const ART = {
     /* dust sprite: violet fluff wearing a maple leaf */
@@ -224,5 +227,10 @@
     const e = { type, size: 1, t: 0.4, phase: 1, hitT: 9 };
     FB.drawEnemy(c, e, px * (type === 'mouse' ? 0.56 : 0.48), px * (type === 'chime' || type === 'kite' ? 0.94 : big ? 0.93 : 0.92), px * f, 1, { shadow: false, icon: true });
     return (cache[key] = k);
+  };
+  /** Afterimage of an enemy standing at (x, y): the cached portrait at the size drawEnemy() would use. */
+  FB.enemyGhost = (c, e, x, y, px, dir, a) => {
+    const T = e.type, big = e.boss, z = px * (e.size || 1), f = T === 'teamaster' ? 0.64 : big ? 0.72 : T === 'mini' ? 0.62 : T === 'kite' ? 0.84 : 0.92, W = z / f, k = FB.enemySprite(T, Math.max(48, Math.round(W / 24) * 24)); // rounded, so a resize never fills the cache with near-duplicates
+    c.save(); c.globalAlpha = a; c.translate(x, y - (e.fly || 0) * px * 0.55); c.scale(dir || 1, 1); c.drawImage(k, -W * (T === 'mouse' ? 0.56 : 0.48), -W * (T === 'chime' || T === 'kite' ? 0.94 : big ? 0.93 : 0.92), W, W); c.restore();
   };
 })();

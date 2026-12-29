@@ -165,24 +165,79 @@
     for (let r = 0, yy = y; yy < y + h; yy += z * 0.62, r++) for (let xx = x - z * (r % 2 ? 0.5 : 0); xx < x + w; xx += z) { const q = rng(); D.rr(c, xx + 1.5, yy + 1.5, z - 3, z * 0.62 - 3, z * 0.1); D.fs(c, q < 0.33 ? 'rgba(122,74,138,.2)' : q < 0.66 ? 'rgba(84,58,128,.22)' : 'rgba(30,16,54,.2)', 'rgba(22,10,44,.34)', 1.2); }
     for (let i = 0; i < (w * h) / 5200; i++) { const px = x + rng() * w, py = y + rng() * h; D.ell(c, px, py, 2.6, 1.5, rng() * 3); D.fs(c, rng() > 0.5 ? 'rgba(255,170,200,.5)' : 'rgba(255,200,140,.38)'); }
   };
-  /** Dusk sky with a lit festival town on the horizon. */
-  const dusk = (c, x, w, h, s, seed) => {
-    c.fillStyle = lg(c, 0, 0, 0, h, '#241548', '#4c2468', '#94396f', '#e0705a'); c.fillRect(x, 0, w, h); const rng = FB.makeRng(seed);
-    for (let i = 0; i < w / (22 * s); i++) { c.globalAlpha = 0.3 + rng() * 0.6; D.ell(c, x + rng() * w, rng() * h * 0.45, 0.6 + rng() * 1.1, 0.6 + rng() * 1.1); D.fs(c, '#ffe9c8'); } c.globalAlpha = 1;
-    for (const [k, col, win] of [[0.62, '#5a2a62', 0.35], [0.8, '#331a4a', 0.85]]) for (let q = x - 20 * s; q < x + w; ) { const bw = (46 + rng() * 60) * s, bh = h * (1 - k) * (0.8 + rng() * 0.8), y = h - bh; c.fillStyle = col; c.fillRect(q + bw * 0.1, y, bw * 0.8, bh); c.beginPath(); c.moveTo(q - bw * 0.08, y + 2); c.quadraticCurveTo(q + bw * 0.2, y - bh * 0.1, q + bw * 0.32, y - bh * 0.42); c.lineTo(q + bw * 0.68, y - bh * 0.42); c.quadraticCurveTo(q + bw * 0.8, y - bh * 0.1, q + bw * 1.08, y + 2); c.closePath(); c.fill(); for (let n = 0; n < 3; n++) if (rng() < win) { c.fillStyle = rng() > 0.4 ? '#ffc561' : '#ff8a4a'; c.fillRect(q + bw * (0.2 + n * 0.23), y + bh * 0.26, bw * 0.13, bh * 0.3); } q += bw * 0.96; }
-    FB.softLight(c, x + w / 2, h, w * 0.6, h * 0.55, '#ff8a4a', 0.4);
+
+  /* ---------- layered night sky (v3.1) ---------- */
+  /** Cheap, wide, browser-independent blur: shrink n times, then grow back to half size. */
+  const soften = (k, n) => { const chain = [k]; for (let i = 0; i < n; i++) { const a = chain[i], b = D.canvas(Math.max(2, a.width / 2), Math.max(2, a.height / 2)); b.getContext('2d').drawImage(a, 0, 0, b.width, b.height); chain.push(b); } for (let i = n; i > 1; i--) { const q = chain[i - 1].getContext('2d'); q.globalCompositeOperation = 'copy'; q.imageSmoothingEnabled = true; q.drawImage(chain[i], 0, 0, chain[i - 1].width, chain[i - 1].height); } return chain[Math.min(1, n)]; };
+  /** Tiered pagoda silhouette standing on y. */
+  const pagoda = (c, x, y, w, h, n, col, win, rng) => {
+    const th = h / (n + 0.6); c.fillStyle = col; for (let i = 0; i < n; i++) { const q = w * (1 - i * 0.17), b = y - i * th; c.fillRect(x - q * 0.3, b - th, q * 0.6, th + 1); c.beginPath(); c.moveTo(x - q * 0.62, b - th * 0.72); c.quadraticCurveTo(x - q * 0.36, b - th * 0.86, x - q * 0.24, b - th * 1.16); c.lineTo(x + q * 0.24, b - th * 1.16); c.quadraticCurveTo(x + q * 0.36, b - th * 0.86, x + q * 0.62, b - th * 0.72); c.quadraticCurveTo(x, b - th * 0.9, x - q * 0.62, b - th * 0.72); c.closePath(); c.fill(); for (const e of [-0.16, 0.04]) if (rng() < win) { c.fillStyle = rng() > 0.4 ? '#ffc561' : '#ff9a4e'; c.fillRect(x + q * e, b - th * 0.56, q * 0.12, th * 0.34); c.fillStyle = col; } }
+    c.fillRect(x - w * 0.015, y - h * 1.12, w * 0.03, h * 0.24);
+  };
+  /**
+   * The far night behind the festival. build() paints every layer once per resize (already out of focus); draw() only slides and blends them.
+   * Layers, back to front: gradient + moon, twinkling stars, clouds, moonlit hills and pagodas (soft), lantern haze, distant sky lanterns, town (less soft), fog.
+   */
+  FB.Sky = class {
+    constructor() { this.key = ''; this.drawn = 0; this.x = this.y = 0; }
+    build(r, s, big, q) {
+      const key = [r.w, r.h, s.toFixed(3), q, big].join('|'); if (key === this.key) return; this.key = key; const w = r.w, h = r.h, m = (this.m = Math.ceil(30 * s)), rng = FB.makeRng(big ? 12 : 21), z = big ? s * 1.5 : s;
+      Object.assign(this, { r, s, big, z }); const layer = (W, fn, blur, k) => { const a = D.canvas(Math.max(2, W * q * (k || 1)), Math.max(2, h * q * (k || 1))), c = a.getContext('2d'); c.scale(a.width / W, a.height / h); fn(c, W); return blur ? soften(a, blur) : a; };
+      this.base = layer(w, (c) => {
+        c.fillStyle = lg(c, 0, 0, 0, h, '#160d3c', '#2a1758', '#4d2572', '#8a3a74', '#d86f5e'); c.fillRect(0, 0, w, h);
+        for (let i = 0; i < 5; i++) FB.softLight(c, w * (0.1 + i * 0.21), h * (0.5 - i * 0.075), w * 0.2, h * 0.14, i % 2 ? '#8a6ae0' : '#c06ac0', 0.16); // a faint river of stars
+        for (let i = 0; i < w / (9 * s); i++) { c.globalAlpha = 0.16 + rng() * 0.34; const a = (0.4 + rng() * 0.7) * Math.max(1, s); D.ell(c, rng() * w, rng() * h * 0.6, a, a); D.fs(c, rng() > 0.3 ? '#fff0d8' : '#cfd2ff'); } c.globalAlpha = 1;
+        const M = (this.moon = big ? { x: w * (r.tall ? 0.24 : 0.125), y: h * (r.tall ? 0.47 : 0.3), r: 27 * s } : { x: w * 0.73, y: h * 0.6, r: Math.min(h * 0.15, 13 * s) });
+        FB.softLight(c, M.x, M.y, M.r * 5, M.r * 5, '#ffd9a0', 0.4); D.ell(c, M.x, M.y, M.r, M.r); D.fs(c, lg(c, M.x - M.r, M.y - M.r, M.x + M.r, M.y + M.r, '#fffbe8', '#ffe9b4', '#f6c98c')); for (const [a, b, e] of [[-0.3, -0.2, 0.22], [0.32, 0.24, 0.17], [0.08, 0.5, 0.12]]) { D.ell(c, M.x + a * M.r, M.y + b * M.r, e * M.r, e * M.r * 0.86); D.fs(c, 'rgba(214,150,110,.3)'); }
+      });
+      const hill = (c, W, y, amp, col, rim) => { c.beginPath(); c.moveTo(0, h); for (let x = 0; x <= W + 8; x += 8) c.lineTo(x, y - amp * (0.55 + 0.3 * Math.sin((x / z) * 0.011 + y) + 0.15 * Math.sin((x / z) * 0.031 + amp))); c.lineTo(W, h); c.closePath(); D.fs(c, lg(c, 0, y - amp, 0, h, col, FB.mix(col, '#b0567a', 0.45)), rim, 1.6 * z); };
+      const wide = w + m * 2;
+      this.far = layer(wide, (c, W) => { hill(c, W, h * 0.8, h * 0.24, '#4a2f7c', 'rgba(255,214,190,.3)'); hill(c, W, h * 0.92, h * 0.2, '#3c2168', 'rgba(255,180,170,.2)'); const n = Math.max(2, Math.round(W / (230 * z))); for (let i = 0; i < n; i++) pagoda(c, W * ((i + 0.3 + rng() * 0.4) / n), h * 0.95, (74 + rng() * 34) * z, h * (big ? 0.4 + rng() * 0.16 : 0.42 + rng() * 0.16), 3 + (i % 2), '#38205f', 0.8, rng); for (let i = 0; i < W / (30 * z); i++) FB.softLight(c, rng() * W, h * (0.8 + rng() * 0.16), 7 * z, 7 * z, i % 3 ? '#ffb347' : '#ff7a5a', 0.7); }, 2);
+      this.town = layer(wide, (c, W) => { for (let x = -20 * z; x < W; ) { const bw = (46 + rng() * 60) * z, bh = Math.min(h * 0.26, h * 0.17 * (0.75 + rng() * 0.8)), y = h - bh; c.fillStyle = '#2c1746'; c.fillRect(x + bw * 0.1, y, bw * 0.8, bh); c.beginPath(); c.moveTo(x - bw * 0.08, y + 2); c.quadraticCurveTo(x + bw * 0.2, y - bh * 0.1, x + bw * 0.32, y - bh * 0.42); c.lineTo(x + bw * 0.68, y - bh * 0.42); c.quadraticCurveTo(x + bw * 0.8, y - bh * 0.1, x + bw * 1.08, y + 2); c.closePath(); c.fill(); for (let n = 0; n < 3; n++) if (rng() < 0.8) { c.fillStyle = rng() > 0.4 ? '#ffc561' : '#ff8a4a'; c.fillRect(x + bw * (0.2 + n * 0.23), y + bh * 0.22, bw * 0.13, bh * 0.3); FB.softLight(c, x + bw * (0.26 + n * 0.23), y + bh * 0.36, bw * 0.22, bw * 0.2, '#ff9a4e', 0.45); } x += bw * 0.96; } }, 1);
+      const cloud = (n, y0, y1, col, lit, size) => layer(w, (c) => { for (let i = 0; i < n; i++) { const x = ((i + rng() * 0.5) / n) * w, y = h * FB.lerp(y0, y1, rng()), R = size * (0.75 + rng() * 0.5) * z; for (let j = 0; j < 9; j++) { const a = (j / 8) * 2 - 1, X = x + a * R * 1.7, Y = y + (rng() - 0.6) * R * 0.2, W2 = R * (0.75 - Math.abs(a) * 0.35), H2 = W2 * 0.27; for (const o of [-w, 0, w]) if (X + o > -W2 && X + o < w + W2) { c.globalAlpha = 0.34; const sp = FB.lightSprite(j % 3 === 1 ? lit : col); c.drawImage(sp, X + o - W2, Y - H2, W2 * 2, H2 * 2); } } } }, 1, 0.5);
+      this.clouds = [cloud(big ? 5 : 6, 0.12, 0.42, '#8a5aa8', '#d58aa8', big ? 92 : 58), cloud(big ? 4 : 5, 0.36, 0.64, '#b0608c', '#ffb488', big ? 104 : 66)];
+      this.fog = layer(w, (c) => { const g = c.createLinearGradient(0, h * 0.52, 0, h); g.addColorStop(0, 'rgba(190,110,150,0)'); g.addColorStop(0.55, 'rgba(206,120,142,.26)'); g.addColorStop(1, 'rgba(255,168,116,.5)'); c.fillStyle = g; c.fillRect(0, h * 0.5, w, h * 0.5); }, 0, 0.25);
+      this.fit = null; if (!big && FB.softwareGL) { // on the courtyard strip every layer is brought to screen size once, then copied 1:1 at whole pixels: five times cheaper than scaling six layers per repaint
+        const fit = (k, W, H) => { const a = D.canvas(Math.round(W * q), Math.round(H * q)); a.getContext('2d').drawImage(k, 0, 0, a.width, a.height); return a; };
+        this.base = fit(this.base, w, h); this.far = fit(this.far, wide, h + 8 * s); this.town = fit(this.town, wide, h); this.clouds = this.clouds.map((k) => fit(k, w, h)); this.fog = fit(this.fog, w, h); this.fit = q;
+      }
+      this.stars = Array.from({ length: 56 }, (_, i) => ({ x: rng() * w, y: big ? Math.pow(rng(), 1.2) * h * 0.58 : h * (0.3 + rng() * 0.42), r: [0.9, 1.25, 1.7][i % 7 === 0 ? 2 : i % 3 === 0 ? 1 : 0] * Math.max(1, s) * (big ? 1 : 1.4), p: rng() * TAU, v: 0.6 + rng() * 1.5, c: i % 5 === 0 ? '#ffd9a0' : i % 4 === 0 ? '#cdd4ff' : '#fff6e0', big: i % 7 === 0 }));
+      this.kites = Array.from({ length: big ? 9 : 6 }, (_, i) => ({ x: (i + 0.2 + rng() * 0.6) / (big ? 9 : 6), y: rng(), r: (3 + rng() * 3.4) * z, v: 0.006 + rng() * 0.007, p: rng() * TAU, k: i % 3 }));
+      if (!this.bulb) this.bulb = ['#ffb347', '#ff7a4a', '#ffd76a'].map((col) => { const a = D.canvas(48, 60), c = a.getContext('2d'); D.rr(c, 14, 14, 20, 28, 9); D.fs(c, lg(c, 0, 14, 0, 42, FB.mix(col, '#ffffff', 0.25), col, '#fff0b8')); return soften(a, 1); }); // sky lanterns are small and out of focus
+    }
+    /** px, py = pointer offset, -1..1. The slide never exceeds the hidden margin of a layer. */
+    draw(c, t, px, py, F) {
+      const { r, s, m } = this, w = r.w, h = r.h, wind = Math.sin(t * 0.13) * 0.5 + Math.sin(t * 0.071 + 2) * 0.3, slide = (k) => FB.clamp((-px * 0.62 + wind * 0.38) * k * F.par * m, -m, m), rise = (k) => FB.clamp((-py - 1) * k * F.par * 8 * s, -8 * s, 0); this.drawn++;
+      c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.imageSmoothingEnabled = true;
+      const M = this.fit && c.getTransform(), put = this.fit && M.a === this.fit && !M.b && !M.e ? (k, x, y) => { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(k, Math.round(x * M.a), Math.round(y * M.a)); c.setTransform(M); } : (k, x, y, W, H) => c.drawImage(k, x, y, W, H); put(this.base, 0, 0, w, h);
+      const twinkle = () => { const n = Math.min(F.stars, this.big ? 99 : 48); for (let i = 0; i < n; i++) { const q = this.stars[i], a = 0.5 + 0.34 * Math.sin(t * q.v + q.p) + 0.12 * Math.sin(t * q.v * 2.7 + q.p * 3), x = q.x + slide(0.12), R = q.r * (0.85 + 0.2 * a); c.globalAlpha = a; c.fillStyle = q.c; c.beginPath(); c.arc(x, q.y, R, 0, TAU); c.fill(); if (q.big) { c.globalAlpha = a * 0.55; c.fillRect(x - R * 3.2, q.y - R * 0.16, R * 6.4, R * 0.32); c.fillRect(x - R * 0.16, q.y - R * 3.2, R * 0.32, R * 6.4); c.globalAlpha = a * 0.5; c.drawImage(FB.lightSprite('#ffe2b0'), x - R * 5, q.y - R * 5, R * 10, R * 10); } } }; if (this.big) twinkle();
+      const drift = (k, v, a, sl) => { const o = (((t * v * s + slide(sl)) % w) + w) % w; c.globalAlpha = a; put(k, o, 0, w, h); if (o > 0) put(k, o - w, 0, w, h); };
+      if (F.clouds) drift(this.clouds[0], 3.2, 0.8, 0.25); c.globalAlpha = 1; put(this.far, -m + slide(0.45), rise(0.5), w + m * 2, h + 8 * s);
+      if (F.clouds > 1) drift(this.clouds[1], 6.5, 0.72, 0.6); if (!this.big) twinkle(); // the strip over the courtyard is narrow, so its stars shine through the haze
+      const kn = F.clouds > 1 ? this.kites.length : Math.ceil(this.kites.length / 2); for (let i = 0; i < kn; i++) { const q = this.kites[i], k = (q.y + t * q.v) % 1, x = q.x * w + Math.sin(t * 0.4 + q.p) * 8 * s + slide(0.6), y = h * (0.86 - k * 0.76), a = Math.min(1, k * 6, (1 - k) * 4), R = q.r * (1.15 - k * 0.45), f = FB.flicker(t, q.p); c.globalAlpha = a * 0.55 * f; c.drawImage(FB.lightSprite('#ff9a4e'), x - R * 5, y - R * 5, R * 10, R * 10); c.globalAlpha = a * 0.95; c.drawImage(this.bulb[q.k], x - R * 2.4, y - R * 3, R * 4.8, R * 6); }
+      c.globalAlpha = 1; put(this.town, -m + slide(1), 0, w + m * 2, h);
+      for (let i = 0; i < 2; i++) FB.softLight(c, w * (0.5 + 0.42 * Math.sin(t * 0.045 + i * 2.6)), h * 0.97, w * 0.42, h * (this.big ? 0.35 : 0.5), '#ff9a4e', (this.big ? 0.17 : 0.24) + 0.05 * Math.sin(t * 0.5 + i * 2)); // glowing lantern haze above the rooftops
+      c.globalCompositeOperation = 'source-over'; c.globalAlpha = 0.86 + 0.14 * Math.sin(t * 0.21); put(this.fog, 0, 0, w, h); c.globalAlpha = 1;
+    }
+  };
+  /** Horizon behind rect r of a backdrop: a hole for the live sky, or (low tier) one frame of it baked in. */
+  FB.skyScale = (title, r) => (title ? Math.min(D.dpr, FB.softwareGL ? Math.min(0.75, Math.sqrt(230000 / (r.w * r.h))) : FB.fx.id === 'high' ? 1.25 : 0.8) : Math.min(D.dpr, 1.5)); // the layers are soft anyway, so without a GPU a small canvas does
+  const horizon = (c, L, r, title) => {
+    L.sky = r; const S = (FB.sky = FB.sky || new FB.Sky()), live = FB.fx.sky > 0; S.build(r, L.s, title, live ? (L.skyQ = FB.skyScale(title, r)) : 1);
+    if (live) return c.clearRect(r.x, r.y, r.w, r.h); c.save(); c.beginPath(); c.rect(r.x, r.y, r.w, r.h); c.clip(); c.translate(r.x, r.y); S.draw(c, 7, 0, 0, Object.assign({}, FB.QUALITY.high, { par: 0 })); c.restore();
   };
 
   /* ---------- courtyard backdrop ---------- */
   FB.paintCourtyard = (c, L) => {
     const { u, k, s } = L, B = L.board, P = L.project, rng = FB.makeRng(77);
-    ground(c, B.x, B.y, B.w, B.h, 5, u); const lights = (L.lights = []), pool = (x, y, r, col, a, dyn) => { FB.softLight(c, x, y, r, r * 0.66, col, a + (dyn || 0) * 0.5); if (dyn) lights.push({ x, y, r, col, a: dyn }); }; // light pools are baked in, so they cost nothing per frame
+    ground(c, B.x, B.y, B.w, B.h, 5, u); const lights = (L.lights = []), pool = (x, y, r, col, a, dyn) => { FB.softLight(c, x, y, r, r * 0.66, col, a + (dyn || 0) * 0.35); if (dyn) lights.push({ x, y, r, col, a: dyn, seed: lights.length }); }; // light pools are baked in, so they cost nothing per frame; FB.drawPools adds the flicker
     // dusk skyline, pavilion eaves and the veranda rail along the top edge
     const top = P(0, 0).y - u * (L.portrait ? 0.15 : 0.1), fh = Math.max(top, 40 * s); L.fence = fh;
-    dusk(c, B.x, B.w, fh, s, 21); FB.paintEaves(c, B.x, B.w, Math.min(fh * 0.5, 40 * s), s);
+    horizon(c, L, { x: Math.floor(B.x), y: 0, w: Math.ceil(B.w), h: Math.ceil(fh) }, false); FB.paintEaves(c, B.x, B.w, Math.min(fh * 0.34, 27 * s), s);
     c.fillStyle = lg(c, 0, fh - 5 * s, 0, fh + 13 * s, '#b06a42', '#6b3530'); c.fillRect(B.x, fh - 5 * s, B.w, 15 * s); c.fillStyle = '#2b101c'; c.fillRect(B.x, fh + 10 * s, B.w, 3 * s); c.fillStyle = 'rgba(14,6,30,.4)'; c.fillRect(B.x, fh + 13 * s, B.w, 10 * s); c.fillStyle = 'rgba(255,206,130,.6)'; c.fillRect(B.x, fh - 5 * s, B.w, 1.6 * s);
     c.strokeStyle = 'rgba(40,14,24,.6)'; c.lineWidth = 1.2; for (let x = B.x + 30 * s; x < B.x + B.w; x += 62 * s) { c.beginPath(); c.moveTo(x, fh - 5 * s); c.lineTo(x, fh + 10 * s); c.stroke(); }
 
+    { const g = c.createLinearGradient(0, fh + 13 * s, 0, fh + 13 * s + u * 1.5); g.addColorStop(0, 'rgba(190,116,150,.15)'); g.addColorStop(0.5, 'rgba(160,96,160,.06)'); g.addColorStop(1, 'rgba(150,90,170,0)'); c.fillStyle = g; c.fillRect(B.x, fh + 13 * s, B.w, u * 1.5); } // evening mist creeping in under the rail
     // koi pond in the right-hand garden
     const pond = P(10.65, 3.15), prx = (L.portrait ? 1.35 : 0.82) * u, pry = (L.portrait ? 0.62 : 1.45) * u * k;
     for (let i = 0; i < 20; i++) { const a = (i / 20) * TAU; Prop.rock(c, pond.x + Math.cos(a) * prx * 1.05, pond.y + Math.sin(a) * pry * 1.05 + 3, u * (0.13 + rng() * 0.07), ['#7d6a86', '#8c7690', '#6a5a7c'][i % 3]); }
@@ -248,7 +303,7 @@
     const wl = P(0, 0).x - (L.portrait ? 0 : u * 0.25), wr = P(L.portrait ? 0 : W0.w, L.portrait ? W0.h : 0).x;
     for (const [x0, x1] of [[B.x, wl], [wr, B.x + B.w]]) if (x1 - x0 > 26) for (let i = 0; i < (x1 - x0) / 34; i++) { const x = x0 + rng() * (x1 - x0), y = fh + u * 0.5 + rng() * (B.h - fh - u * 0.7), q = rng(); props.push([y, () => (q < 0.45 ? Prop.bush(c, x, y, u * 0.28, '#70ae4b', q < 0.2 ? '#ffd1e0' : null) : q < 0.7 ? Prop.rock(c, x, y, u * 0.16) : Prop.andon(c, x, y, u * 0.7))]); }
     // light pools on the ground first, so every prop and platform edge catches them
-    if (!L.portrait) { for (const [x, y, r, col, a, d] of [[0.3, 2.4, 2, '#ff7a4a', 0.4, 0.2], [2.5, 7.4, 1.9, '#ffb347', 0.4, 0.2], [5.5, 7.2, 2, '#ff5a4a', 0.42, 0.2], [5.5, 0.55, 2.2, '#ffb347', 0.4, 0.2], [8.6, 0.7, 2, '#ff6a5a', 0.4, 0.2], [10.7, 5.1, 2, '#ffb347', 0.45, 0.2], [11.2, 1.2, 1.7, '#ff9a4a', 0.4, 0.2], [0.3, 5.4, 1.8, '#ffb347', 0.36, 0.18]]) { const q = P(x, y); pool(q.x, q.y, r * u, col, a, d); } props.push([P(0, 7.2).y, () => { const q = P(2.5, 7.62); Prop.andon(c, q.x, q.y, u * 0.62); }], [P(0, 5.2).y, () => { const q = P(9.85, 5.35); Prop.andon(c, q.x, q.y, u * 0.75); }]); }
+    if (!L.portrait) { for (const [x, y, r, col, a, d] of [[0.3, 2.4, 2, '#ff7a4a', 0.4, 0.2], [2.5, 7.4, 1.9, '#ffb347', 0.4, 0.2], [5.5, 7.2, 2, '#ff5a4a', 0.42, 0.2], [5.5, 0.55, 2.2, '#ff9a3c', 0.2, 0.14], [8.6, 0.7, 2, '#ff6a5a', 0.4, 0.2], [10.7, 5.1, 2, '#ffb347', 0.45, 0.2], [11.2, 1.2, 1.7, '#ff9a4a', 0.4, 0.2], [0.3, 5.4, 1.8, '#ffb347', 0.36, 0.18]]) { const q = P(x, y); pool(q.x, q.y, r * u, col, a, d); } props.push([P(0, 7.2).y, () => { const q = P(2.5, 7.62); Prop.andon(c, q.x, q.y, u * 0.62); }], [P(0, 5.2).y, () => { const q = P(9.85, 5.35); Prop.andon(c, q.x, q.y, u * 0.75); }]); }
     else for (const [x, y, r, col, a, d] of [[0.9, 7.2, 1.6, '#ff7a4a', 0.4, 0.2], [2.2, 0.3, 1.8, '#ffb347', 0.4, 0.2], [5.2, 7.4, 1.7, '#ff6a5a', 0.4, 0.2], [8.2, 0.4, 1.9, '#ffb347', 0.4, 0.2], [10.6, 1, 1.7, '#ff7a4a', 0.4, 0.2], [10.9, 5.8, 2, '#ffb347', 0.5, 0.2]]) { const q = P(x, y); pool(q.x, q.y, r * u, col, a, d); }
     props.sort((a, b) => a[0] - b[0]).forEach((p) => p[1]());
     const hs = P(FB.PATH[6][0] + (L.portrait ? 0.1 : 0.42), FB.PATH[6][1]); // tea house on top of the path end
@@ -257,15 +312,18 @@
     Prop.teaHouse(c, L.house.x, L.house.y, L.house.w); pool(L.house.x, L.house.y - L.house.w * 0.25, L.house.w * 0.85, '#ffb347', 0.55, 0.3);
     // hanging lanterns are animated, so only their places are fixed here
     { const n = L.portrait ? 6 : 11, y = Math.min(fh * 0.42, 34 * s); L.lanterns = FB.garland(B.x - 10 * s, y, B.x + B.w + 10 * s, y, 10 * s, n).map((q, i) => ({ x: q.x, y: q.y, r: (L.portrait ? 9 : 12.5) * s, kind: [0, 1, 2][i % 3], seed: i })); L.rope = [B.x - 10 * s, y, B.x + B.w + 10 * s, y, 10 * s]; FB.drawRope(c, ...L.rope, Math.max(1.4, 2.4 * s)); }
-    // night vignette
-    const v = c.createRadialGradient(B.x + B.w / 2, B.h / 2, Math.min(B.w, B.h) * 0.45, B.x + B.w / 2, B.h / 2, Math.max(B.w, B.h) * 0.72); v.addColorStop(0, 'rgba(30,10,50,0)'); v.addColorStop(1, 'rgba(20,6,44,.5)'); c.fillStyle = v; c.fillRect(B.x, B.y, B.w, B.h);
+    // colour grade: warm heart of the festival, cool plum-indigo corners
+    { const x = B.x + B.w * 0.5, y = B.h * 0.52, r = Math.max(B.w, B.h) * 0.5; FB.softLight(c, x, y, r, r * (L.portrait ? 1.1 : 0.72), '#ffa24a', 0.09); }
+    const v = c.createRadialGradient(B.x + B.w / 2, B.h / 2, Math.min(B.w, B.h) * 0.42, B.x + B.w / 2, B.h / 2, Math.max(B.w, B.h) * 0.72); v.addColorStop(0, 'rgba(30,10,50,0)'); v.addColorStop(0.45, 'rgba(26,14,76,.16)'); v.addColorStop(0.75, 'rgba(20,12,74,.42)'); v.addColorStop(1, 'rgba(12,8,60,.7)'); c.fillStyle = v; c.fillRect(B.x, fh + 13 * s, B.w, B.h);
+    // the lanterns burn through the dusk: a warm pool round every standing one, a small one on the rail under every hanging one
+    for (const q of lights) FB.softLight(c, q.x, q.y, q.r * 0.72, q.r * 0.5, FB.mix(q.col, '#ff9a3c', 0.5), 0.2); for (const q of L.lanterns) FB.softLight(c, q.x, fh + 6 * s, q.r * 3.4, q.r * 1.5, ['#ffb347', '#ff6a4a', '#ffd76a'][q.kind], 0.3);
   };
 
   /* ---------- title backdrop ---------- */
   FB.paintTitle = (c, L) => {
     const { W, H, s, portrait } = L, floor = H * (portrait ? 0.66 : 0.72);
-    dusk(c, 0, W, floor, s * 1.7, 12); const rng = FB.makeRng(9);
-    for (let i = 0; i < 46; i++) { const x = rng() * W, y = floor * (0.62 + rng() * 0.36), r = (3 + rng() * 9) * s; c.globalAlpha = 0.2 + rng() * 0.4; D.ell(c, x, y, r, r); D.fs(c, ['#ffb347', '#ff7a5a', '#ffd76a', '#ff8ab0'][i % 4]); } c.globalAlpha = 1; // festival bokeh
+    { const x = Math.floor(portrait ? 0 : 446 * s); horizon(c, L, { x, y: 0, w: Math.ceil(W - x), h: Math.ceil(floor), tall: portrait }, true); } const rng = FB.makeRng(9);
+    for (let i = 0; i < 26; i++) { const x = rng() * W, y = floor * (0.76 + rng() * 0.22), r = (3 + rng() * 8) * s; c.globalAlpha = 0.14 + rng() * 0.26; D.ell(c, x, y, r, r); D.fs(c, ['#ffb347', '#ff7a5a', '#ffd76a', '#ff8ab0'][i % 4]); } c.globalAlpha = 1; // festival bokeh
     for (let i = 0; i < 15; i++) Prop.bush(c, (i / 14) * W, floor * 0.985 + rng() * 6, (20 + rng() * 16) * s, i % 2 ? '#6fae4a' : '#82bd58', i % 3 === 0 ? '#ff9fc0' : null);
     Prop.tree(c, W * (portrait ? 0.05 : 0.5), floor + 6 * s, (portrait ? 68 : 92) * s, 'sakura'); Prop.tree(c, W * (portrait ? 0.96 : 0.965), floor + 4 * s, (portrait ? 62 : 104) * s, 'maple');
     Prop.lantern(c, W * (portrait ? 0.84 : 0.595), floor + 4 * s, (portrait ? 92 : 118) * s);
@@ -293,7 +351,7 @@
     else { post(-8 * s, 20 * s); post(W - 12 * s, 20 * s); }
     FB.paintEaves(c, 0, W, (portrait ? 36 : 60) * s, s);
     { const y0 = (portrait ? 30 : 50) * s, a = portrait ? 0 : 470 * s, n = portrait ? 5 : 8; L.lanterns = FB.garland(a, y0, W, y0, (portrait ? 8 : 16) * s, n).map((q, i) => ({ x: q.x, y: q.y, r: (portrait ? 11 : i % 2 ? 21 : 26) * s, kind: [1, 0, 2][i % 3], seed: i })); L.rope = [a, y0, W, y0, (portrait ? 8 : 16) * s]; FB.drawRope(c, ...L.rope, 3 * s); if (portrait) L.lanterns = [[0.61, 31, 13, 2], [0.76, 30, 15, 1], [0.1, 217, 16, 1], [0.9, 217, 16, 0]].map(([k, y, r, kind], i) => ({ x: W * k, y: y * s, r: r * s, kind, seed: i * 2 })); // clear of the icons; two hang from the sign
-      if (!portrait) L.lanterns.push({ x: 12 * s, y: 56 * s, r: 20 * s, kind: 1, seed: 11 }, { x: 456 * s, y: 56 * s, r: 24 * s, kind: 0, seed: 12 }); L.lights = [[0.62, 0.86, 0.3], [0.2, 0.9, 0.24]].map(([x, y, r]) => ({ x: W * x, y: H * y, r: W * r * (portrait ? 1.6 : 1), col: '#ffb347', a: 0.2 })); for (const q of L.lights) FB.softLight(c, q.x, q.y, q.r, q.r * 0.4, q.col, 0.22); }
+      if (!portrait) L.lanterns.push({ x: 12 * s, y: 56 * s, r: 20 * s, kind: 1, seed: 11 }, { x: 456 * s, y: 56 * s, r: 24 * s, kind: 0, seed: 12 }); L.lights = [[0.62, 0.86, 0.3], [0.2, 0.9, 0.24]].map(([x, y, r], i) => ({ x: W * x, y: H * y, r: W * r * (portrait ? 1.6 : 1), col: '#ffb347', a: 0.2, sq: 0.4, seed: i })); for (const q of L.lights) FB.softLight(c, q.x, q.y, q.r, q.r * 0.4, q.col, 0.22); }
     const v = c.createLinearGradient(0, H * 0.75, 0, H); v.addColorStop(0, 'rgba(30,8,44,0)'); v.addColorStop(1, 'rgba(30,8,44,.45)'); c.fillStyle = v; c.fillRect(0, H * 0.75, W, H * 0.25);
   };
 })();

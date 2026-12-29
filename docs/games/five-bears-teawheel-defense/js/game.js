@@ -53,7 +53,7 @@
   function migrate(f) {
     f.v = 3; const m = {}; for (const id in FB.META_UPGRADES) { const n = f.meta && f.meta[id] | 0; if (n > 0) m[id] = Math.min(n, FB.META_UPGRADES[id].max); } f.meta = m;
     f.ascUnlocked = FB.clamp(f.ascUnlocked | 0, 0, FB.MAX_ASCENSION); f.bestAsc = FB.clamp(f.bestAsc | 0, 0, FB.MAX_ASCENSION); f.ascension = FB.clamp(f.ascension | 0, 0, f.ngUnlocked ? Math.max(1, f.ascUnlocked) : 0); if (!f.ascWaves || Array.isArray(f.ascWaves)) f.ascWaves = {};
-    f.settings.glow = f.settings.glow !== false; f.settings.shake = f.settings.shake !== false; return f;
+    if (f.settings.gfx === 'perf') f.settings.gfx = 'low'; else if (!FB.GFX_IDS.includes(f.settings.gfx)) f.settings.gfx = 'high'; f.settings.glow = f.settings.glow !== false; f.settings.shake = f.settings.shake !== false; return f;
   }
 
   class Game {
@@ -61,7 +61,7 @@
       this.canvas = document.getElementById('game'); this.bg = document.getElementById('bg');
       // Without a real GPU, accelerated canvas is emulated and far slower than plain CPU rasterising.
       this.soft = FB.softwareGL;
-      this.c = this.canvas.getContext('2d', { willReadFrequently: this.soft }); this.b = this.bg.getContext('2d', { alpha: false, willReadFrequently: this.soft }); FB.D.live.add(this.c);
+      this.c = this.canvas.getContext('2d', { willReadFrequently: this.soft }); this.b = this.bg.getContext('2d', { willReadFrequently: this.soft }); this.skyEl = document.getElementById('sky'); this.sk = this.skyEl.getContext('2d', { alpha: false, willReadFrequently: this.soft }); this.skyT = 0; this.skyAt = -1e9; this.par = { x: 0, y: 0, tx: 0, ty: 0 }; FB.D.live.add(this.c);
       this.eco = this.soft; this.layers = new Map(); this.rn = 0; this.snap = null; // see lazy() and render()
       this.yt = new PlayablesAdapter(); this.audio = new FB.Audio(); this.music = new FB.Music(this.audio); this.save = freshSave(); this.focus = null; this.usingPad = false; this.autoSpin = false; this.spinT = 0; this.draftT = 0; this.earned = 0; this.lowFx = false; this.nav = new FB.Nav(this); this.menus = new FB.Menus(this); this.tips = new FB.Tips(this); this.isTouch = false;
       this.mode = 'title'; this.prevMode = 'prep'; this.speed = 1; this.auto = false; this.autoT = 0; this.sim = null;
@@ -100,25 +100,37 @@
     }
 
     /* ---------- settings ---------- */
-    applyGfx() { this.lowFx = this.save.settings.gfx === 'perf'; FB.MAX_P = this.lowFx ? 130 : 340; FB.glow.on = this.save.settings.glow !== false; FB.glow.low = this.lowFx || this.soft; this.eco = this.eco || this.lowFx; this.snap = null; if (this.layout) this.resize(); }
+    applyGfx() {
+      const F = FB.QUALITY[this.save.settings.gfx] || FB.QUALITY.high, fresh = F !== FB.fx; FB.fx = F; this.lowFx = F.id === 'low'; FB.MAX_P = F.maxP; const l = this.view.fx.list; if (l.length > F.maxP) l.splice(0, l.length - F.maxP);
+      const G = FB.glow; G.on = this.save.settings.glow !== false; G.buf = F.bloom > 0; G.k = F.bloom; G.low = F.id !== 'high' || this.soft;
+      if (fresh) { this.quality = 1; this.slowFor = this.ecoFor = 0; this.eco = this.soft || this.lowFx; this.layers.clear(); this.view.clearTrails(); } this.snap = null; if (this.layout && !this.resize() && fresh) this.paintBg();
+    }
+    setGfx(id) { if (!FB.QUALITY[id]) return false; this.save.settings.gfx = id; this.applyGfx(); this.persist(); return id; }
     setVolume(k, v) { this.save.settings[k] = FB.clamp(v, 0, 1); this.audio.unlock(); this.audio.setVol(k, this.save.settings[k]); }
     fullscreen() { try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else document.documentElement.requestFullscreen().catch(() => {}); } catch (e) { /* not allowed inside some hosts */ } }
 
     /* ---------- layout ---------- */
     resize() {
       const W = Math.max(240, window.innerWidth), H = Math.max(240, window.innerHeight);
-      const dpr = Math.min(window.devicePixelRatio || 1, this.lowFx ? 1 : this.soft ? 1.5 : 2) * this.quality, bench = this.sim ? this.sim.benchSize : FB.BENCH_SIZE;
-      if (this.layout && this.layout.W === W && this.layout.H === H && this.dpr === dpr && this.benchN === bench) return; // spurious resize must not cancel a drag
+      const dpr = Math.min(window.devicePixelRatio || 1, this.soft ? FB.fx.softDpr : FB.fx.dpr) * this.quality, bench = this.sim ? this.sim.benchSize : FB.BENCH_SIZE;
+      if (this.layout && this.layout.W === W && this.layout.H === H && this.dpr === dpr && this.benchN === bench) return false; // spurious resize must not cancel a drag
       this.dpr = dpr;
       for (const k of [this.canvas, this.bg]) { k.width = Math.round(W * this.dpr); k.height = Math.round(H * this.dpr); k.style.width = W + 'px'; k.style.height = H + 'px'; }
       const moved = !this.layout || this.layout.W !== W || this.layout.H !== H;
       this.benchN = bench; FB.D.dpr = dpr; FB.D.dropPanels(); this.layers.clear(); this.snap = null; FB.glow.resize(W, H); this.layout = FB.computeLayout(W, H, bench); this.ui.logo = null; this.menus.layout();
       if (moved) { this.drag = null; this.hoverCell = null; this.view.fx.list.length = 0; } // a pure resolution change keeps the drag alive
-      this.paintBg();
+      this.paintBg(); return true;
     }
     paintBg() {
       const c = this.b; c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
       if (this.mode === 'title') FB.paintTitle(c, this.layout); else { FB.paintCourtyard(c, this.layout); this.ui.paintStatic(c); }
+      const e = this.skyEl, r = this.layout.sky, on = FB.fx.sky > 0; e.style.display = on ? 'block' : 'none'; if (!on) return; // the strip behind the horizon, drawn at the resolution of its (soft) layers
+      const q = (this.skyQ = this.layout.skyQ); e.width = Math.ceil(r.w * q); e.height = Math.ceil(r.h * q); e.style.left = r.x + 'px'; e.style.top = r.y + 'px'; e.style.width = r.w + 'px'; e.style.height = r.h + 'px'; this.skyAt = -1e9; this.drawSky(0);
+    }
+    /** Repaints the living sky a few dozen times a second; nothing in it moves fast enough to need more. */
+    drawSky(dt) {
+      const P = this.par; this.skyT += dt; P.x = FB.damp(P.x, P.tx, 3.2, dt); P.y = FB.damp(P.y, P.ty, 3.2, dt); if (!FB.fx.sky) return; const gap = FB.fx.sky * (this.soft && this.mode === 'title' ? 4 : this.eco ? 2 : 1); if ((this.skyAt += dt * 1000) < gap - 4 && this.skyAt >= 0) return; this.skyAt = 0;
+      const c = this.sk; c.setTransform(this.skyQ, 0, 0, this.skyQ, 0, 0); FB.sky.draw(c, this.skyT, P.x, P.y, FB.fx);
     }
 
     /* ---------- run lifecycle ---------- */
@@ -299,7 +311,7 @@
       if (b && !this.view.hidden.has(b.id)) this.drag = { bear: b, x, y, sx: x, sy: y, moved: false, lift: touch ? 34 * this.layout.s : 0 };
     }
     move(x, y, touch) {
-      this.tips.x = x; this.tips.y = y; this.tips.mute = false; this.isTouch = !!touch;
+      this.tips.x = x; this.tips.y = y; this.tips.mute = false; this.isTouch = !!touch; if (!touch) { this.par.tx = FB.clamp((x / this.layout.W) * 2 - 1, -1, 1); this.par.ty = FB.clamp((y / this.layout.H) * 2 - 1, -1, 1); }
       if (this.menus.drag) { this.menus.slide(this.menus.drag, x); return; }
       const d = this.drag;
       if (d) {
@@ -379,8 +391,9 @@
      * Economy mode (software canvas, performance setting, or a device that cannot keep up): slow-moving art is painted into its own layer
      * every n-th frame and copied in between. phase staggers the repaints; (ax, ay) is the anchor the layer moves with.
      */
-    lazy(c, id, n, phase, ax, ay, box, paint) {
-      if (!this.eco) return paint(c); const d = this.dpr, X = Math.round(ax * d), Y = Math.round(ay * d), l = Math.ceil(box[0] * d), t = Math.ceil(box[1] * d), w = l + Math.ceil(box[2] * d), h = t + Math.ceil(box[3] * d); let q = this.layers.get(id);
+    lazy(c, id, n, phase, ax, ay, box, paint, own) {
+      if (!this.eco) { if (!own) return paint(c); n = 1; } // own: the painter needs a layer to itself (lantern rims), repainted every frame when we can afford it
+      const d = this.dpr, X = Math.round(ax * d), Y = Math.round(ay * d), l = Math.ceil(box[0] * d), t = Math.ceil(box[1] * d), w = l + Math.ceil(box[2] * d), h = t + Math.ceil(box[3] * d); let q = this.layers.get(id);
       if (!q || q.k.width !== w || q.k.height !== h) { if (this.layers.size > 70) for (const [k, v] of this.layers) if (this.rn - v.used > 90) this.layers.delete(k); q = { k: FB.D.canvas(w, h), at: -1 }; q.c = q.k.getContext('2d'); FB.D.live.add(q.c); this.layers.set(id, q); }
       if (q.at < 0 || this.rn - q.used > 1 || (this.rn + phase) % n === 0) { const z = q.c; z.setTransform(1, 0, 0, 1, 0, 0); z.globalAlpha = 1; z.clearRect(0, 0, w, h); z.setTransform(d, 0, 0, d, l - ax * d, t - ay * d); paint(z); q.at = this.rn; }
       q.used = this.rn; c.drawImage(q.k, (X - l) / d, (Y - t) / d, w / d, h / d);
@@ -392,7 +405,7 @@
       const raw = (now - this.last) / 1000; this.last = now;
       const dt = Math.min(0.1, Math.max(0, raw));
       this.fpsN++; this.fpsT += raw; if (this.fpsT >= 0.5) { this.fps = this.fpsN / this.fpsT; this.fpsN = 0; this.fpsT = 0; }
-      if (!this.hostPaused) { this.nav.poll(dt); this.wheel.rainbow = !!(this.sim && this.sim.mutator && this.sim.mutator.id === 'rainbow'); const st = this.view.stopT; if (st > 0) this.view.stopT = Math.max(0, st - dt); this.update(st > 0 ? dt * 0.06 : dt, this.speed); this.music.tick(); this.render(); this.adapt(dt); }
+      if (!this.hostPaused) { this.nav.poll(dt); this.wheel.rainbow = !!(this.sim && this.sim.mutator && this.sim.mutator.id === 'rainbow'); const st = this.view.stopT; if (st > 0) this.view.stopT = Math.max(0, st - dt); this.update(st > 0 ? dt * 0.06 : dt, this.speed); this.music.tick(); this.render(); if (!this.snap) this.drawSky(dt); this.adapt(dt); }
       this.frames++; this.yt.firstFrame(); if (this.loaded) this.yt.gameReady();
       requestAnimationFrame(this.loop);
     }
@@ -430,6 +443,9 @@
       getOdds: () => (S() ? S().odds() : null), getSynergies: () => (S() ? S().synergies.map((q) => ({ id: q.def.id, active: q.active, missing: q.missing })) : []),
       buyTalent: (id) => g.menus.buy(id), getTalents: () => Object.fromEntries(Object.keys(FB.TALENTS).map((id) => [id, { level: g.save.meta[id] | 0, max: FB.META_UPGRADES[id].max, state: FB.talentState(id, g.save.meta) }])),
       setAscension: (n) => g.setAscension(n), unlockAscension(n) { g.save.ngUnlocked = true; g.save.ascUnlocked = FB.clamp(n | 0, 1, FB.MAX_ASCENSION); g.persist(); return g.ascMax; }, openAscension() { g.menus.open('ascend'); return true; }, openSynergies() { return g.act('synergy'); },
+      setGraphicsQuality: (id) => g.setGfx(id), getGraphicsQuality: () => FB.fx.id,
+      /** How much of the v3.1 atmosphere is alive right now. */
+      getFxStats() { const s = S(), v = g.view; return { tier: FB.fx.id, dpr: g.dpr, maxParticles: FB.MAX_P, projectileTrail: s ? s.projectiles.reduce((m, p) => Math.max(m, p.hist ? p.hist.length / 3 : 0), 0) : 0, wheelTrail: Math.max(...g.wheel.hist.map((h) => h.length)), foeTrail: Math.max(0, ...[...v.foeHist.values()].map((h) => h.length)), pulses: v.pulses.length, heat: v.heat, spill: v.spilled, skyFrames: FB.sky ? FB.sky.drawn : 0, bloomFlushes: FB.glow.flushed }; },
       setGlow(v) { g.save.settings.glow = !!v; g.applyGfx(); g.persist(); return FB.glow.on; }, setShake(v) { g.save.settings.shake = !!v; g.persist(); return !!v; },
       giveCoins(n) { if (!S()) return false; S().coins += n | 0; return S().coins; },
       placeBear(i, col, row) { if (!live()) return false; const b = S().bench[i]; return b ? S().moveToCell(b.id, col, row) : false; },

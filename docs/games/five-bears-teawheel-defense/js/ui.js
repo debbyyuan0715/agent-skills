@@ -68,7 +68,7 @@
       if (g.drag && g.drag.moved) { const b = g.drag.bear, sz = L.u * (p ? 1.08 : 1); D.softShadow(c, g.drag.x, g.drag.y + sz * 0.46, sz * 0.36, sz * 0.12, 0.4); g.view.drawBearFull(c, b, g.drag.x, g.drag.y + sz * 0.36, sz, { shadow: false }); }
     }
     /** An idle wheel turns slowly, so economy mode repaints it every third frame; a spin or a win is always drawn live. */
-    wheel(c, w, x, y, R) { const g = this.g, paint = (q) => { FB.glow.flush(c); w.draw(q, x, y, R, g.dpr); FB.glow.flush(q); }; if (w.spin || w.glow > 0 || w.flash > 0 || w.power > 0.05 || (w.fresh && w.fresh.length) || w.preview) paint(c); else g.lazy(c, 'wheel', 3, 0, x, y, [R * 1.4, R * 1.4, R * 1.4, R * 1.4], paint); }
+    wheel(c, w, x, y, R) { const g = this.g, paint = (q) => { FB.glow.flush(c); w.draw(q, x, y, R, g.dpr); FB.glow.flush(q); }; if (w.spin || w.glow > 0 || w.flash > 0 || w.power > 0.05 || (w.fresh && w.fresh.length) || w.preview) paint(c); else g.lazy(c, 'wheel', FB.fx.id === 'low' ? 5 : 3, 0, x, y, [R * 1.4, R * 1.4, R * 1.4, R * 1.4], paint); }
     img(c, sp, x, y, w) { c.drawImage(sp, x - w / 2, y - w / 2, w, w); }
     face(c, id, x, y, r, dim) { const d = this.g.dpr; c.drawImage(FB.faceSprite(id, Math.round(r * 2 * d), dim), x - r, y - r, r * 2, r * 2); }
     flag(c, x, y, r) { c.lineCap = 'round'; c.beginPath(); c.moveTo(x - r * 0.6, y - r); c.lineTo(x - r * 0.6, y + r); c.strokeStyle = INK; c.lineWidth = r * 0.28; c.stroke(); c.beginPath(); c.moveTo(x - r * 0.5, y - r * 0.95); c.quadraticCurveTo(x + r * 0.2, y - r * 1.2, x + r * 0.95, y - r * 0.75 + Math.sin(this.t * 4) * r * 0.1); c.lineTo(x + r * 0.55, y - r * 0.3); c.lineTo(x + r * 0.95, y + r * 0.15); c.quadraticCurveTo(x + r * 0.2, y - r * 0.2, x - r * 0.5, y + r * 0.1); c.closePath(); c.lineJoin = 'round'; D.fs(c, '#e8434f', INK, r * 0.16); }
@@ -76,7 +76,7 @@
     basket(c, r) { c.lineJoin = 'round'; c.beginPath(); c.arc(0, -r * 0.2, r * 0.72, Math.PI, TAU); D.fs(c, null, '#7a4520', r * 0.17); D.poly(c, [-r, -r * 0.25, r, -r * 0.25, r * 0.72, r * 0.85, -r * 0.72, r * 0.85]); D.fs(c, '#d99a52', '#7a4520', r * 0.14); c.beginPath(); for (const x of [-0.45, 0, 0.45]) { c.moveTo(x * r, -r * 0.2); c.lineTo(x * r * 0.8, r * 0.8); } c.moveTo(-r * 0.86, r * 0.28); c.lineTo(r * 0.86, r * 0.28); D.fs(c, null, 'rgba(122,69,32,.6)', r * 0.1); I.coin(c, 0, -r * 0.42, r * 0.36); }
 
     bench(c) {
-      const g = this.g, sim = g.sim, L = g.layout, dr = g.drag && g.drag.moved ? g.drag.bear : null, act = dr || (g.selected ? sim.find(g.selected) : null);
+      const g = this.g, sim = g.sim, L = g.layout, dr = g.drag && g.drag.moved ? g.drag.bear : null, act = dr || (g.selected ? sim.find(g.selected) : null); g.view.fx.drawBack(c, true);
       sim.bench.forEach((b, i) => {
         const r = L.benchSlots[i], hov = g.hoverKey === 'bench' + i;
         if (act && hov) { D.rr(c, r.x, r.y, r.w, r.h, 12 * L.s); D.fs(c, 'rgba(255,255,255,.35)', '#fff', 3); }
@@ -189,7 +189,7 @@
     }
     drawTitle(c) {
       const g = this.g, L = g.layout, s = L.s, { W, H } = L, p = L.portrait, t = this.t, S = g.save;
-      for (const q of L.lanterns) FB.drawLantern(c, q.x, q.y, q.r, q.kind, t, q.seed, { d: g.dpr }); FB.glow.flush(c); // lanterns and wheel bloom separately, so each touches a small box
+      FB.drawPools(c, L.lights, t); for (const q of L.lanterns) FB.drawLantern(c, q.x, q.y, q.r, q.kind, t, q.seed, { d: g.dpr }); FB.glow.flush(c); // lanterns and wheel bloom separately, so each touches a small box
       const wx = p ? W / 2 : W - 392 * s, wy = p ? H * 0.42 : H * 0.42, wr = (p ? 124 : 204) * s;
       const sway = Math.sin(t * 0.8) * 3 * s; this.wheel(c, g.titleWheel, wx, wy + sway, wr);
       const lg = this.buildLogo(L), lx = p ? W / 2 - lg.w / 2 : L.playButton.x + L.playButton.w / 2 + 28 * s - lg.w / 2, ly = p ? 66 * s : L.playButton.y - 316 * s; c.drawImage(lg.k, lx, ly + Math.sin(t * 1.3) * 3 * s, lg.w, lg.h);
