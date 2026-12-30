@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AQL Sampling Calculator: sample size, Ac/Re and pass/fail</title>
+<meta name="description" content="Free AQL calculator for ANSI/ASQ Z1.4 normal, single sampling. Enter lot size, inspection level and AQL to get the code letter, sample size, Ac/Re and a pass or fail result. English, Indonesian and Traditional Chinese. Works offline.">
+<meta property="og:title" content="AQL Sampling Calculator">
+<meta property="og:description" content="Get the code letter, sample size, Ac/Re and a pass or fail result for your lot. Based on ANSI/ASQ Z1.4 normal, single sampling. Free, trilingual, works offline.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#22335c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2322335c'/%3E%3Cpath d='M8 17l5 5 11-12' fill='none' stroke='%23f2a33a' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="skip" href="#results" data-i18n="skip">Skip to results</a>
+
+<header class="top">
+  <div class="wrap top-in">
+    <div>
+      <h1 data-i18n="h1">AQL Sampling Calculator</h1>
+      <p data-i18n="sub">ANSI/ASQ Z1.4, normal inspection, single sampling</p>
+    </div>
+    <div class="langs" role="group" aria-label="Language" data-i18n-aria="langLabel">
+      <button type="button" data-lang="zh-TW" lang="zh-TW">繁體中文</button>
+      <button type="button" data-lang="id" lang="id">Indonesia</button>
+      <button type="button" data-lang="en" lang="en">English</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <noscript><p class="note">This calculator needs JavaScript. / 本計算機需要啟用 JavaScript。 / Kalkulator ini memerlukan JavaScript.</p></noscript>
+
+  <div class="work">
+    <form class="setup" id="form" novalidate aria-labelledby="hSetup">
+      <h2 id="hSetup" data-i18n="hSetup">Your lot</h2>
+
+      <div class="field">
+        <label for="lot" data-i18n="lot">Lot size (pieces)</label>
+        <input id="lot" type="text" inputmode="numeric" autocomplete="off" maxlength="15" value="1200" aria-describedby="lotErr">
+        <p class="err" id="lotErr" role="alert" hidden></p>
+      </div>
+
+      <fieldset class="field">
+        <legend data-i18n="level">Inspection level</legend>
+        <div class="lv-label" id="lvG" data-i18n="general">General (normally II)</div>
+        <div class="chips three" role="group" aria-labelledby="lvG">
+          <label><input type="radio" name="level" value="I"><span>I</span></label>
+          <label><input type="radio" name="level" value="II" checked><span>II</span></label>
+          <label><input type="radio" name="level" value="III"><span>III</span></label>
+        </div>
+        <div class="lv-label" id="lvS" data-i18n="special">Special (small samples)</div>
+        <div class="chips four" role="group" aria-labelledby="lvS">
+          <label><input type="radio" name="level" value="S-1"><span>S-1</span></label>
+          <label><input type="radio" name="level" value="S-2"><span>S-2</span></label>
+          <label><input type="radio" name="level" value="S-3"><span>S-3</span></label>
+          <label><input type="radio" name="level" value="S-4"><span>S-4</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="field aqls">
+        <legend data-i18n="aqlLegend">AQL for each defect class</legend>
+        <div class="wide"><label for="aql-critical" data-i18n="critical">Critical</label><select id="aql-critical"></select></div>
+        <div><label for="aql-major" data-i18n="major">Major</label><select id="aql-major"></select></div>
+        <div><label for="aql-minor" data-i18n="minor">Minor</label><select id="aql-minor"></select></div>
+      </fieldset>
+
+      <button type="reset" class="plain" data-i18n="reset">Reset to defaults</button>
+    </form>
+
+    <section class="results" id="results" tabindex="-1" aria-labelledby="hPlan">
+      <h2 id="hPlan" data-i18n="hPlan">Sampling plan</h2>
+      <p class="blank" id="blank" hidden></p>
+      <div id="body">
+        <div class="headline">
+          <div class="inspect"><span id="inspectLabel"></span><strong id="inspectN"></strong><span id="inspectOf"></span></div>
+          <div class="letter"><span data-i18n="codeLetter">Code letter</span><strong id="code"></strong><span id="range"></span></div>
+        </div>
+        <div id="rows"></div>
+        <div class="verdict" id="verdict" role="status"></div>
+        <ul class="notices" id="notices"></ul>
+      </div>
+    </section>
+  </div>
+
+  <div id="detail">
+    <section class="block" aria-labelledby="hTable">
+      <div class="block-head">
+        <h2 id="hTable" data-i18n="hTable">Where this comes from in Table II-A</h2>
+        <button type="button" class="plain" id="full" aria-pressed="false" data-i18n="showAll">Show the full table</button>
+      </div>
+      <div class="scroller" id="scroller" tabindex="0" role="region" aria-labelledby="hTable"><table id="table"></table></div>
+      <ul class="legend">
+        <li><i class="k used"></i><span data-i18n="kUsed">Plan used</span></li>
+        <li><i class="k start"></i><span data-i18n="kStart">Arrow you start from</span></li>
+        <li><i class="k mine"></i><span data-i18n="kRow">Your code letter</span></li>
+        <li><span data-i18n="kCells">Cells show Ac / Re</span></li>
+      </ul>
+    </section>
+
+    <section class="block" aria-labelledby="hSteps">
+      <h2 id="hSteps" data-i18n="hSteps">How the result was worked out</h2>
+      <ol class="steps" id="steps"></ol>
+    </section>
+  </div>
+
+  <aside class="cta" aria-labelledby="hCta">
+    <div>
+      <h2 id="hCta" data-i18n="ctaTitle">Get the full trilingual SOP template pack</h2>
+      <p data-i18n="ctaText">Chinese · Indonesian · English factory SOP templates. Use code SOP9 for the launch discount.</p>
+    </div>
+    <a href="https://debbydreams6.gumroad.com/l/factory-sop-zhid" target="_blank" rel="noopener"><span data-i18n="ctaBtn">See the SOP templates</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16L18 6M9 6h9v9"/></svg><span class="vh" data-i18n="newTab">(opens in a new tab)</span></a>
+  </aside>
+
+  <details class="sources">
+    <summary data-i18n="hSources">Sources and limits</summary>
+    <ul>
+      <li data-i18n="src1"></li>
+      <li data-i18n="src2"></li>
+      <li data-i18n="src3"></li>
+      <li data-i18n="src4"></li>
+    </ul>
+  </details>
+</main>
+
+<footer class="wrap"><span data-i18n="by">Made by R先生 (Mr. R)</span><span data-i18n="offline">Runs in your browser. Nothing you type is sent anywhere.</span></footer>
+
+<script src="js/aql-core.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

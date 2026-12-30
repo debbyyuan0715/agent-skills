@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sewing Machine 3D Daily Check Map: free lockstitch maintenance guide</title>
+<meta name="description" content="Free interactive 3D guide to the daily checks on an industrial lockstitch sewing machine. Pick a part for checks, cleaning steps, safety notes and warning signs in English, Bahasa Indonesia and Traditional Chinese.">
+<meta property="og:title" content="Sewing Machine 3D Daily Check Map">
+<meta property="og:description" content="Pick a part of a 3D industrial lockstitch machine and see what to check, how to clean it and what looks wrong. Free, trilingual, works offline.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#14302b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314302b'/%3E%3Cpath d='M6 25h20v-3h-3V11a4 4 0 0 0-4-4H7v8h3v4h2v-4h2v-2h5v9H6z' fill='%23fff'/%3E%3Ccircle cx='26' cy='11' r='3' fill='%23ff7a33'/%3E%3C/svg%3E">
+<style>:root{--ink:#14302b;--mut:#48605a;--line:#c6d5cf;--bg:#eef4f1;--sur:#fff;--acc:#b83a08;--pin:#c2410c;--warn:#ffdc5e;--warnink:#2b2400;--h:1.3125rem;--b:1rem;--s:.875rem;
+font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif;color:var(--ink);background:var(--bg);line-height:1.5;-webkit-text-size-adjust:100%}
+:lang(zh-TW){font-family:"PingFang TC","Microsoft JhengHei UI","Microsoft JhengHei","Noto Sans TC","Noto Sans CJK TC",system-ui,sans-serif;line-height:1.6}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body,h1,h2,h3,p,ul,ol{margin:0;padding:0}ul{list-style:none}
+body{min-width:320px;overflow-wrap:break-word}
+button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:3px solid var(--pin);outline-offset:2px}
+#panelTitle:focus{outline:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:absolute;left:12px;top:-60px;background:var(--ink);color:#fff;padding:10px 16px;border-radius:8px;z-index:20}.skip:focus{top:12px}
+.nojs{padding:16px;background:var(--warn);color:var(--warnink)}
+
+.top{display:flex;gap:16px 40px;align-items:center;justify-content:space-between;padding:14px 24px;background:var(--ink);color:#fff}
+.ttl{min-width:0}
+h1{font-size:clamp(1.375rem,1rem + 1.1vw,1.875rem);line-height:1.2;letter-spacing:-.02em;font-weight:750;text-wrap:balance}
+:lang(zh-TW) h1{letter-spacing:0}
+.top p{font-size:var(--s);color:#cfe0da;margin-top:4px;max-width:92ch}
+.top p a{display:inline-block;color:#ffdc5e;text-underline-offset:3px}
+.ctrls{display:flex;gap:10px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end}
+.seg{display:flex;background:#23463f;border-radius:10px;padding:3px}
+.seg button{min-height:40px;padding:0 14px;border:0;border-radius:8px;background:none;color:#e3eeea;font-size:var(--s);font-weight:600;white-space:nowrap}
+.seg button:hover{background:#2f584f}.seg button[aria-pressed=true]{background:#fff;color:var(--ink)}
+.top :focus-visible{outline-color:#ffdc5e}
+
+#map{display:grid;grid-template:"rail stage panel" minmax(0,1fr)"rail poses panel" auto/248px minmax(0,1fr) 400px;height:max(560px,calc(100dvh - var(--top,112px)))}
+#stage{grid-area:stage;position:relative;overflow:hidden;min-height:0;background:radial-gradient(90% 75% at 50% 42%,#fbfdfc 0,#e3ede9 48%,#bfd1ca 100%)}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}#cv:active{cursor:grabbing}
+#cv:focus-visible{outline-offset:-4px}
+#pins{position:absolute;inset:0;pointer-events:none;overflow:hidden}#pins svg{position:absolute;inset:0;width:100%;height:100%;stroke:none}
+#pins line{stroke:var(--ink);stroke-width:1.5;paint-order:stroke}#pins circle{fill:var(--ink);stroke:#fff;stroke-width:1}
+#pins .off{display:none}#pins line.in{stroke-dasharray:4 3}#pins line.on{stroke:var(--pin);stroke-width:2.2}#pins circle.on{fill:var(--pin)}
+.pin{position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:#fff;color:var(--ink);border:2px solid var(--ink);font-size:.8125rem;font-weight:750;line-height:24px;text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 1px 3px #14302b59}
+.pin.hov{background:var(--ink);color:#fff}.pin.on{background:var(--pin);border-color:#fff;color:#fff;width:34px;height:34px;line-height:30px;font-size:.9375rem;z-index:2}
+.lab{position:absolute;left:0;top:0;padding:3px 9px;border-radius:6px;background:var(--ink);color:#fff;font-size:.8125rem;font-weight:600;line-height:1.35;white-space:nowrap}
+#tip{position:absolute;background:var(--ink);color:#fff;font-size:var(--s);font-weight:600;padding:5px 10px;border-radius:7px;pointer-events:none;white-space:nowrap;z-index:3}
+#hint{position:absolute;left:16px;top:12px;font-size:var(--s);color:var(--mut);pointer-events:none}
+#stage.used #hint{display:none}.abbr{display:none}
+#loading,#nogl{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:6px;padding:24px;color:var(--mut)}
+#nogl{background:#e3ede9;color:var(--ink)}#nogl span{max-width:44ch}
+.nogl #hint,.nogl .zoom,.nogl .poses,.nogl #pins{display:none}
+.zoom{position:absolute;right:12px;top:12px;display:grid;gap:6px}
+.zoom button{width:42px;height:42px;display:grid;place-items:center;border:1px solid var(--line);border-radius:10px;background:#fffd}
+.poses{grid-area:poses;display:flex;gap:8px;justify-content:center;padding:10px;background:#bfd1ca}
+.poses button{min-height:44px;padding:4px 18px;border:1.5px solid var(--ink);border-radius:10px;background:#fff;font-size:var(--s);font-weight:650;line-height:1.25}
+.poses button:hover{background:#e3ede9}.poses .act{background:var(--ink);color:#fff}.poses .act:hover{background:#23463f}
+
+.railwrap{grid-area:rail;min-height:0;background:var(--sur);border-right:1px solid var(--line)}
+#rail{position:relative;height:100%;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:1px}
+#rail li{flex:1 0 auto;max-height:56px;display:flex}
+#rail button{width:100%;min-height:44px;display:flex;align-items:center;gap:10px;padding:4px 8px;border:0;border-radius:9px;background:none;text-align:left;font-size:var(--s);font-weight:600;line-height:1.25}
+#rail button:focus-visible{outline-offset:-3px}
+#rail button:hover{background:#e6efeb}#rail [aria-current]{background:var(--ink)!important;color:#fff}
+.num{flex:none;width:26px;height:26px;border-radius:50%;border:1.5px solid currentColor;display:grid;place-items:center;font-size:.8125rem;font-weight:700;font-variant-numeric:tabular-nums}
+[aria-current] .num,.num.on{background:var(--pin);border-color:var(--pin);color:#fff}
+.nm{flex:1;min-width:0}.ct{font-weight:500;font-size:.8125rem;color:var(--mut);font-variant-numeric:tabular-nums}[aria-current] .ct{color:#cfe0da}
+.ct svg{display:block;color:#1c7a4a}[aria-current] .ct svg{color:#8fe0b4}
+
+#panel{grid-area:panel;min-height:0;overflow:auto;background:var(--sur);border-left:1px solid var(--line);padding:20px 22px 28px;scrollbar-gutter:stable}
+#panel h2,.lhead h2,.cta h2,footer h2,dialog h2{font-size:var(--h);line-height:1.25;letter-spacing:-.01em;text-wrap:balance}
+#panel h3{font-size:var(--b);margin-bottom:6px;display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.cnt{font-size:var(--s);font-weight:500;color:var(--mut);font-variant-numeric:tabular-nums}
+#panel section{margin-top:20px}.phead{display:flex;align-items:center;gap:10px}.phead h2{flex:1;min-width:0}.phead .num{width:32px;height:32px;font-size:.9375rem}
+.pnav{display:flex}.ib{width:40px;height:40px;display:grid;place-items:center;border:0;border-radius:9px;background:none}.ib:hover{background:#e6efeb}
+.what{margin-top:10px;color:var(--mut)}
+#panel section ul:not(.ticks),#panel section ol,.intro ol{padding-left:1.3em;display:grid;gap:5px}#panel section ul:not(.ticks){list-style:disc}
+#panel li::marker{color:var(--mut);font-weight:650}
+.warn{background:var(--warn);color:var(--warnink);border-radius:12px;padding:14px 16px}.warn li::marker{color:var(--warnink)!important}
+.warn.big ol{margin:10px 0 12px;font-weight:650}
+.intro{display:grid;gap:18px}.intro .btn{justify-self:start}
+.bad h3{color:var(--acc)}.bad .do{margin-top:8px;font-weight:650}
+.basis{margin-top:20px;padding-top:12px;border-top:1px solid var(--line);font-size:var(--s);color:var(--mut)}
+.tick{display:flex;gap:12px;align-items:flex-start;min-height:44px;padding:9px 6px;border-radius:8px;cursor:pointer}.tick:hover{background:#eef4f1}
+.ticks{margin:0 -6px}
+.tick input{flex:none;width:22px;height:22px;margin:1px 0 0;accent-color:#1c6b57;cursor:pointer}
+.tick:has(:checked) span{color:var(--mut)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 20px;border:1.5px solid var(--ink);border-radius:10px;background:#fff;color:var(--ink);font-weight:650;text-decoration:none;text-align:center}
+.btn:hover{background:#e3ede9}.btn.primary{background:var(--ink);color:#fff}.btn.primary:hover{background:#23463f}
+.btn.danger{background:var(--acc);border-color:var(--acc);color:#fff}.btn.danger:hover{background:#962e05}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+
+#list{max-width:1180px;margin:0 auto;padding:28px 24px 40px}
+.lhead{display:flex;justify-content:space-between;gap:16px 32px;align-items:flex-start;flex-wrap:wrap}.lhead p{color:var(--mut);max-width:62ch;margin-top:4px}
+#note{margin-top:14px;padding:10px 14px;border-radius:10px;background:var(--warn);color:var(--warnink)}
+.meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:20px}.meta>*{display:grid;gap:4px;align-content:start}.meta span{font-size:var(--s);color:var(--mut)}
+.meta b{min-height:44px;display:flex;align-items:center;font-weight:650}
+.meta input{min-height:44px;width:100%;padding:8px 12px;border:1.5px solid #7f958e;border-radius:9px;background:#fff}
+.prog{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:16px;background:var(--bg);padding:14px 0;margin-top:8px;font-weight:650;font-variant-numeric:tabular-nums}
+#progress{flex:1;height:10px;border-radius:5px;background:#cbd9d3;overflow:hidden}#bar{display:block;height:100%;background:#1c7a5a;transform:scaleX(0);transform-origin:left;transition:transform .3s}
+#groups{columns:2;column-gap:40px}.grp{break-inside:avoid;padding:14px 0 10px;border-top:1.5px solid var(--ink);margin-bottom:14px}
+.grp h3{font-size:var(--b);display:flex;align-items:center;gap:10px}.grp h3 span:nth-child(2){flex:1}
+.link{min-height:40px;border:0;background:none;padding:0;font-size:var(--s);font-weight:600;color:#1a5c4c;text-decoration:underline;text-underline-offset:3px}
+.signs{display:none}
+
+.cta{display:flex;align-items:center;justify-content:space-between;gap:16px 40px;padding:26px max(24px,calc((100vw - 1180px)/2));background:#cfe3db;border-block:1px solid #b5cdc4}
+.cta p{margin-top:4px}.code{background:var(--ink);color:#fff;border-radius:5px;padding:1px 8px;letter-spacing:.03em}.cta .btn{flex-shrink:0;background:var(--ink);color:#fff}.cta .btn:hover{background:#23463f}
+footer{max-width:1228px;margin:0 auto;padding:28px 24px 36px;display:grid;gap:20px}footer section p,details p{max-width:78ch;color:var(--mut);margin-top:6px}
+summary{min-height:44px;display:list-item;padding:9px 0;font-weight:650;font-size:var(--b);cursor:pointer}
+#sources{display:grid;gap:14px;padding:4px 0 6px}#sources li{display:grid;gap:2px;max-width:88ch}#sources span{color:var(--mut)}#sources a{color:#1a5c4c;overflow-wrap:anywhere;padding:4px 0}#sources a .sr{display:none}
+.credit{font-size:var(--s);color:var(--mut)}
+dialog{border:0;border-radius:14px;padding:24px;max-width:min(420px,calc(100vw - 32px));color:var(--ink)}dialog::backdrop{background:#0d211db0}dialog p{margin:8px 0 20px;color:var(--mut)}dialog .acts{justify-content:flex-end}
+
+@media(max-width:1180px) and (min-width:821px){#map{grid-template-columns:212px minmax(0,1fr) 340px}.top{align-items:flex-start}.ctrls{flex-direction:column;align-items:flex-end}}
+@media(max-width:820px){
+ .top{display:block;padding:14px 16px 12px}.top p a{display:block;padding:4px 0}.ctrls{margin-top:8px;gap:8px;justify-content:space-between;flex-wrap:nowrap}.seg button{padding:0 7px;min-width:41px}.seg .full{display:none}.seg .abbr{display:inline}.seg+.seg{flex:1}.seg+.seg button{flex:1 1 auto}
+ #map{display:block;height:auto}#stage{height:clamp(300px,46svh,520px)}
+ #hint{left:12px;top:8px;right:64px;font-size:.8125rem}
+ .pin{width:23px;height:23px;line-height:19px;font-size:.75rem}.pin.on{width:30px;height:30px;line-height:26px;font-size:.875rem}.lab{font-size:.75rem;padding:2px 7px}
+ .poses{padding:8px 12px;gap:6px}.poses button{flex:1 1 0;padding:4px 6px}
+ .railwrap{border:0;border-bottom:1px solid var(--line)}#rail{flex-direction:row;overflow:auto hidden;gap:6px;padding:10px 12px;scrollbar-width:none}#rail::-webkit-scrollbar{display:none}
+ .railwrap{position:relative}.railwrap::before,.railwrap::after{content:"";position:absolute;top:0;bottom:0;width:44px;z-index:1;pointer-events:none;opacity:0;transition:opacity .2s}
+ .railwrap::before{left:0;background:linear-gradient(270deg,#fff0,#fff 75%)}.railwrap::after{right:0;background:linear-gradient(90deg,#fff0,#fff 75%)}
+ .more-l::before,.more-r::after{opacity:1}
+ #rail li{flex:none}#rail button{border:1.5px solid var(--line);border-radius:22px;padding:4px 14px 4px 8px;gap:8px;white-space:nowrap}#rail .ct:not(.full){display:none}
+ #panel{border:0;overflow:visible;padding:18px 16px 28px}
+ #list{padding:20px 16px 28px}.meta{grid-template-columns:1fr;gap:10px}#groups{columns:1}
+ .cta{display:grid;padding:22px 16px}.cta .btn{justify-self:start}footer{padding:22px 16px 32px}
+}
+@media(prefers-reduced-motion:no-preference){.btn,.seg button,#rail button,.poses button,.ib{transition:background-color .18s,color .18s}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+@media print{
+ @page{margin:11mm}:root{background:#fff;font-size:11px;color:#000}body>*:not(main),#map,.noprint,.link,.cnt{display:none!important}
+ #list{display:block!important;padding:0;max-width:none}#list[hidden]{display:block!important}
+ .meta{grid-template-columns:repeat(3,1fr);margin:6px 0 10px}.meta b,.meta input{min-height:0;height:24px;border:0;border-bottom:1px solid #000;border-radius:0;padding:0;background:none}
+ #groups{columns:2;column-gap:22px}.grp{padding:5px 0 0;margin-bottom:7px}.tick{min-height:0;padding:2px 6px;gap:7px}.tick input{width:13px;height:13px}.num{width:18px;height:18px;font-size:10px}.tick:has(:checked) span{color:#000}
+ .signs{display:grid;grid-template-columns:2fr 1fr;gap:22px;margin-top:8px;break-inside:avoid}.signs div{border:1px solid #000;height:62px;padding:4px 8px}
+}</style>
+</head>
+<body>
+<a class="skip" href="#rail" data-t="skip">Skip to the parts list</a>
+<header class="top">
+  <div class="ttl">
+    <h1 data-t="title">Sewing Machine 3D Daily Check Map</h1>
+    <p><span data-t="subtitle">A free daily check guide for industrial lockstitch machines. Pick a part to see what to check, how to clean it and what looks wrong.</span> <a href="#disc" data-t="discTitle">Your machine manual and factory rules come first</a></p>
+  </div>
+  <div class="ctrls">
+    <div class="seg" role="group" data-aria="langLabel" aria-label="Language">
+      <button type="button" data-lang="zh-TW" lang="zh-TW" aria-label="繁體中文"><span class="full">繁體中文</span><span class="abbr">繁中</span></button><button type="button" data-lang="id" lang="id" aria-label="Bahasa Indonesia"><span class="full">Indonesia</span><span class="abbr">ID</span></button><button type="button" data-lang="en" lang="en" aria-label="English"><span class="full">English</span><span class="abbr">EN</span></button>
+    </div>
+    <div class="seg" role="group" data-aria="modeLabel" aria-label="View mode">
+      <button type="button" data-mode="map" data-t="modeMap">3D map</button><button type="button" data-mode="list" data-t="modeList">Daily checklist</button>
+    </div>
+  </div>
+</header>
+<noscript><p class="nojs">請開啟 JavaScript。 / Aktifkan JavaScript. / Please turn on JavaScript.</p></noscript>
+<main>
+  <div id="map">
+    <div id="stage">
+      <canvas id="cv" tabindex="0" role="img" data-aria="canvas" aria-label="3D sewing machine"></canvas>
+      <div id="pins" aria-hidden="true"></div>
+      <div id="tip" aria-hidden="true" hidden></div>
+      <p id="hint"></p>
+      <div class="zoom"><button type="button" id="zin" data-aria="zoomIn" data-title="zoomIn"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button><button type="button" id="zout" data-aria="zoomOut" data-title="zoomOut"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg></button></div>
+      <p id="loading" data-t="loading"></p>
+      <div id="nogl" role="status" hidden><strong data-t="noGLTitle"></strong><span data-t="noGL"></span></div>
+    </div>
+    <div class="poses"><button type="button" id="bWhole" data-t="whole"></button><button type="button" id="bSlide"></button><button type="button" id="bTilt"></button></div>
+    <nav class="railwrap" data-aria="parts" aria-label="Machine parts"><ul id="rail"></ul></nav>
+    <div id="panel" role="region" data-aria="parts" aria-live="polite"></div>
+  </div>
+
+  <section id="list" hidden>
+    <div class="lhead">
+      <div><h2 data-t="listTitle"></h2><p data-t="listIntro" class="noprint"></p></div>
+      <div class="acts noprint"><button type="button" class="btn primary" id="print" data-t="print"></button><button type="button" class="btn" id="reset" data-t="reset"></button></div>
+    </div>
+    <p id="note" class="noprint" role="status" hidden></p>
+    <div class="meta">
+      <div><span data-t="date"></span><b id="today"></b></div>
+      <label><span data-t="machine"></span><input id="machine" type="text" autocomplete="off" maxlength="40"></label>
+      <label><span data-t="checker"></span><input id="by" type="text" autocomplete="off" maxlength="40"></label>
+    </div>
+    <div class="prog noprint"><div id="progress" role="progressbar" aria-valuemin="0" aria-valuenow="0" data-aria="listTitle"><i id="bar"></i></div><span id="progText"></span></div>
+    <div id="groups"></div>
+    <div class="signs"><div><span data-t="notes"></span></div><div><span data-t="sign"></span></div></div>
+  </section>
+</main>
+<aside class="cta">
+  <div><h2 data-t="ctaTitle">Get the full trilingual SOP template pack</h2><p><span data-t="ctaBody">Chinese · Indonesian · English factory SOP templates.</span> <span id="ctaCode">Use code <b class="code">SOP9</b> for the launch discount.</span></p></div>
+  <a class="btn" href="https://debbydreams6.gumroad.com/l/factory-sop-zhid" target="_blank" rel="noopener"><span data-t="ctaBtn">See the SOP templates</span><span class="sr" data-t="newTab"></span></a>
+</aside>
+<footer>
+  <section id="disc"><h2 data-t="discTitle">Your machine manual and factory rules come first</h2><p data-t="disc"></p></section>
+  <details><summary data-t="srcTitle">Sources</summary><ul id="sources"></ul><p data-t="srcNote"></p></details>
+  <p class="credit" data-t="credit">Made by R先生 (Mr. R)</p>
+</footer>
+<dialog id="dlg" aria-labelledby="dq"><form method="dialog"><h2 id="dq" data-t="resetQ"></h2><p data-t="resetBody"></p><div class="acts"><button class="btn" value="no" data-t="cancel"></button><button class="btn danger" value="yes" data-t="resetYes"></button></div></form></dialog>
+<script src="app.js"></script>
+</body>
+</html>
