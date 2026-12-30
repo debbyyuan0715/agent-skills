@@ -1,9 +1,9 @@
 # agent-skills
 
-一組給 AI 助理（Claude、Cursor、Codex 等支援 `SKILL.md` 格式的工具）使用的自訂技能，共 27 個，涵蓋內容創作、市場研究、成衣工廠現場作業、Gemini 工具使用、助理管理、免費資源分享、LINE 機器人與音訊品管。每個技能都以繁體中文搭配英文撰寫。
-A collection of custom agent skills (the `SKILL.md` format used by Claude, Cursor, Codex and similar tools), 27 in total, for content creation, market research, garment-factory floor operations, Gemini tooling, assistant onboarding, free-resource sharing, LINE bots and audio QC. Every skill is written in both Traditional Chinese and English.
+一組給 AI 助理（Claude、Cursor、Codex 等支援 `SKILL.md` 格式的工具）使用的自訂技能，共 28 個，涵蓋內容創作、市場研究、成衣工廠現場作業、Gemini 工具使用、助理管理、免費資源分享、LINE 機器人與音訊品管。每個技能都以繁體中文搭配英文撰寫。
+A collection of custom agent skills (the `SKILL.md` format used by Claude, Cursor, Codex and similar tools), 28 in total, for content creation, market research, garment-factory floor operations, Gemini tooling, assistant onboarding, free-resource sharing, LINE bots and audio QC. Every skill is written in both Traditional Chinese and English.
 
-## 技能清單 / Skills（27）
+## 技能清單 / Skills（28）
 
 | 分類 / Category | 技能 / Skill | 用途 / Purpose |
 |---|---|---|
@@ -17,6 +17,7 @@ A collection of custom agent skills (the `SKILL.md` format used by Claude, Curso
 | 影像創作 Video | [pseudo-r2v-face-lock](skills/pseudo-r2v-face-lock/SKILL.md)<br>擬 R2V 角色鎖臉生片工作流<br>Pseudo-R2V Face-Lock Character Video Workflow | 用多角度角色設定表，讓 AI 角色影片跨鏡頭保持臉部一致。<br>Keep an AI character's face consistent across video shots. |
 | 影像創作 Video | [video-director-kit](skills/video-director-kit/SKILL.md)<br>短片導演工具包<br>Short-Form Video Director Kit | 短片企劃、分鏡、開頭鉤子、長片挑精華、縮圖與動態標題剪輯清單。<br>Short-form planning, storyboards, hooks, highlight picking, thumbnails and motion-edit lists. |
 | 影像創作 Video | [ai-video-storyboard-first](skills/ai-video-storyboard-first/SKILL.md)<br>AI 影片先做分鏡<br>AI Video Storyboard-First | 消耗影片額度前先做 3×3 分鏡、鎖住連貫性，未經同意不重跑。<br>Plan a 3×3 storyboard before spending video quota, keep shot continuity, and do not rerun without approval. |
+| 影像創作 Video | [mentor-habit-drama-shorts](skills/mentor-habit-drama-shorts/SKILL.md)<br>導師改造小人物｜習慣劇情短片<br>Mentor Habit Drama Shorts | 把習慣清單改編成導師指導小人物的原創劇情短影音系列，產出腳本、分鏡與 30 天打卡表。<br>Turn a list of habits into an original short-drama series where mentors coach an underdog, with scripts, shot lists and a 30-day habit tracker. |
 | 研究與驗證 Research | [niche-market-research](skills/niche-market-research/SKILL.md)<br>利基市場／競品研究<br>Niche Market / Competitor Research | 有來源的利基市場／競品研究，產出做或不做的簡報。<br>Sourced niche and competitor research with a go/no-go brief. |
 | 研究與驗證 Research | [idea-validation](skills/idea-validation/SKILL.md)<br>點子驗證：先想清楚再動手<br>Idea Validation: Think It Through Before Building | 新點子的 go／no-go 診斷、現況健檢與 ICE 排名。<br>Go/no-go diagnosis and ICE ranking for new ideas. |
 | 研究與驗證 Research | [deep-fact-research](skills/deep-fact-research/SKILL.md)<br>證據優先研究與情報整理<br>Evidence-First Research and Briefing | 附來源與日期的查證、跨平台提及摘要、X 簡報、訂閱與帳單盤點，只讀不發。<br>Sourced and dated fact-checks, cross-platform mention digests, X briefs, subscription and bill audits; read-only. |
@@ -46,8 +47,8 @@ Want a ready-to-use Excel spreadsheet? See the [trilingual AQL inspection Excel 
 
 ## 目標進度 / Progress Toward 100 Skills
 
-**27 / 100**（2026-12-28 更新：新增 5 個自寫技能）。每三週審視一次，把新的自寫或重新組合的技能整理上架。
-**27 / 100** (updated 2026-12-28: 5 new original skills). Reviewed every three weeks to package and publish new original or recomposed skills.
+**28 / 100**（2026-12-30 更新：新增 1 個自寫技能）。每三週審視一次，把新的自寫或重新組合的技能整理上架。
+**28 / 100** (updated 2026-12-30: 1 new original skill). Reviewed every three weeks to package and publish new original or recomposed skills.
 
 ## 使用方式 / Usage
 
